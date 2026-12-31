@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.20.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.21.0.0")]
 
 namespace DockPropio
 {

@@ -129,7 +129,7 @@ namespace DockPropio
         readonly Lienzo lienzo = new Lienzo(); public readonly EntradaHoja Entrada = new EntradaHoja();
         readonly bool animar; public bool Simulado, Ocupada;
         readonly Action despertar; readonly Func<Estilo> estilo; public Action AlCerrar;
-        readonly Muelle x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; PointF onda; readonly Ritmo compas = new Ritmo(); Contenido preparado;
+        readonly Muelle x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, suelto0, suelto, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; PointF onda; readonly Ritmo compas = new Ritmo(); Contenido preparado;
         Captura captura; Rectangle zona, monitor; int pendiente; double antes; IntPtr foco;
         readonly System.Diagnostics.Stopwatch reloj = System.Diagnostics.Stopwatch.StartNew();
         double centro, suelo; // bi, bt, bd, bb: los cuatro bordes del vidrio, que fluyen cada uno a su paso. Lo de dentro nunca cambia de medida.
@@ -140,6 +140,9 @@ namespace DockPropio
         void Asentar() { bi.Fijar(x.Meta); bt.Fijar(y.Meta); bd.Fijar(x.Meta + w.Meta); bb.Fijar(y.Meta + h.Meta); lejos0 = 1; }
         void Gota(bool ya) { double r = 20 * E; if (ya) { bi.Fijar(fuente.X - r); bd.Fijar(fuente.X + r); bt.Fijar(fuente.Y - r); bb.Fijar(fuente.Y + r); } else { Bordes(fuente.X - r, fuente.Y - r, fuente.X + r, fuente.Y + r); foreach (Muelle m in new[] { bi, bt, bd, bb }) { m.Fuerza = 420; m.Freno = 41; } } }
         bool sacando, izquierdo; Point dedo, desde; public Action<Point> AlSacar; public Action<Point, bool> AlSoltar; public bool Sacando { get { return sacando; } }
+        public double Suelto { get { return suelto; } } // 0 recien nacido como gota, 1 panel del todo formado.
+        // Al arrepentirse a medio cerrar, el vidrio se da la vuelta donde esta: sin inercia y con los cuatro bordes a la vez, no se pasa de su medida.
+        void Retomar() { Bordes(x.Meta, y.Meta, x.Meta + w.Meta, y.Meta + h.Meta); foreach (Muelle m in new[] { bi, bt, bd, bb }) { m.V = 0; m.Fuerza = 420; m.Freno = 41; } }
         public Action<Hoja, double, double, double> AlMedir; public bool DesdeArriba; public double ZonaW = 1400, ZonaH = 680;
         public bool Activa, Abierta; public Contenido Actual; public int Cuadros;
 
@@ -177,12 +180,12 @@ namespace DockPropio
                 if (!TieneFoco) foco = Win.GetForegroundWindow(); zona = z; G.Redimensionar(z.Width, z.Height); G.FondoListo = false;
                 aire.Fijar(0);
             }
-            preparado = null; ondaF = 0; tiembla = c.AlInstante ? 0 : nueva ? 1 : .55; bool volvia = !nueva && !Abierta && Actual == c; aire.Fuerza = 1500; aire.Freno = 77.5; // El vidrio cuaja enseguida; lo de dentro, detras.
-            Actual = c; Abierta = true; aire.Meta = 1; if (!volvia) ver.Fijar(c.AlInstante ? 1 : 0); ver.Meta = c.AlInstante ? 1 : 0; ver.Fuerza = 420; ver.Freno = 41; pulsada = null; encima = ""; raton = new PointF(-1, -1); c.AlAbrir(); Medir();
+            preparado = null; ondaF = 0; bool media = !nueva && !Abierta, volvia = media && Actual == c; tiembla = c.AlInstante ? 0 : nueva ? 1 : media ? tiembla : .55; suelto = suelto0 = media ? suelto : 0; aire.Fuerza = 1500; aire.Freno = 77.5; // El vidrio cuaja enseguida; lo de dentro, detras.
+            Actual = c; Abierta = true; aire.Meta = 1; if (!volvia) ver.Fijar(c.AlInstante ? 1 : 0); ver.Meta = c.AlInstante || volvia && suelto > .72 ? 1 : 0; ver.Fuerza = 420; ver.Freno = 41; pulsada = null; encima = ""; raton = new PointF(-1, -1); c.AlAbrir(); Medir();
             x.Fijar(x.Meta); y.Fijar(y.Meta); w.Fijar(w.Meta); h.Fijar(h.Meta); // Lo de dentro nace ya con su tamano y en su sitio. Solo el vidrio es liquido: sale como una gota de donde se pulso, o fluye desde el panel anterior.
             if (nueva) { Point o = c.Flota && DeDonde != null ? DeDonde() : new Point((int)centro, (int)suelo); fuente = new PointF((float)Math.Max(24 * E, Math.Min(zona.Width - 24 * E, o.X - zona.X)), (float)Math.Max(24 * E, Math.Min(zona.Height - 24 * E, o.Y - zona.Y))); Gota(true); }
             else if (!c.Flota) fuente = new PointF((float)(centro - zona.X), (float)(suelo - zona.Y));
-            if (c.AlInstante) Asentar(); else Bordes(x.Meta, y.Meta, x.Meta + w.Meta, y.Meta + h.Meta);
+            if (c.AlInstante) Asentar(); else if (media) Retomar(); else Bordes(x.Meta, y.Meta, x.Meta + w.Meta, y.Meta + h.Meta);
             Win.SetWindowPos(lienzo.Handle, (IntPtr)(-1), zona.X, zona.Y, zona.Width, zona.Height, 0x50);
             Entrada.SinFoco = !enfocar; Entrada.Show(); ColocarEntrada(); if (enfocar) Win.AlFrente(Entrada.Handle);
             if (captura == null) captura = new Captura(G, Win.MonitorFromPoint(new Point(monitor.X + 5, monitor.Y + 5), 1), 33, Llego);
@@ -204,7 +207,7 @@ namespace DockPropio
         public void Cerrar()
         {
             if (!Abierta) return; if (sacando) { sacando = false; AlSoltar(dedo, false); }
-            Abierta = moviendo = false; pulsada = null; aire.Meta = 0; aire.Fuerza = 300; aire.Freno = 35; ver.Meta = 0; ver.Fuerza = 1400; ver.Freno = 75; if (!Actual.AlInstante) { Gota(false); tiembla = Math.Max(tiembla, .4); } // Primero se apaga lo de dentro y el vidrio se recoge en una gota.
+            Abierta = moviendo = false; pulsada = null; aire.Meta = 0; aire.Fuerza = 300; aire.Freno = 35; ver.Meta = 0; ver.Fuerza = 1400; ver.Freno = 75; suelto0 = suelto; if (!Actual.AlInstante) { Gota(false); tiembla = Math.Max(tiembla, .4); } // Primero se apaga lo de dentro y el vidrio se recoge en una gota.
             Actual.AlCerrar(); Entrada.Hide(); if (AlCerrar != null) AlCerrar(); Despertar();
         }
         void Llego()
@@ -270,11 +273,11 @@ namespace DockPropio
             bool vivo = x.Paso(dt) | y.Paso(dt) | w.Paso(dt) | h.Paso(dt) | ver.Paso(dt) | aire.Paso(dt) | Actual.Paso(dt);
             // Si lo de dentro crece, el vidrio va con ello.
             if (Abierta) { if (Math.Abs(bi.Meta - x.Meta) + Math.Abs(bt.Meta - y.Meta) + Math.Abs(bd.Meta - x.Meta - w.Meta) + Math.Abs(bb.Meta - y.Meta - h.Meta) > .5) { bool quieto = Lejos < 1; bi.Meta = x.Meta; bt.Meta = y.Meta; bd.Meta = x.Meta + w.Meta; bb.Meta = y.Meta + h.Meta; if (quieto) foreach (Muelle m in new[] { bi, bt, bd, bb }) { m.Fuerza = 300; m.Freno = 35; } } }
-            vivo |= bi.Paso(dt) | bt.Paso(dt) | bd.Paso(dt) | bb.Paso(dt); double listo = Math.Max(0, Math.Min(1, 1 - Lejos / Math.Max(1, lejos0))); if (Abierta && ver.Meta == 0 && listo > .72) { ver.Meta = 1; vivo = true; }
+            vivo |= bi.Paso(dt) | bt.Paso(dt) | bd.Paso(dt) | bb.Paso(dt); double listo = Math.Max(0, Math.Min(1, 1 - Lejos / Math.Max(1, lejos0))); suelto = suelto0 + ((Abierta ? 1 : 0) - suelto0) * listo; if (Abierta && ver.Meta == 0 && suelto > .72) { ver.Meta = 1; vivo = true; }
             if (tiembla > 0) { tiembla -= dt * (.35 + 2.6 * tiembla); fase += dt * 15; if (tiembla <= .01) tiembla = 0; vivo = true; } if (ondaF > 0) { ondaR += 1000 * E * dt; ondaF = Math.Max(0, ondaF - dt * 1.7); vivo = true; }
             if (!animar) { foreach (Muelle m in new[] { x, y, w, h }) m.Fijar(m.Meta); ver.Fijar(1); aire.Fijar(aire.Meta); if (Abierta) { ver.Fijar(1); Asentar(); } tiembla = ondaF = 0; }
             if (!Abierta && aire.X < .02) { Terminar(); return; }
-            double Y = y.X, gx = bi.X, gy = bt.X, suelta = Abierta ? listo : 1 - listo;
+            double Y = y.X, gx = bi.X, gy = bt.X, suelta = suelto;
             Estilo es = estilo(); Escena e = new Escena(); double W = Math.Max(8, bd.X - bi.X), A = Math.Max(8, bb.X - bt.X);
             e.Opacidad = (float)Math.Max(0, Math.Min(1, aire.X)); e.Dispersion = es.Dispersion;
             e.DockX = (float)gx; e.DockY = (float)gy; e.DockW = (float)W; e.DockH = (float)A;
