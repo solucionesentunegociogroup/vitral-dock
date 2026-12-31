@@ -27,7 +27,7 @@ y `--borrar-ajustes` para no dejar nada.
 | Ajustes de Vitral Dock | Ventana flotante por secciones; flechas arriba y abajo para cambiar de sección |
 | Barra superior | Menús de la aplicación activa, Archivo, Edición, Ver, Ir y Ventana; con uno abierto, pasa el ratón o usa las flechas para ir a otro. A la derecha: modos encendidos, estado, búsqueda y hora |
 | Clic en la hora | Calendario y notificaciones; clic en una abre su aplicación, × la borra. Un punto azul avisa de las nuevas |
-| Clic derecho > Tamaño > A medida | Cambia el tamaño del dock con un control deslizante, también en Ajustes |
+| Ajustes > Dock > Tamaño | Cambia el tamaño del dock con un control deslizante |
 | Arrastrar una ventana a un borde | Guía de vidrio. Lados: mitades. Esquinas: cuartos. Arriba: toda la pantalla. Abajo: tercios, o dos si pasas de uno al de al lado. Al sacarla recupera su tamaño |
 | `Windows + Mayús + S` o `Impr Pant` | Recorta la pantalla: una zona (ajustable con los puntos), una ventana entera aunque esté tapada, o toda la pantalla. Intro o Ctrl + C copia, Ctrl + S guarda en la carpeta de capturas de Windows, Esc vuelve atrás |
 | `Windows + P` | Elige cómo usar una segunda pantalla: solo esta, duplicar, extender o solo la segunda. Flechas e Intro, o clic |
@@ -35,7 +35,7 @@ y `--borrar-ajustes` para no dejar nada.
 | Aviso emergente | Sale bajo la barra superior; clic para abrir su aplicación, × para quitarlo de ahí. Con el ratón encima no se va |
 | `Windows + Tab`, o menú Ventana > Ver todas las ventanas | Todas las ventanas abiertas a la vez, en vivo; las minimizadas, abajo. Clic o flechas e Intro para ir a una, × o Supr para cerrarla, Esc para volver |
 | `Windows + V` | Historial del portapapeles: textos, imágenes y archivos. Escribe para buscar, Intro o clic para pegar, la chincheta lo fija, × o Supr lo quita |
-| Espacio, con un archivo elegido en el Explorador o el escritorio | Vista rápida de fotos, PDF, textos y vídeos (solo una imagen fija). Las flechas pasan a otro archivo, la rueda pasa páginas, Espacio o Esc la cierran |
+| Espacio, con un archivo elegido en el Explorador o el escritorio | Vista rápida de fotos, PDF, textos y vídeos (de los vídeos, solo una imagen fija). Las flechas pasan a otro archivo, la rueda pasa páginas, Espacio o Esc la cierran |
 | Clic derecho > Guardar las ventanas como grupo | Crea un icono que abre esas aplicaciones y las coloca donde estaban. Clic derecho en él para cambiarlo |
 | Widgets del escritorio | Reloj, calendario, tiempo, equipo, pendientes y música. Se mueven arrastrándolos y se alinean con el de al lado al soltarlos; clic derecho para quitarlos. Clic en el tiempo para elegir ciudad, en el calendario para abrirlo y en + para apuntar algo |
 | Alt + Tab | Ventanas abiertas en vivo; flechas para moverte, soltar Alt para elegir, Esc para cancelar |
@@ -50,18 +50,20 @@ y `--borrar-ajustes` para no dejar nada.
 | Centro de control > clic en el nombre de Wi-Fi | Redes al alcance: conectar, cambiar de una a otra o escribir la contraseña |
 | Clic en la esquina de abajo a la derecha | Enseña el escritorio; otro clic lo devuelve todo |
 | Ajustes > Fondo animado | Cinco fondos que se mueven despacio detrás de los iconos. El tuyo no se cambia |
+| Ajustes > Vidrio | Tipo de vidrio, transparencia, color, desenfoque, refracción y el grosor, brillo y arcoíris del borde. Un botón lo deja como venía |
+| Abrir una aplicación | Su icono rebota en el dock hasta que aparece la ventana, se abra desde donde se abra |
 | Ajustes > Dock | Además del tamaño: dock en todas las pantallas y vidrio de lado a lado |
 | Ajustes > General | Idioma (español o inglés) y volver a ver la bienvenida |
-| Clic en red, volumen o batería | Centro de control: Wi-Fi, Bluetooth, sonido, brillo y transparencia del vidrio |
+| Clic en red, volumen o batería | Centro de control: Wi-Fi, Bluetooth, sonido y brillo |
 | Clic en un icono | Abre la aplicación, la trae al frente o la minimiza |
-| Ajustes → Aspecto → Tema | Oscuro, claro o automático, que sigue el modo de aplicaciones de Windows |
+| Ajustes > Aspecto > Tema | Oscuro, claro o automático, que sigue el modo de aplicaciones de Windows |
 | Botones de un aviso | Se pulsan en el propio aviso de vidrio; «Responder» saca el de Windows, que es donde se escribe |
 | Arrastrar una ventana flotante | Aplicaciones y Ajustes se mueven cogiéndolas por una parte libre |
 | Minimizar una ventana | Se encoge hasta su icono del dock, y sale de él al volver desde Vitral Dock |
 | Dejar el ratón encima | Muestra sus ventanas en vivo; clic para ir a una, × para cerrarla |
 | Clic con la rueda | Abre otra ventana |
 | Girar la rueda sobre el dock | Sube o baja el volumen |
-| Clic derecho | Ventanas de la aplicación señalada, vidrio, tamaño y todos los ajustes |
+| Clic derecho | Lo propio de cada icono y la entrada a Ajustes |
 | Clic derecho en Inicio | Menú avanzado de Windows |
 | Clic derecho en una aplicación del menú | Dejarla en el dock o ver en qué carpeta está |
 | Arrastrar un icono | Cambia el orden |
@@ -79,7 +81,7 @@ está solo en memoria y se pierde al cerrar; lo que fijas se guarda cifrado para
 los gestores de contraseñas marcan como privado. Nada sale del equipo, salvo la búsqueda de versiones nuevas, que pregunta a GitHub una vez al día sin mandar datos tuyos y se apaga en Ajustes > General, y tres cosas que eliges tú: «Buscar en la web», que abre esa
 búsqueda en Google con tu navegador; la ciudad del tiempo, que se consulta en open-meteo.com cada media hora; y, si la enciendes, la letra de las canciones, que manda el título, el artista y la duración a lrclib.net. La letra no se guarda. La contraseña de una red Wi-Fi solo se le da a Windows. Si algo falla, queda apuntado en `error.txt`. La primera vez se copian
 los de la barra de tareas; los originales no se tocan. Al iniciar con Windows usa una tarea programada tuya llamada `VitralDock`, que se
-abre sin esperar a la lista de programas de inicio. Para empezar de cero, cierra el dock y borra ambos.
+abre sin esperar a la lista de programas de inicio. Para empezar de cero, cierra el dock y borra esos archivos.
 
 ## Si la barra de tareas no volviera
 
@@ -112,7 +114,7 @@ Un segundo proceso `VitralDock.exe` la devuelve aunque el dock falle, y vuelve a
 - El historial del portapapeles guarda 60 cosas, además de las fijadas. Vista rápida no funciona con archivos que solo están en la nube.
 - Un grupo guarda qué aplicaciones y dónde, no los documentos que tenían abiertos.
 - Los widgets quedan debajo de las ventanas y no trabajan mientras están tapados. No esquivan los iconos del escritorio. Tus pendientes se guardan en `pendientes.txt`, junto a los ajustes, sin cifrar.
-- Mientras el dock está abierto oculta los de Windows (se puede apagar en Ajustes); **Ver original** recupera el suyo, y
+- Mientras el dock está abierto oculta los avisos emergentes de Windows (se puede apagar en Ajustes); **Ver original** recupera el suyo, y
   las llamadas, alarmas y recordatorios también salen de vidrio y se quedan hasta que respondes. Una aplicación que dibuja su propia ventana de llamada la sigue enseñando. No se cambia ningún ajuste de Windows y se respeta No molestar.
 - La búsqueda de archivos usa el índice de Windows: no encuentra lo que esté en carpetas sin indexar.
 - Los menús que salen con clic derecho en la bandeja los dibuja cada programa, así que conservan su propio aspecto. Los iconos de programas abiertos como administrador pueden no responder.
@@ -130,7 +132,7 @@ El nombre visible está en una sola línea: `Programa.Nombre`, en `src/Dock.cs`.
 - `src/Hoja.cs`: panel de vidrio que comparten el menú, el centro de control y el clic derecho.
 - `src/MenuApps.cs`, `src/Centro.cs`, `src/MenuVidrio.cs`: lo que se ve en ese panel.
 - `src/Superior.cs`: barra superior. `src/Menus.cs`: sus menús. `src/Musica.cs`: píldora y panel de música.
-- `src/Avisos.cs`: calendario y notificaciones. `src/Emergentes.cs`: avisos emergentes. `src/Indicador.cs`: volumen y brillo. `src/Ventanas.cs`: ventanas a los lados. `src/Bandeja.cs`: iconos de la bandeja. `src/Recorte.cs`: recortar la pantalla. `src/Proyectar.cs`: segunda pantalla. `src/Mas.cs`: ajustes rápidos y luz nocturna. `src/Carpetas.cs`: carpetas y arrastrar hasta el dock. `src/Genio.cs` y `src/Malla.cs`: animación al minimizar, en su propio hilo y dibujada de una pasada por la tarjeta gráfica. `src/Fluidez.cs`: mide las animaciones. `src/Tema.cs`: tema oscuro, claro o automático. `src/Botones.cs`: botones de los avisos y mensajes propios. `src/Portapapeles.cs`: historial. `src/Grupos.cs`: grupos de ventanas. `src/Vistazo.cs`: vista rápida. `src/Estante.cs`: cesta de archivos. `src/Insignias.cs`: números y progreso. `src/Widgets.cs` y `src/Piezas.cs`: widgets. `src/Llamadas.cs`: prueba de llamadas y alarmas. `src/Estable.cs`: comprueba que nada cambia de tamaño sin motivo. `src/Inicio.cs`: abrirse con Windows. `src/Panorama.cs`: todas las ventanas a la vez. `src/Cambio.cs`: Alt + Tab. `src/Busca.cs`: búsqueda rápida.
+- `src/Avisos.cs`: calendario y notificaciones. `src/Emergentes.cs`: avisos emergentes. `src/Indicador.cs`: volumen y brillo. `src/Ventanas.cs`: ventanas a los lados. `src/Bandeja.cs`: iconos de la bandeja. `src/Recorte.cs`: recortar la pantalla. `src/Proyectar.cs`: segunda pantalla. `src/Mas.cs`: ajustes rápidos y luz nocturna. `src/Carpetas.cs`: carpetas y arrastrar hasta el dock. `src/Genio.cs` y `src/Malla.cs`: animación al minimizar, en su propio hilo y dibujada de una pasada por la tarjeta gráfica. `src/Fluidez.cs`: mide las animaciones. `src/Tema.cs`: tema oscuro, claro o automático. `src/Botones.cs`: botones de los avisos y mensajes propios. `src/Portapapeles.cs`: historial. `src/Grupos.cs`: grupos de ventanas. `src/Vistazo.cs`: vista rápida. `src/Estante.cs`: cesta de archivos. `src/Insignias.cs`: números y progreso. `src/Widgets.cs` y `src/Piezas.cs`: widgets. `src/Llamadas.cs`: prueba de llamadas y alarmas. `src/Vidrio.cs`: los tipos de vidrio y sus ajustes. `src/Estable.cs`: comprueba que nada cambia de tamaño sin motivo. `src/Parpadeo.cs`: comprueba que nada parpadea. `src/Apertura.cs`: comprueba que todas las aplicaciones se abren igual. `src/Inicio.cs`: abrirse con Windows. `src/Panorama.cs`: todas las ventanas a la vez. `src/Cambio.cs`: Alt + Tab. `src/Busca.cs`: búsqueda rápida.
 - `src/Vivo.cs`: temporizador, cronómetro, avisos cortos y batería de auriculares. `src/Mezclador.cs`: volumen por aplicación. `src/Citas.cs`: citas. `src/Papelera.cs`: papelera y documentos recientes. `src/Memoria.cs`: memoria en reposo.
 - `src/Redes.cs`: redes Wi-Fi. `src/Letrista.cs`: letra de las canciones. `src/Rincon.cs`: esquina de escritorio. `src/Fondo.cs` y `src/paisajes.hlsl`: fondos animados. `src/Gemelo.cs`: dock en las demás pantallas. `src/Bienvenida.cs`: primera vez. `src/Idioma.cs` e `src/ingles.txt`: idiomas; para corregir una traducción basta con ese texto.
 - `src/Actualiza.cs`: versiones nuevas. El proyecto de GitHub está en una sola línea: `Actualiza.Proyecto`.
@@ -143,5 +145,5 @@ El nombre visible está en una sola línea: `Programa.Nombre`, en `src/Dock.cs`.
 - `icono.ps1`: dibuja el icono.
 
 Pruebas: `VitralDock.exe --prueba carpeta` (imágenes y consumo), `--funciones carpeta`, `--barra carpeta`, `--paneles carpeta`, `--apps carpeta`, `--arriba carpeta`, `--menus carpeta`, `--fluidez carpeta` (cuadros por segundo de cada animación), `--minimizar carpeta` (el efecto de minimizar, cuadro a cuadro),
-`--avisos carpeta` (necesita un aviso titulado «Prueba Vitral»), `--teclas carpeta`, `--ajustes carpeta`, `--emergentes carpeta`, `--asomo carpeta`, `--indicador carpeta`, `--ventanas carpeta` (mueve el ratón), `--recorte carpeta`, `--proyectar carpeta` (no cambia las pantallas), `--carpetas carpeta`, `--carpetas2 carpeta`, `--panorama carpeta`, `--genio carpeta`, `--tema carpeta`, `--botones carpeta`, `--portapapeles carpeta`, `--copiado carpeta` (en un espacio aislado: no toca tu portapapeles), `--grupos carpeta`, `--vistazo carpeta`, `--estante carpeta`, `--insignias carpeta`, `--widgets carpeta` (pide el tiempo de Madrid), `--llamadas carpeta`, `--estable carpeta` y `--estable2 carpeta` (miden cada botón e icono en todos los cuadros), `--mas carpeta` (tiñe la pantalla unos segundos; no apaga las radios), `--bandeja carpeta` (con `--icono archivo` abierto antes), `--vivo carpeta`, `--mezclador carpeta` (no cambia tu sonido), `--citas carpeta`, `--papelera carpeta` (no toca la tuya), `--memoria carpeta`, `--redes carpeta` (no se conecta a nada), `--ancho carpeta`, `--letra carpeta` (consulta una canción), `--fondo carpeta`, `--gemelo carpeta`, `--bienvenida carpeta`, `--ingles carpeta`, `--actualiza carpeta` (con un GitHub fingido dentro del equipo) y `--gasto carpeta`.
+`--avisos carpeta` (necesita un aviso titulado «Prueba Vitral»), `--teclas carpeta`, `--ajustes carpeta`, `--emergentes carpeta`, `--asomo carpeta`, `--indicador carpeta`, `--ventanas carpeta` (mueve el ratón), `--recorte carpeta`, `--proyectar carpeta` (no cambia las pantallas), `--carpetas carpeta`, `--carpetas2 carpeta`, `--panorama carpeta`, `--genio carpeta`, `--tema carpeta`, `--recorrido carpeta` (da vueltas por toda la interfaz; los minutos van en la variable `VITRAL_MINUTOS`, 60 si no se dice), `--fugas carpeta` (repite cada acción y mira si deja memoria ocupada), `--botones carpeta`, `--portapapeles carpeta`, `--copiado carpeta` (en un espacio aislado: no toca tu portapapeles), `--grupos carpeta`, `--vistazo carpeta`, `--estante carpeta`, `--insignias carpeta`, `--widgets carpeta` (pide el tiempo de Madrid), `--llamadas carpeta`, `--estable carpeta` y `--estable2 carpeta` (miden cada botón e icono en todos los cuadros), `--mas carpeta` (tiñe la pantalla unos segundos; no apaga las radios), `--bandeja carpeta` (con `--icono archivo` abierto antes), `--vivo carpeta`, `--mezclador carpeta` (no cambia tu sonido), `--citas carpeta`, `--parpadeo carpeta` (mide el brillo en todos los cuadros), `--apertura carpeta` (abre el Mapa de caracteres), `--papelera carpeta` (no toca la tuya), `--memoria carpeta`, `--redes carpeta` (no se conecta a nada), `--ancho carpeta`, `--letra carpeta` (consulta una canción), `--fondo carpeta`, `--gemelo carpeta`, `--bienvenida carpeta`, `--ingles carpeta`, `--actualiza carpeta` (con un GitHub fingido dentro del equipo) y `--gasto carpeta`.
 Usan los ajustes de la carpeta del programa, así que conviene ejecutarlas sobre una copia.
