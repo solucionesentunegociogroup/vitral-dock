@@ -1,0 +1,8 @@
+*.exe
+*.ini
+*.dat
+*.lnk
+anclados/
+citas.txt
+pendientes.txt
+error.txt
