@@ -17,15 +17,20 @@ namespace DockPropio
         {
             Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); }; Hoja h = d.HojaDe; const int P = 12;
             List<float[]> v = new List<float[]>(); List<double> cuando = new List<double>(); List<Bitmap> fotos = new List<Bitmap>(); Stopwatch r = new Stopwatch(); int cw = 0; Rectangle z = Rectangle.Empty;
+            List<byte[]> crudos = new List<byte[]>(); // Se guardan y se miran al final: hacerlo sobre la marcha frenaba la animacion y salian saltos que no existen.
             Action<Hoja, double, double, double> mira = delegate
             {
                 if (z.IsEmpty) { z = h.PanelDe; z.Offset(-h.ZonaDe.X, -h.ZonaDe.Y); z.Inflate(60, 60); z.Intersect(new Rectangle(0, 0, h.ZonaDe.Width, h.ZonaDe.Height)); }
-                byte[] b = h.G.Trozo(z); cw = z.Width / P; int ch = z.Height / P; float[] c = new float[cw * ch]; for (int y = 0; y < ch * P; y += 2) for (int x = 0; x < cw * P; x += 2) { int i = (y * z.Width + x) * 4; c[y / P * cw + x / P] += b[i] * .114f + b[i + 1] * .587f + b[i + 2] * .299f + (255 - b[i + 3]) * .5f; } for (int i = 0; i < c.Length; i++) c[i] /= P * P / 4; v.Add(c); cuando.Add(r.Elapsed.TotalMilliseconds);
-                if (v.Count % 3 == 0 && fotos.Count < 40) { Bitmap m = new Bitmap(z.Width / 3, z.Height / 3); for (int y = 0; y < m.Height; y++) for (int x = 0; x < m.Width; x++) { int i = (y * 3 * z.Width + x * 3) * 4; int k = (255 - b[i + 3]) * 150 / 255; m.SetPixel(x, y, Color.FromArgb(Math.Min(255, b[i + 2] + k), Math.Min(255, b[i + 1] + k), Math.Min(255, b[i] + k))); } fotos.Add(m); }
+                crudos.Add(h.G.Trozo(z)); cuando.Add(r.Elapsed.TotalMilliseconds);
             };
+            Action analiza = delegate { foreach (byte[] b in crudos)
+            {
+                cw = z.Width / P; int ch = z.Height / P; float[] c = new float[cw * ch]; for (int y = 0; y < ch * P; y += 2) for (int x = 0; x < cw * P; x += 2) { int i = (y * z.Width + x) * 4; c[y / P * cw + x / P] += b[i] * .114f + b[i + 1] * .587f + b[i + 2] * .299f + (255 - b[i + 3]) * .5f; } for (int i = 0; i < c.Length; i++) c[i] /= P * P / 4; v.Add(c);
+                if (v.Count % 3 == 0 && fotos.Count < 40) { Bitmap m = new Bitmap(z.Width / 3, z.Height / 3); for (int y = 0; y < m.Height; y++) for (int x = 0; x < m.Width; x++) { int i = (y * 3 * z.Width + x * 3) * 4; int k = (255 - b[i + 3]) * 150 / 255; m.SetPixel(x, y, Color.FromArgb(Math.Min(255, b[i + 2] + k), Math.Min(255, b[i + 1] + k), Math.Min(255, b[i] + k))); } fotos.Add(m); }
+            } crudos.Clear(); };
             en(6000, delegate { d.Pulsa("Inicio"); }); en(1500, delegate { h.Cerrar(); }); en(1200, delegate { r.Restart(); h.AlMedir = mira; d.Pulsa("Inicio"); });
             en(2600, delegate
-            {
+            { h.AlMedir = null; analiza();
                 h.AlMedir = null; int golpes = 0; for (int i = 1; i < v.Count; i++) { int n = 0, donde = 0; double peor = 0, pm = 0; for (int k = 0; k < v[i].Length; k++) { double q = Math.Abs(v[i][k] - v[i - 1][k]), an = i > 1 ? Math.Abs(v[i - 1][k] - v[i - 2][k]) : 999; if (q > 6) n++; if (q > peor) { peor = q; donde = k; } if (q > 8 && an < 2.5) pm = Math.Max(pm, q); } if (pm > 0 && cuando[i] > 330) golpes++; log.AppendLine(cuando[i].ToString("0") + " ms: cambian " + n + ", el que más " + peor.ToString("0.0") + " en " + donde % cw * P + "," + donde / cw * P + (pm > 0 ? ", de golpe " + pm.ToString("0.0") : "")); }
                 log.Insert(0, (golpes == 0 ? "Bien" : "MAL") + ", al asentarse hay " + golpes + " saltos de golpe en " + v.Count + " cuadros\r\n"); int w = fotos[0].Width, a = fotos[0].Height, por = 4, filas = Math.Min(4, (fotos.Count + por - 1) / por); using (Bitmap m = new Bitmap(w * por, a * filas)) { using (Graphics g = Graphics.FromImage(m)) for (int i = 0; i < Math.Min(fotos.Count, por * filas); i++) { g.DrawImage(fotos[i], i % por * w, i / por * a, w, a); g.DrawString(cuando[i * 3 + 2].ToString("0") + " ms", SystemFonts.DefaultFont, Brushes.Yellow, i % por * w + 4, i / por * a + 4); } m.Save(Path.Combine(dir, "tira.png")); }
                 h.Cerrar(); File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir();
@@ -45,6 +50,18 @@ namespace DockPropio
             en(5500, delegate { d.PulsaArriba("control", 0); }); en(1500, delegate { z = h.PanelDe; z.Offset(-h.ZonaDe.X, -h.ZonaDe.Y); z = new Rectangle(z.X, z.Y + z.Height / 2, z.Width, z.Height / 2); z.Intersect(new Rectangle(0, 0, h.ZonaDe.Width, h.ZonaDe.Height)); h.AlMedir = mira; });
             pasa("entrar por Wi-Fi", "wifi", -40); pasa("pasar a sus redes", "wifi-mas", 0); en(300, delegate { h.Cuadro(Path.Combine(dir, "wifi.png")); }); pasa("bajar a Bluetooth", "bluetooth", 0); pasa("salir", "", 0); pasa("volver a entrar", "bluetooth", 0); pasa("salir otra vez", "", 0);
             en(900, delegate { corta(); h.AlMedir = null; h.Cerrar(); log.Insert(0, (mal == 0 ? "Bien" : "MAL") + ", movimientos con saltos: " + mal + "\r\n"); File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
+        }
+        // Oculta y saca el dock muchas veces, pidiendo el sitio a Windows en el acto y al terminar. Otro hilo mide el ritmo del escritorio, para saber quien se para.
+        static void PruebaOcultar(Dock d, string dir)
+        {
+            Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); };
+            Stopwatch r = Stopwatch.StartNew(); double u = 0, ini = 0, suyo = 0, mio = 0, cuando = 0; int q0 = -1, tarde = 0, total = 0; bool mira = true; object llave = new object(); Preferencias p = d.PreferenciasDe; List<double> ms_ = new List<double>(), ss = new List<double>(); double hz = 1000.0 / Win.HerciosDe(Screen.PrimaryScreen.Bounds);
+            System.Threading.Thread v = new System.Threading.Thread(delegate() { double a = 0; while (mira) { Win.DwmFlush(); double b = r.Elapsed.TotalMilliseconds; lock (llave) if (a > ini && b - ini < 600) suyo = Math.Max(suyo, b - a); a = b; } }); v.IsBackground = true; v.Start();
+            Grafico.AlPresentar = delegate { double x = r.Elapsed.TotalMilliseconds; if (ini > 0 && u > ini && q0 == Dock.Quietos) { total++; if (x - u > hz * 1.8) tarde++; if (x - u > mio) { mio = x - u; cuando = u - ini; } } u = x; q0 = Dock.Quietos; };
+            Action<string> cierra = delegate(string n) { ms_.Sort(); ss.Sort(); if (ms_.Count > 0) log.AppendLine(n + ": " + ms_.Count + " veces, peor hueco del dock: medio " + ms_[ms_.Count / 2].ToString("0") + " ms, mayor " + ms_[ms_.Count - 1].ToString("0") + "; del escritorio: medio " + ss[ss.Count / 2].ToString("0") + ", mayor " + ss[ss.Count - 1].ToString("0") + "; cuadros tarde " + tarde + " de " + total); ms_.Clear(); ss.Clear(); tarde = total = 0; ini = 0; };
+            en(6000, delegate { log.AppendLine("Pantalla a " + (1000 / hz).ToString("0") + " Hz"); });
+            foreach (string s in new[] { "ocultar", "sustituir" }) foreach (bool b in new[] { true, false }) { string id = s; bool ya = b; en(900, delegate { Dock.BarraYa = ya; }); for (int i = 0; i < 12; i++) { en(1000, delegate { lock (llave) { if (ini > 0) { ms_.Add(mio); ss.Add(suyo); } mio = suyo = 0; ini = r.Elapsed.TotalMilliseconds; } foreach (Interruptor t in p.Todos) if (t.Id == id) t.Cambiar(); }); } en(1000, delegate { ms_.Add(mio); ss.Add(suyo); cierra(id + (ya ? ", en el acto" : ", al terminar")); log.AppendLine("   " + d.Barras() + ", " + d.Medidas()); }); }
+            en(500, delegate { mira = false; Grafico.AlPresentar = null; File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
         }
         // Toca los ajustes que mas trabajo dan y apunta cuanto se queda parado el hilo que dibuja, y en que funcion.
         static void PruebaTirones(Dock d, string dir)

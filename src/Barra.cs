@@ -211,6 +211,19 @@ namespace DockPropio
         {
             if (a == papelera) { aj.Papelera = false; aj.Guardar(); PonerPapelera(); } else if (a == cesta) foreach (string r in estante.Rutas.ToArray()) estante.Quitar(r); else CambiarFijo(NombreFijo[a == fijos[0] ? 0 : 1]);
         }
+        // Pedir o soltar sitio hace que Windows recoloque el escritorio y se salte cuadros: se deja para cuando nada se mueve.
+        public static bool BarraYa; bool soltando; DateTime barraDesde; readonly System.Windows.Forms.Timer barraLuego = new System.Windows.Forms.Timer { Interval = 60 }; bool barraLista;
+        void BarraLuego()
+        {
+            if (!aj.Sustituir) soltando = true; if (BarraYa || !animar || !nacido) { barraLuego.Stop(); AcomodarBarra(); return; }
+            if (!barraLista) { barraLista = true; barraLuego.Tick += delegate { if (Moviendose && (DateTime.UtcNow - barraDesde).TotalMilliseconds < 1500) return; barraLuego.Stop(); AcomodarBarra(); }; }
+            barraDesde = DateTime.UtcNow; barraLuego.Stop(); barraLuego.Start();
+        }
+        void AcomodarBarra()
+        {
+            if (cerrando) return; if (aj.Sustituir) { soltando = false; Barra.Ver(asomada); Reservar(); return; }
+            Barra.Liberar(); Barra.Luego(delegate { AlVolver(delegate { if (cerrando || aj.Sustituir) return; soltando = false; Recolocar(); Entradas(); Despertar(); }); }); Barra.Ver(true);
+        }
         void Sustituir()
         {
             PonerFijos();
@@ -219,9 +232,9 @@ namespace DockPropio
 
                 Vigilante();
 
-                Barra.Ver(asomada); Reservar(); ArmarEstado(); volVisto = -2; Sistema(); sistema.Start();
+                BarraLuego(); ArmarEstado(); volVisto = -2; Sistema(); sistema.Start();
             }
-            else { if (!ConBarra) sistema.Stop(); Barra.Liberar(); Barra.Luego(delegate { AlVolver(delegate { Recolocar(); Entradas(); Despertar(); }); }); Barra.Ver(true); ArmarEstado(); }
+            else { if (!ConBarra) sistema.Stop(); BarraLuego(); ArmarEstado(); }
         }
         static readonly bool HayBateria = (SystemInformation.PowerStatus.BatteryChargeStatus & (BatteryChargeStatus.NoSystemBattery | BatteryChargeStatus.Unknown)) == 0;
         void ArmarEstado()

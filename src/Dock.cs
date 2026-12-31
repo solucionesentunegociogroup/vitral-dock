@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.26.4.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.5.0")]
 
 namespace DockPropio
 {
@@ -99,7 +99,7 @@ namespace DockPropio
             lento.Interval = 450; lento.Tick += delegate { lento.Stop(); Plegar(); };
             abre.Interval = 380; abre.Tick += delegate { abre.Stop(); if (ultimaSenalada != null && ultimaSenalada.Ventanas.Count > 0) Abrir(ultimaSenalada); };
             minuto.Tick += delegate { Hora(); Despertar(); };
-            SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); if (fondo != null) { fondo.Quitar(); fondo = null; AplicarFondo(); } };
+SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if (e.Reason == SessionSwitchReason.SessionLock) Fondo.Bloqueada = true; else if (e.Reason == SessionSwitchReason.SessionUnlock) Fondo.Bloqueada = false; }; SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); if (fondo != null) { fondo.Quitar(); fondo = null; AplicarFondo(); } };
             Application.Idle += delegate { Girar(); };
             lienzo.Show(); minis.Show(); entrada.Show();
             ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); PrepararHojas(dir); armado = true; Reiniciar(); Despertar();
@@ -182,7 +182,7 @@ namespace DockPropio
         // ---------- Posicion y captura ----------
         void Colocar()
         {
-            Screen s = Screen.PrimaryScreen; monitor = s.Bounds; Base = (aj.Sustituir ? monitor.Bottom : s.WorkingArea.Bottom) - 10 * escala;
+            Screen s = Screen.PrimaryScreen; monitor = s.Bounds; Base = (aj.Sustituir || soltando ? monitor.Bottom : s.WorkingArea.Bottom) - 10 * escala;
             int n = Math.Max(apps.Count, 3);
             double mayor = Ajustes.Mayor * escala, celda = Math.Min(mayor + 9 * escala, (monitor.Width - 110 * escala) / (n + 1.3)); int w = Math.Min(monitor.Width, (int)((n + 1) * celda + 4.2 * celda + 420 * escala)) & ~1; w = Math.Min(monitor.Width, Math.Max(w, (int)(900 * escala))); int paso = (int)(480 * escala) & ~1; w = Math.Min(monitor.Width, (w + paso - 1) / paso * paso); if (aj.Completo) w = monitor.Width; // Con sitio de sobra, una aplicacion mas no obliga a rehacer el lienzo a media animacion.
             int alto = (int)(mayor + 26 * escala + mayor * Ajustes.MasAumento / 100.0 + 245 * escala) & ~1; // Con sitio para el mayor tamano y aumento: moverlos en Ajustes no rehace el lienzo, que era un parpadeo.
@@ -718,13 +718,13 @@ namespace DockPropio
                 if (args.Length == 2 && args[0] == "--estable") PruebaEstable(d, args[1]);
                 if (args.Length == 2 && args[0] == "--estable2") PruebaEstable2(d, args[1]);
                 if (args.Length == 2 && args[0] == "--menus") PruebaMenus(d, args[1]);
-                if (args.Length == 2 && args[0] == "--encima") PruebaEncima(d, args[1]); if (args.Length == 2 && args[0] == "--asiento") PruebaAsiento(d, args[1]); if (args.Length == 2 && args[0] == "--tirones") PruebaTirones(d, args[1]);
+                if (args.Length == 2 && args[0] == "--encima") PruebaEncima(d, args[1]); if (args.Length == 2 && args[0] == "--ocultar") PruebaOcultar(d, args[1]); if (args.Length == 2 && args[0] == "--asiento") PruebaAsiento(d, args[1]); if (args.Length == 2 && args[0] == "--tirones") PruebaTirones(d, args[1]);
                 if (args.Length == 2 && args[0] == "--fluidez") PruebaFluidez(d, args[1]);
                 if (args.Length == 2 && args[0] == "--minimizar") PruebaMinimizar(d, args[1]);
                 if (args.Length == 2 && args[0] == "--memoria") PruebaMemoria(d, args[1]);
                 if (args.Length == 2 && args[0] == "--actualiza") PruebaActualiza(d, args[1]);
                 if (args.Length == 2 && args[0] == "--ingles") PruebaIngles(d, args[1]);
-                if (args.Length == 2 && args[0] == "--fondo") PruebaFondo(d, args[1]); if (args.Length == 2 && args[0] == "--sonidos") PruebaSonidos(d, args[1]);
+                if (args.Length == 2 && args[0] == "--fondos") PruebaFondos(d, args[1]); if (args.Length == 2 && args[0] == "--pintores") PruebaPintores(d, args[1]); if (args.Length == 2 && args[0] == "--fondo") PruebaFondo(d, args[1]); if (args.Length == 2 && args[0] == "--sonidos") PruebaSonidos(d, args[1]);
                 if (args.Length == 2 && args[0] == "--gemelo") PruebaGemelo(d, args[1]);
                 if (args.Length == 2 && args[0] == "--bienvenida") PruebaBienvenida(d, args[1]);
                 if (args.Length == 2 && args[0] == "--redes") PruebaRedes(d, args[1]);

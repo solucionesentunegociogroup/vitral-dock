@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -172,7 +172,7 @@ namespace DockPropio
             r = new byte[(int)Tamano(c)]; Marshal.Copy(Puntero(c), r, 0, r.Length); Com.Soltar(ref c); return r;
         }
         internal static IntPtr Crear(IntPtr dev, byte[] c, int ranura) { IntPtr s; fixed (byte* p = c) Com.Ok(Com.L(dev, ranura, (long)p, c.Length, 0, (long)&s)); return s; }
-        public IntPtr Pintor(byte[] codigo, string entrada) { return Crear(dev, Compilar(codigo, "paisajes.hlsl", entrada, "ps_5_0"), 15); }
+        IntPtr vsPaisaje; public IntPtr Pintor(byte[] codigo, string entrada) { if (vsPaisaje == IntPtr.Zero) vsPaisaje = Crear(dev, Compilar(codigo, "paisajes.hlsl", "VsFondo", "vs_5_0"), 12); return Crear(dev, Compilar(codigo, "paisajes.hlsl", entrada, "ps_5_0"), 15); }
         IntPtr Sombreador(byte[] src, string entrada, string perfil, int ranura)
         {
             return Crear(dev, Compilar(src, "vidrio.hlsl", entrada, perfil), ranura);
@@ -219,7 +219,7 @@ namespace DockPropio
         public Textura Paisaje(IntPtr ps, int w, int h, float t, int color = 0)
         {
             IntPtr cb = cbPieza; Textura s = Crear(w, h, true, false); float* c = stackalloc float[12]; for (int i = 0; i < 12; i++) c[i] = 0; c[0] = w; c[1] = h; c[2] = t; c[3] = c[4] = color; c[5] = 1; int* q = stackalloc int[4]; q[0] = q[1] = 0; q[2] = w; q[3] = h;
-            Subir(cbPieza, c); Texturas(IntPtr.Zero, IntPtr.Zero); Com.L(ctx, 35, 0, 0, 0xffffffffL); Destino(s.Pintar); Vista(w, h); Com.L(ctx, 45, 1, (long)q); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&cb); Com.L(ctx, 11, (long)vsPantalla, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); Destino(IntPtr.Zero); Com.L(ctx, 54, (long)s.Ver); return s;
+            Subir(cbPieza, c); Texturas(IntPtr.Zero, IntPtr.Zero); Com.L(ctx, 35, 0, 0, 0xffffffffL); Destino(s.Pintar); Vista(w, h); Com.L(ctx, 45, 1, (long)q); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&cb); Com.L(ctx, 7, 1, 1, (long)&cb); Com.L(ctx, 11, (long)vsPaisaje, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); Destino(IntPtr.Zero); Com.L(ctx, 54, (long)s.Ver); return s;
         }
 
         void Preparar(int w, int h)
