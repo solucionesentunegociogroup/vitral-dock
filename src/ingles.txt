@@ -1,0 +1,519 @@
+{0} aplicaciones|{0} apps
+{0} archivos|{0} files
+{0} archivos copiados|{0} files copied
+{0} elementos|{0} items
+{0} libres|{0} free
+{0} más|{0} more
+{0} pantallas conectadas|{0} displays connected
+{0} y {1} más|{0} and {1} more
+¿De qué ciudad quieres ver el tiempo?|Which city's weather do you want?
+¿Qué hay que hacer?|What needs doing?
+«{0}» en la web|“{0}” on the web
+1 aplicación|1 app
+1 archivo|1 file
+1 elemento|1 item
+18:30 Dentista|18:30 Dentist
+Abajo a la derecha|Bottom right
+Abajo a la izquierda|Bottom left
+Abre la búsqueda rápida|Opens quick search
+Abre tus aplicaciones|Opens your apps
+Abre y coloca las que quieras. Las minimizadas no entran.|Open and arrange the ones you want. Minimized ones are left out.
+Abrir|Open
+Abrir como administrador|Run as administrator
+Abrir el Explorador|Open File Explorer
+Abrir el grupo|Open group
+Abrir ese permiso|Open that permission
+Abrir la carpeta de ajustes|Open settings folder
+Abrir la papelera|Open Recycle Bin
+Abrir otra ventana|Open another window
+Abrir…|Open…
+Accesibilidad|Accessibility
+Aceptar|OK
+Acerca de este equipo|About this PC
+Acercar|Zoom in
+Activado|On
+Administrador de tareas|Task Manager
+ahora|now
+Ahora|Now
+Ahora, a las {0}|Now, at {0}
+Ahumado|Smoked
+Ajustes|Settings
+Ajustes de {0}…|{0} settings…
+Ajustes de los widgets…|Widget settings…
+Ajustes de pantalla|Display settings
+Ajustes del dock|Dock settings
+Ajustes y todo lo demás|Settings and everything else
+Al copiar algo o conectar unos auriculares|When you copy something or connect headphones
+Al menos 8 caracteres|At least 8 characters
+Alejar|Zoom out
+Algo nublado|Partly cloudy
+Alt + Espacio|Alt + Space
+Alt Espacio|Alt Space
+Animación al minimizar|Minimize animation
+Añadir|Add
+Añadir a {0}|Add to {0}
+Añadir a pendientes|Add to to-dos
+Añadir…|Add…
+Apagar|Shut down
+Apagar ahora|Shut down now
+Apagar…|Shut down…
+Aparece al llevar el ratón abajo|Shows when the mouse goes to the bottom
+Aplicación|App
+Aplicación activa, música, estado y hora|Active app, music, status and time
+Aplicaciones|Apps
+Aplicaciones, ventanas, archivos o una cuenta|Apps, windows, files or a sum
+Aquí irá saliendo lo que copies|What you copy will show up here
+Archivo|File
+Archivo copiado|File copied
+Archivos|Files
+Archivos guardados|Saved files
+Archivos guardados: {0}|Saved files: {0}
+Arriba a la derecha|Top right
+Arriba a la izquierda|Top left
+Aspecto|Look
+Atrás|Back
+Aumento al pasar el ratón|Magnification on hover
+Aurora|Aurora
+Automático|Automatic
+Avisar de las citas|Appointment reminders
+Aviso|Notice
+Avisos|Notifications
+Avisos cortos en el centro|Short notices in the center
+Avisos de vidrio|Glass notifications
+Avisos sin ver y progreso de las descargas|Unread notifications and download progress
+ayer|yesterday
+Bandeja|Tray
+Barra en todas las pantallas|Bar on every display
+Barra superior|Menu bar
+Batería|Battery
+Batería: {0}, cargando|Battery: {0}, charging
+Batería: {0}|Battery: {0}
+Bloquear|Lock
+Borrar para siempre {0} elemento|Delete {0} item forever
+Borrar para siempre {0} elementos|Delete {0} items forever
+Borrar todas|Clear all
+Brillo|Brightness
+Busca una aplicación|Search for an app
+Buscando la letra…|Looking for the lyrics…
+Buscando redes…|Looking for networks…
+Buscando…|Searching…
+Buscar|Search
+Buscar «{0}» en la web|Search “{0}” on the web
+Buscar «{0}» también en archivos y en la web|Search “{0}” in files and on the web too
+Buscar aplicaciones, archivos y cuentas|Search apps, files and sums
+Buscar en archivos y en la web|Search files and the web
+Buscar en la ventana|Find in window
+Buscar…|Search…
+Calendario|Calendar
+Calidez de la luz nocturna|Night light warmth
+Cambia al momento. Luego puedes afinarlo en Ajustes.|Changes right away. You can fine-tune it later in Settings.
+Cambia de ventana con vistas en vivo|Switch windows with live previews
+Cambiar de ciudad…|Change city…
+Cambiar el nombre|Rename
+Cancelar|Cancel
+Cargando|Charging
+Carpeta|Folder
+Carpeta vacía|Empty folder
+Categoría|Category
+Central|Center
+Centrar|Center
+Centro de control|Control center
+Centro de control, calendario y búsqueda de vidrio|Glass control center, calendar and search
+Cerrar|Close
+Cerrar {0}|Close {0}
+Cerrar sesión ahora|Sign out now
+Cerrar sesión…|Sign out…
+Cerrar todas las ventanas|Close all windows
+Cerrar ventana|Close window
+Ciudad|City
+Claro|Light
+Clic derecho en el dock|Right-click the dock
+Clic en la esquina de abajo a la derecha para verlo|Click the bottom right corner to see it
+Clic para escribirla|Click to type it
+Colores más cálidos en toda la pantalla|Warmer colors on the whole screen
+Compartir|Share
+Con el botón derecho sobre cada aplicación|When you right-click each app
+Conecta otra pantalla para usar las demás opciones|Connect another display to use the other options
+Conectado|Connected
+Conectando…|Connecting…
+Configuración de Windows|Windows Settings
+Contraseña de {0}|Password for {0}
+Control|Control
+Copiada: pégala con Ctrl + V|Copied: paste it with Ctrl + V
+Copiado|Copied
+Copiar|Copy
+Cortar|Cut
+Crear una carpeta|Create a folder
+Cristal|Crystal
+Cronómetro|Stopwatch
+Ctrl Mayús Esc|Ctrl Shift Esc
+Cuadrícula|Grid
+Cuartos|Quarters
+De agujas, con el día|Analog, with the date
+De lado a lado|Edge to edge
+De transparente a opaco|From clear to solid
+Decide qué hace|Decide what it does
+Dejar en el dock|Keep in dock
+Dentro de {0} min, a las {1}|In {0} min, at {1}
+Derecho|Right
+Desactivado|Off
+Descargas|Downloads
+Descartar|Dismiss
+Deshacer|Undo
+Deshacer la carpeta|Ungroup folder
+Desinstalar…|Uninstall…
+Despejado|Clear
+Despierto|Awake
+Detener|Stop
+Día|Day
+Diez minutos antes, con un aviso de vidrio|Ten minutes before, with a glass notice
+Disco|Disk
+Dock|Dock
+Dock en todas las pantallas|Dock on every display
+Documentos|Documents
+Documentos recientes|Recent documents
+Dos a la derecha|Two on the right
+Dos a la izquierda|Two on the left
+Duplicar|Duplicate
+Edición|Edit
+El aviso ya no estaba. Lo tienes en el calendario.|The notification was gone. It is in the calendar.
+El de Windows|Windows' own
+El grupo se queda como estaba.|The group stays as it was.
+El vidrio ocupa todo el ancho de la pantalla|The glass takes the full width of the screen
+Elegir la ciudad del tiempo…|Choose the weather city…
+Elementos recientes|Recent items
+Elige su aspecto|Choose its look
+Elige tu ciudad|Choose your city
+Emojis y símbolos|Emoji and symbols
+Empezar|Start
+en {0} días|in {0} days
+En lugar del de Windows, al usar las teclas|Instead of the Windows one, when using the keys
+En pausa|Paused
+En uso|In use
+Energía|Power
+Envía título y artista a lrclib.net para buscarla|Sends title and artist to lrclib.net to find them
+Equipo|System
+Era a las {0}|It was at {0}
+Escritorio|Desktop
+Esmerilado|Frosted
+Espacio enseña el archivo elegido en el Explorador|Space previews the file selected in File Explorer
+Esquina de escritorio|Desktop corner
+Está en la nube: ábrelo para descargarlo|It is in the cloud: open it to download it
+Esta se apaga|This one turns off
+Este equipo|This PC
+Estos atajos abren las piezas de vidrio.|These shortcuts open the glass panels.
+Extender|Extend
+Fijar en la primera fila|Pin to the first row
+Fondo animado|Live wallpaper
+General|General
+Gotas|Drops
+Grande|Large
+Gratuito y con licencia MIT.|Free, under the MIT license.
+Guardada|Saved
+Guardada en {0}|Saved in {0}
+Guardar|Save
+Guardar 1 ventana como grupo|Save 1 window as a group
+Guardar {0} ventanas como grupo|Save {0} windows as a group
+Guardar las ventanas como grupo…|Save windows as a group…
+Guardar las ventanas de ahora aquí|Save the current windows here
+Guía de vidrio al llevarlas a un borde|Glass guide when you drag them to an edge
+hace {0} días|{0} days ago
+hace {0} min|{0} min ago
+Hasta {0}|Until {0}
+Historial del portapapeles|Clipboard history
+Hora, fecha y notificaciones|Time, date and notifications
+hoy|today
+Hoy|Today
+Hoy, todo el día|Today, all day
+Iconos uniformes|Uniform icons
+Idioma|Language
+Imagen|Image
+Imagen copiada|Image copied
+Imágenes|Pictures
+Impr Pant, Windows + Mayús + S y Windows + P|Print Screen, Windows + Shift + S and Windows + P
+Imprimir…|Print…
+Indicador de volumen|Volume indicator
+Iniciar con Windows|Start with Windows
+Inicio|Start
+Internet|Internet
+Intro para copiar|Enter to copy
+Ir|Go
+Ir a su ventana|Go to its window
+Izquierdo|Left
+Juegos|Games
+La aplicación no admite esa orden|The app does not support that command
+La otra se apaga|The other one turns off
+La pantalla no se apaga mientras el dock siga abierto|The screen stays on while the dock is open
+La transparencia es del vidrio Cristal|Transparency belongs to Crystal glass
+La ventana se encoge hasta su icono|The window shrinks into its icon
+Las vueltas se apuntan aquí|Laps are listed here
+Le queda un {0} de batería.|{0} battery left.
+Letra de las canciones|Song lyrics
+Leyendo tus aplicaciones…|Reading your apps…
+Líquido|Liquid
+Lista|List
+Llevar todos|Take all
+Llovizna|Drizzle
+Lluvia|Rain
+Lo mismo en las dos|The same on both
+Lo primero que se abre al entrar|The first thing to open when you sign in
+Lo que has copiado|What you have copied
+Luz nocturna|Night light
+Luz y descanso|Light and rest
+Mantener despierto|Keep awake
+mañana|tomorrow
+Más|More
+Más de 5000 elementos|More than 5000 items
+Más opciones de red…|More network options…
+Más opciones de sonido…|More sound options…
+Más opciones…|More options…
+Máx. {0}  Mín. {1}|H {0}  L {1}
+Maximizar|Maximize
+Mediano|Medium
+Memoria|Memory
+Minimizar|Minimize
+Mirando el cielo…|Looking at the sky…
+Mitad derecha|Right half
+Mitad izquierda|Left half
+Modo avión|Airplane mode
+Mostrar el escritorio|Show desktop
+Mostrar el reloj|Show the clock
+Mover a la derecha|Move right
+Mover a la izquierda|Move left
+Mover al principio|Move to the start
+Mudo|Muted
+Multimedia|Media
+Música|Music
+Nada con ese texto|Nothing with that text
+Nada pendiente|Nothing pending
+Niebla|Fog
+Nieve|Snow
+Ninguna aplicación se llama así|No app has that name
+Ninguna aplicación tiene icono|No app has an icon
+Ninguna aplicación usa el sonido ahora|No app is using sound right now
+No conecta. Revisa la contraseña|Cannot connect. Check the password
+No disponible|Not available
+No encuentro ese lugar|Cannot find that place
+No hay conexión|No connection
+No hay ninguna salida de audio|There is no audio output
+No hay ninguna tarjeta Wi-Fi encendida|No Wi-Fi adapter is on
+No hay notificaciones|No notifications
+No hay ventanas abiertas|No open windows
+No hay ventanas que guardar|No windows to save
+No molestar|Do not disturb
+No se movió a la papelera|Not moved to the Recycle Bin
+No se pudo|Could not do it
+No se pudo abrir|Could not open it
+No se pudo abrir {0}|Could not open {0}
+No se pudo buscar la letra|Could not look for the lyrics
+No se pudo cambiar la salida|Could not change the output
+No se pudo conectar|Could not connect
+No se pudo copiar|Could not copy
+No se pudo guardar|Could not save
+No se pudo guardar la cita|Could not save the appointment
+No se pudo pulsar «{0}»|Could not press “{0}”
+No se pudo vaciar la papelera|Could not empty the Recycle Bin
+No se puede ver por dentro|No preview available
+No se ve ninguna red|No networks in range
+Noche|Night
+Nombre|Name
+Nombre del grupo|Group name
+Normal|Normal
+Notificación|Notification
+Notificaciones|Notifications
+Notificaciones y calendario|Notifications and calendar
+Nublado|Cloudy
+Nueva categoría para {0}|New category for {0}
+Nueva categoría…|New category…
+Nuevo|New
+Números en los iconos|Numbers on icons
+Ocultar {0}|Hide {0}
+Ocultar de este panel|Hide from this panel
+Ocultar el dock|Hide the dock
+Ocultar esta barra|Hide this bar
+Ocultar las demás|Hide others
+Ocultar los de Windows|Hide the Windows ones
+Ocultar todas|Hide all
+Olas|Waves
+Oscuro|Dark
+Otras|Other
+Otro programa está usando el portapapeles|Another program is using the clipboard
+Página {0} de {1} · {2}|Page {0} of {1} · {2}
+Pantalla|Screen
+Pantalla completa|Full screen
+Papelera|Recycle Bin
+Papelera en el dock|Recycle Bin in the dock
+Papelera vacía|Recycle Bin is empty
+Papelera: {0} elemento|Recycle Bin: {0} item
+Papelera: {0} elementos|Recycle Bin: {0} items
+Para moverte deprisa|To get around quickly
+Parar|Stop
+Pausar|Pause
+Pegar|Paste
+Pendientes|To-dos
+Pequeño|Small
+Permitir|Allow
+Por horas y por días, en la ciudad que elijas|By hour and by day, in the city you choose
+Portapapeles|Clipboard
+Posponer|Snooze
+Posponer 5 min|Snooze 5 min
+Prisma|Prism
+Procesador|Processor
+Procesador, memoria, disco y red|Processor, memory, disk and network
+Productividad|Productivity
+Proyectar|Project
+Puede que algún archivo esté en uso.|Some file may be in use.
+Puedes hacerlo en la configuración de sonido de Windows.|You can do it in Windows sound settings.
+Pulsa + para apuntar algo|Press + to add something
+Pulsa otra vez|Click again
+Pulsa otra vez para restablecer|Click again to reset
+Quitar de aquí|Remove from here
+Quitar de la primera fila|Remove from the first row
+Quitar del dock|Remove from dock
+Quitar del escritorio|Remove from desktop
+Quitar los terminados|Clear completed
+Recargar|Reload
+Recién instalada|Just installed
+Recortar|Snip
+Recortar y proyectar|Snip and project
+Red|Network
+Red conectada|Network connected
+Redes Wi-Fi|Wi-Fi networks
+Rehacer|Redo
+Reiniciar|Restart
+Reiniciar ahora|Restart now
+Reiniciar…|Restart…
+Reloj|Clock
+Repetir|Repeat
+Repetir en 5 min|Repeat in 5 min
+Responder|Reply
+Restablecer los ajustes|Reset settings
+Restaurar|Restore
+Sacar de la carpeta|Take out of folder
+Salen bajo la barra superior|They show below the menu bar
+Salida|Output
+Se acabó el tiempo|Time is up
+Se mueven arrastrándolos por el escritorio. El tiempo viene de open-meteo.com.|Drag them around the desktop to move them. Weather from open-meteo.com.
+Se queda quieto con una ventana a pantalla completa o maximizada, y con la batería.|It pauses with a full-screen or maximized window, and on battery.
+Se quedaron algunos archivos en su sitio.|Some files stayed where they were.
+Seda|Silk
+Seguir|Resume
+Seleccionar todo|Select all
+Si lo cierras, la barra de Windows vuelve tal como estaba.|If you close it, the Windows taskbar comes back as it was.
+Si no, solo en la principal|Otherwise, only on the main one
+Sí, apagar ahora|Yes, shut down now
+Sí, reiniciar ahora|Yes, restart now
+Siguiente|Next
+Sin audio|No audio
+Sin aumento|No magnification
+Sin citas. Pulsa + para apuntar una|No appointments. Press + to add one
+Sin conexión|No connection
+Sin letra para esta canción|No lyrics for this song
+Sin letra: falta saber el artista|No lyrics: the artist is unknown
+Sin permiso para verlo|No permission to view it
+Sin radios|No radios
+Sin salida de audio|No audio output
+Solo cuando algo suena|Only when something is playing
+Solo esta|This one only
+Solo la segunda|Second one only
+Solo salen llamadas y alarmas|Only calls and alarms show
+Solo si sale el de vidrio|Only if the glass one shows
+Soltar para quitar|Drop to remove
+Sonando ahora|Now playing
+Sonido|Sound
+Sonido (silenciado)|Sound (muted)
+Sonidos del sistema|System sounds
+Suelta archivos en ella para tirarlos|Drop files on it to delete them
+Suspender|Sleep
+Sustituir la barra de tareas|Replace the taskbar
+Tamaño|Size
+Tamaño real|Actual size
+Te damos la bienvenida a {0}|Welcome to {0}
+Tecla Windows|Windows key
+Teclado|Keyboard
+Tema|Theme
+Tema automático|Automatic theme
+Tema claro|Light theme
+Tema oscuro|Dark theme
+Temporizador|Timer
+Temporizador de {0}|{0} timer
+Tercios|Thirds
+Texto|Text
+Tiempo|Weather
+Tiempo en {0}. Cambiar…|Weather in {0}. Change…
+Todas|All
+Todas las ventanas|All windows
+Todas las ventanas a la vez|All windows at once
+Todas tus aplicaciones|All your apps
+Todo esto se puede cambiar después en Ajustes.|You can change all of this later in Settings.
+Todo hecho|All done
+Todos con la misma forma redondeada|All with the same rounded shape
+Tormenta|Storm
+Tu fondo de Windows no se cambia: vuelve al elegir «El de Windows» o al cerrar el dock.|Your Windows wallpaper is kept: it returns when you pick “Windows' own” or close the dock.
+Tus aplicaciones del dock no se tocan. Al cerrar, vuelve la barra de tareas de Windows.|Your dock apps are left alone. On closing, the Windows taskbar comes back.
+Un dock de vidrio que ocupa el sitio de la barra de tareas.|A glass dock that takes the place of the taskbar.
+Una lista para apuntar y tachar|A list to jot down and tick off
+Utilidades|Utilities
+Vaciar|Empty
+Vaciar…|Empty…
+Ventana|Window
+Ventanas a los lados|Snap windows
+Ventanas y pantalla|Windows and screen
+Ver|View
+Ver carpeta|Show folder
+Ver en su carpeta|Show in its folder
+Ver la bienvenida|Show the welcome
+Ver original|View original
+Ver todas las ventanas|View all windows
+Vídeos|Videos
+Vidrio|Glass
+Vidrio: de transparente a opaco|Glass: from clear to solid
+Vista rápida|Quick look
+Volumen|Volume
+Volumen: {0}|Volume: {0}
+Volumen: silenciado|Volume: muted
+Volver a mostrar|Show again
+Volver a su sitio|Back to its place
+Volver al principio|Back to the start
+Vuelta|Lap
+Vuelta {0}|Lap {0}
+Vuelve al cerrar {0}|Comes back when you close {0}
+Wi-Fi conectado|Wi-Fi connected
+Windows + A, N y S|Windows + A, N and S
+Windows + Tab las enseña a la vez, en vivo|Windows + Tab shows them all at once, live
+Windows + V enseña lo que has copiado|Windows + V shows what you have copied
+Windows no deja guardar en esa carpeta|Windows will not let you save in that folder
+Windows no deja leerlas todavía|Windows does not allow reading them yet
+Windows no permitió el cambio|Windows did not allow the change
+Windows no pudo cambiarlo ({0})|Windows could not change it ({0})
+Windows pide permiso de ubicación para ver las redes|Windows needs location permission to list networks
+Zona|Area
+Zona Wi-Fi|Mobile hotspot
+El mes entero; al pulsarlo se abre en grande|The whole month; click it to see it large
+Sin conexión; lo reintento en unos minutos|No connection; trying again in a few minutes
+Ventana abierta|Open window
+Más espacio|More space
+No se pudo iniciar {0}|Could not start {0}
+Mapa de caracteres|Character Map
+Buscar versiones nuevas|Check for new versions
+Pregunta a GitHub una vez al día|Asks GitHub once a day
+Instalarlas sin preguntar|Install them without asking
+El dock se cierra y vuelve a abrirse solo|The dock closes and opens again by itself
+Buscando versiones nuevas…|Checking for new versions…
+Tienes la última versión|You have the latest version
+Tienes la {0}|You have {0}
+No se pudo buscar. Inténtalo más tarde|Could not check. Try again later
+La versión publicada no es válida|The published version is not valid
+Descargando… {0} %|Downloading… {0} %
+La descarga llegó dañada. No se ha instalado|The download was damaged. Not installed
+La descarga no es la versión anunciada. No se ha instalado|The download is not the announced version. Not installed
+No se pudo descargar. Inténtalo más tarde|Could not download. Try again later
+Instalando…|Installing…
+No se pudo abrir el instalador|Could not open the installer
+Actualizar a la versión {0}|Update to version {0}
+Buscar ahora|Check now
+Hay una versión nueva|There is a new version
+{0} está lista para instalar|{0} is ready to install
+Actualizar|Update
+Ahora no|Not now
+Actualizado a la versión {0}|Updated to version {0}

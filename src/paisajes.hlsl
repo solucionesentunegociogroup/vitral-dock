@@ -1,0 +1,48 @@
+// Fondos animados propios. Movimiento lento y colores suaves, para que el vidrio luzca sin distraer.
+cbuffer Pieza : register(b1) { float4 uCosa; float4 uNada; float4 uNada2; }; // ancho, alto, segundos
+struct Punto { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+Punto VsFondo(uint id : SV_VertexID) { Punto o; o.uv = float2(id == 1 ? 2 : 0, id == 2 ? 2 : 0); o.pos = float4(o.uv.x * 2 - 1, 1 - o.uv.y * 2, 0, 1); return o; }
+
+float Azar(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
+float Ruido(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * f * (f * (f * 6 - 15) + 10); return lerp(lerp(Azar(i), Azar(i + float2(1, 0)), f.x), lerp(Azar(i + float2(0, 1)), Azar(i + 1), f.x), f.y); }
+float Nube(float2 p) { float s = 0, a = .5; [unroll] for (int i = 0; i < 4; i++) { s += a * Ruido(p); p = mul(float2x2(1.6, 1.2, -1.2, 1.6), p); a *= .5; } return s; }
+float2 Plano(Punto i) { return float2((i.uv.x - .5) * uCosa.x / uCosa.y, i.uv.y - .5); }
+float4 Fin(float3 c, float2 p) { c = saturate(c); return float4(c + (frac(52.9829189 * frac(dot(p, float2(.06711056, .00583715)))) - .5) / 255, 1); }
+
+float4 PsAurora(Punto i) : SV_Target {
+  float2 p = Plano(i); float t = uCosa.z * .05; float3 c = lerp(float3(.012, .03, .075), float3(.02, .10, .14), i.uv.y);
+  [unroll] for (int k = 0; k < 3; k++) {
+    float x = p.x * (1.1 + k * .35) + k * 3.1, onda = Ruido(float2(x * 1.3 + t * 1.6, t + k * 7)) * .42 - .30 + k * .10, y = p.y - onda;
+    float velo = exp(-abs(y) * (y > 0 ? 9 : 3.2)) * (.45 + .55 * Ruido(float2(x * 7 + t * 5, k * 5 + t * 2)));
+    float3 tono = k == 0 ? float3(.10, .85, .58) : k == 1 ? float3(.12, .55, .90) : float3(.52, .30, .88); c += tono * velo * (.50 - k * .08);
+  }
+  float2 q = i.pos.xy / uCosa.y * 260, celda = floor(q); float h = Azar(celda); if (h > .985) { float2 o = frac(q) - .5; c += smoothstep(.22, 0, length(o)) * (.35 + .35 * sin(uCosa.z * .8 + h * 900)) * saturate(1 - i.uv.y * 1.3); }
+  return Fin(c, i.pos.xy);
+}
+float4 PsSeda(Punto i) : SV_Target {
+  float2 p = Plano(i), q = p * 1.7; float t = uCosa.z * .11; [unroll] for (int k = 1; k < 6; k++) { q.x += .62 / k * sin(k * q.y * 1.25 + t + k * 1.3); q.y += .50 / k * cos(k * q.x * 1.15 - t * .8 + k * 2.1); }
+  float a = .5 + .5 * sin(q.x * 1.3 + q.y), b = .5 + .5 * cos(q.x - q.y * 1.4 + t * .4), f = .5 + .5 * sin((q.x + q.y) * 2.4);
+  float3 c = lerp(lerp(float3(.13, .20, .52), float3(.42, .36, .80), a), lerp(float3(.88, .50, .66), float3(.98, .76, .62), a), b * b); c *= .78 + .28 * f; c += pow(f, 6) * .13; return Fin(c, i.pos.xy);
+}
+float4 PsOlas(Punto i) : SV_Target {
+  float2 p = Plano(i); float t = uCosa.z * .16; float3 c = lerp(float3(.98, .72, .52), float3(.42, .52, .78), smoothstep(-.02, .20, -p.y)); c = lerp(c, float3(.17, .28, .56), smoothstep(.05, .55, -p.y));
+  float sol = length(p - float2(.38, -.10)); c += float3(1, .72, .42) * exp(-sol * sol * 26) * .55 + smoothstep(.062, .058, sol) * float3(.35, .30, .20);
+  [unroll] for (int k = 0; k < 6; k++) {
+    float x = p.x * (1.5 - k * .12), y = -.03 + k * .088 + .030 * sin(x * 4.1 + t * (1 + k * .22) + k * 1.9) + .016 * sin(x * 9.3 - t * 1.3 + k * 4.2); float d = p.y - y; float s = smoothstep(0, .0022, d);
+    float3 agua = lerp(float3(.60, .60, .74), float3(.03, .14, .30), (k + .4) / 6.0); agua += .16 * exp(-max(d, 0) * 42) * float3(1, .86, .74); c = lerp(c, agua, s * .94);
+  }
+  return Fin(c, i.pos.xy);
+}
+float4 PsGotas(Punto i) : SV_Target {
+  float2 p = Plano(i); float t = uCosa.z * .11, suma = 0; float2 g = 0;
+  [unroll] for (int k = 0; k < 9; k++) { float a = k * 2.4; float2 o = float2(sin(t * (.6 + .07 * k) + a) * .82, cos(t * (.5 + .05 * k) + a * 1.7) * .42), v = p - o; float r = .085 + .05 * frac(k * .618), l = dot(v, v) + 1e-4; suma += r * r / l; g += -2 * r * r * v / (l * l); }
+  float dentro = smoothstep(.96, 1.04, suma); float alto = saturate((suma - 1) / 2.2), borde = 1 - alto; float2 n = -g / (length(g) + 9); float2 q = p - n * borde * borde * .16 * dentro;
+  float3 c = lerp(float3(.10, .42, .55), float3(.05, .10, .28), saturate(q.y + .5 + .25 * sin(q.x * 2.2 + t))); c = lerp(c, float3(.95, .56, .50), .7 * exp(-3.2 * dot(q - float2(-.5, .28), q - float2(-.5, .28)))); c = lerp(c, float3(.50, .38, .88), .6 * exp(-3 * dot(q - float2(.6, -.22), q - float2(.6, -.22))));
+  float luz = pow(saturate(dot(n, normalize(float2(-.5, -.85)))), 3); c += dentro * (borde * borde * (.10 + .55 * luz) + .04); c *= 1 - .22 * smoothstep(.55, .98, suma) * (1 - dentro); return Fin(c, i.pos.xy);
+}
+float4 PsNoche(Punto i) : SV_Target {
+  float2 p = Plano(i); float t = uCosa.z * .012; float2 q = p * 1.5 + float2(t, t * .4); float n = Nube(q + 1.6 * Nube(q * 1.3 + 4)), m = Nube(q * 1.7 + 9);
+  float3 c = lerp(float3(.008, .012, .035), float3(.03, .05, .13), i.uv.y); c += float3(.34, .16, .48) * smoothstep(.34, .78, n) * 1.05 + float3(.08, .34, .60) * smoothstep(.38, .80, m) * .75; c += float3(.95, .55, .42) * smoothstep(.42, .85, n * m * 1.9) * .55;
+  [unroll] for (int k = 0; k < 3; k++) { float z = 38 + k * 34; float2 s = (p + float2(t * (1.4 - k * .4), 0)) * z, h = floor(s); float a = Azar(h + k * 17); if (a > .86) { float2 o = frac(s) - .5 - (float2(Azar(h + 3), Azar(h + 7)) - .5) * .6; float brillo = (a - .86) * 7; c += smoothstep(.10 * brillo + .03, 0, length(o)) * brillo * (.7 + .3 * sin(uCosa.z * (.5 + a) + a * 400)) * lerp(float3(.75, .85, 1), float3(1, .88, .75), Azar(h + 11)); } }
+  return Fin(c, i.pos.xy);
+}
