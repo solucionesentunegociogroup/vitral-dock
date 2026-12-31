@@ -97,7 +97,7 @@ namespace DockPropio
     }
 
     // Aparatos Bluetooth y su bateria, tal como los tiene apuntados Windows.
-    sealed class Aparato { public string Nombre = ""; public int Nivel = -1; public bool Unido, Suena; }
+    sealed class Aparato { public string Nombre = "", Signo = "", Nota = ""; /* Nota: por que no se sabe su bateria. */ public int Nivel = -1; public bool Unido, Suena, Usb, Cargando; }
     unsafe static class Aparatos
     {
         [StructLayout(LayoutKind.Sequential)] struct Llave { public Guid G; public uint N; public Llave(string g, uint n) { G = new Guid(g); N = n; } }
@@ -127,11 +127,11 @@ namespace DockPropio
 
     sealed partial class Dock
     {
-        Vivo vivo; readonly System.Windows.Forms.Timer oidos = new System.Windows.Forms.Timer(); List<Aparato> aparatos; readonly HashSet<string> flojos = new HashSet<string>(); System.Media.SoundPlayer timbre; bool mirandoOidos;
+        Vivo vivo; readonly System.Windows.Forms.Timer oidos = new System.Windows.Forms.Timer(); List<Aparato> aparatos; readonly HashSet<string> flojos = new HashSet<string>(); System.Media.SoundPlayer timbre; bool mirandoOidos; public bool SinMirar; // En las pruebas.
         public Vivo VivoDe { get { return vivo; } } public List<Aparato> AparatosDe { get { return aparatos; } }
         void PrepararVivo()
         {
-            vivo = new Vivo(escala, delegate { Arribas(); }); centroControl.Reloj = vivo;
+            vivo = new Vivo(escala, delegate { Arribas(); }); centroControl.Reloj = vivo; centroControl.Conectados = new Conectados(escala, centroControl, MirarOidos);
             vivo.Acaba = delegate { double s = vivo.Total; Alarma(); Recordar("Se acabó el tiempo", "Temporizador de " + Largo(s), delegate(int i) { Callarse(); if (i == 0) { vivo.Poner(300); vivo.Empezar(); } }, "Repetir en 5 min", "Detener"); };
             porta.Copiado = delegate(Ficha f) { if (aj.Destellos && !cerrando) vivo.Decir(f.Archivos != null ? "\uE8B7" : f.Png != null ? "\uEB9F" : "\uE8C8", f.Archivos != null ? f.Archivos.Length == 1 ? "Archivo copiado" : f.Archivos.Length + " archivos copiados" : f.Png != null ? "Imagen copiada" : "Copiado", -1, "copiado", 1.8); };
             oidos.Interval = 3000; oidos.Tick += delegate { oidos.Interval = 20000; MirarOidos(); }; oidos.Start();
@@ -146,16 +146,16 @@ namespace DockPropio
         }
         void MirarOidos()
         {
-            if (mirandoOidos || cerrando) return; mirandoOidos = true; ThreadPool.QueueUserWorkItem(delegate { List<Aparato> l = null; try { l = Aparatos.Todos(); } catch (Exception) { } AlVolver(delegate { mirandoOidos = false; if (l != null) Oidos(l); }); });
+            if (mirandoOidos || cerrando || SinMirar) return; mirandoOidos = true; ThreadPool.QueueUserWorkItem(delegate { List<Aparato> l = null; try { l = Aparatos.Todos(); } catch (Exception) { } try { if (l != null) l.AddRange(Razer.Todos()); } catch (Exception) { } AlVolver(delegate { mirandoOidos = false; if (l != null) Oidos(l); }); });
         }
         // Compara con la vez anterior: solo cuenta lo que se acaba de conectar, y una vez cuando le queda poca bateria.
         public void Oidos(List<Aparato> l)
         {
-            List<Aparato> antes = aparatos; aparatos = l; centroControl.Aparatos = l; if (HojaAbierta && (hoja.Actual == centroControl || hoja.Actual == mezclador)) hoja.Despertar(); if (antes == null || !aj.Destellos) return;
+            List<Aparato> antes = aparatos; aparatos = l; centroControl.Aparatos = l; if (HojaAbierta && (hoja.Actual == centroControl || hoja.Actual == mezclador || hoja.Actual is Conectados)) hoja.Despertar(); if (antes == null || !aj.Destellos) return;
             foreach (Aparato a in l)
             {
                 if (!a.Unido) { flojos.Remove(a.Nombre); continue; } bool ya = antes.Exists(delegate(Aparato q) { return q.Nombre == a.Nombre && q.Unido; });
-                if (!ya) vivo.Decir(a.Suena ? "\uE7F6" : "\uE702", a.Nombre, a.Nivel, a.Suena ? "sonido" : "control", 4); if (a.Nivel < 0 || a.Nivel > 25) flojos.Remove(a.Nombre); else if (a.Nivel <= 15 && flojos.Add(a.Nombre)) Decir(a.Nombre, "Le queda un " + a.Nivel + " % de batería.");
+                if (!ya) vivo.Decir(a.Suena ? "\uE7F6" : "\uE702", a.Nombre, a.Nivel, a.Suena ? "sonido" : "control", 4); if (a.Nivel < 0 || a.Nivel > 25) flojos.Remove(a.Nombre); else if (a.Nivel <= 15 && !a.Cargando && flojos.Add(a.Nombre)) Decir(a.Nombre, "Le queda un " + a.Nivel + " % de batería.");
             }
         }
     }

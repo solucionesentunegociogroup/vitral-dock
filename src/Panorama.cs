@@ -145,7 +145,7 @@ namespace DockPropio
         readonly Ritmo compas = new Ritmo();
         public void Cuadro(string guardar)
         {
-            double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, Activa && t - antes < .1); antes = t; if (!G.FondoListo) { Activa = false; if (!Abierta) Terminar(); return; }
+            compas.En(monitor); double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, Activa && t - antes < .1); antes = t; if (!G.FondoListo) { Activa = false; if (!Abierta) Terminar(); return; }
             Limpiar(); Compas(animar ? dt : 1); bool vivo = q.Paso(dt); foreach (Ficha f in fichas) vivo |= f.X.Paso(dt) | f.Y.Paso(dt) | f.W.Paso(dt) | f.H.Paso(dt); if (!animar) { q.Fijar(q.Meta); foreach (Ficha f in fichas) foreach (Muelle m in new[] { f.X, f.Y, f.W, f.H }) m.Fijar(m.Meta); vivo = false; }
             if (!Abierta && q.X < .004) { Terminar(); return; }
             // El fondo se cierra enseguida, mientras las vistas aun tapan las ventanas de verdad, y al volver se abre lo ultimo.

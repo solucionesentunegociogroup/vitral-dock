@@ -113,10 +113,11 @@ float4 PsVidrio(Punto i) : SV_Target {
   c.r = tSuave.SampleLevel(suave, (q + Desvio(n, altura, 1.5 - uTam.w)) / uTam.xy, 0).r;
   c.g = tSuave.SampleLevel(suave, (q + Desvio(n, altura, 1.5)) / uTam.xy, 0).g;
   c.b = tSuave.SampleLevel(suave, (q + Desvio(n, altura, 1.5 + uTam.w)) / uTam.xy, 0).b;
-  c = lerp(Luminancia(c).xxx, c, 1.38);
+  c = lerp(Luminancia(c).xxx, c, uFilo.w > .5 ? 1.12 : 1.38);
 
   // El tinte se adapta al brillo medio del fondo para que los iconos se lean.
-  float media = Luminancia(tSuave.SampleLevel(suave, (uDock.xy + uDock.zw * .5) / uTam.xy, 6).rgb);
+  // Con letras dentro (uFilo.w), un color muy vivo tapa tanto como uno claro. En un grupo de botones se mira el centro del grupo, para que vayan todos iguales.
+  bool grupo = uFilo.w > 1.5; float3 detras = tSuave.SampleLevel(suave, (grupo ? uEtiqueta.xy : uDock.xy + uDock.zw * .5) / uTam.xy, grupo ? 7 : 6).rgb; float media = Luminancia(detras); if (uFilo.w > .5 && uExtra.z < .5) media = max(media, .56 * max(detras.r, max(detras.g, detras.b)));
   c = uExtra.z > .5 ? lerp(c, float3(.95, .96, .98), uLuz.w * .7 * (1 - smoothstep(.40, .74, media))) : lerp(c, float3(.05, .06, .08), uLuz.w * .7 * smoothstep(.26, .6, media));
   c = lerp(c, (uLuz.z > 0 ? 1 : .03).xxx, abs(uLuz.z));
   c = lerp(c, (uExtra.z > .5 ? 1 : .02).xxx, uExtra.w * (1 - saturate((p.y - uDock.y) / uDock.w)));

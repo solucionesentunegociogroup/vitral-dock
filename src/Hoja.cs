@@ -255,6 +255,7 @@ namespace DockPropio
         void Repartir(Escena e, RectangleF[] ps, double ox, double oy, double s)
         {
             double lejos = 1, r = 20 * E; double[] d = new double[ps.Length]; for (int i = 0; i < ps.Length; i++) { double dx = ox + ps[i].X + ps[i].Width / 2 - fuente.X, dy = oy + ps[i].Y + ps[i].Height / 2 - fuente.Y; d[i] = Math.Sqrt(dx * dx + dy * dy); lejos = Math.Max(lejos, d[i]); }
+            e.F3 = 2; e.EtX = (float)(ox + Actual.Ancho / 2); e.EtY = (float)(oy + Actual.Alto / 2);
             for (int i = 0; i < ps.Length; i++)
             {
                 double p = Math.Max(0, Math.Min(1, s * 1.24 - .24 * d[i] / lejos)), cx = fuente.X + (ox + ps[i].X + ps[i].Width / 2 - fuente.X) * p, cy = fuente.Y + (oy + ps[i].Y + ps[i].Height / 2 - fuente.Y) * p, pw = 2 * r + (ps[i].Width - 2 * r) * p, ph = 2 * r + (ps[i].Height - 2 * r) * p, m = 24 * E;
@@ -266,7 +267,7 @@ namespace DockPropio
         Escena ultima;
         public void Vidrio(double vx, double vy, double vw, double vh, double radio, float tinte, float degradado, double op)
         {
-            Escena e = ultima; e.DockX = (float)vx; e.DockY = (float)vy; e.DockW = (float)vw; e.DockH = (float)vh; e.Radio = (float)radio; e.Tinte = Math.Min(e.Tinte, tinte); e.E3 = degradado; e.EtW = 0; e.Opacidad = (float)op;
+            Escena e = ultima; e.DockX = (float)vx; e.DockY = (float)vy; e.DockW = (float)vw; e.DockH = (float)vh; e.Radio = (float)radio; e.Tinte = Math.Min(e.Tinte, tinte); e.E3 = degradado; e.EtW = 0; e.F3 = 1; e.Opacidad = (float)op;
             G.Otra(e, Rectangle.FromLTRB((int)(vx - 34 * E), (int)(vy - 34 * E), (int)(vx + vw + 34 * E), (int)(vy + vh + 34 * E)));
         }
         // Junto a la capsula no hay vidrio: un clic ahi es un clic fuera.
@@ -325,7 +326,7 @@ namespace DockPropio
             e.Radio = (float)((Math.Min(Actual.Esquina, 40) + 70 * (1 - suelta)) * E); double cuello = Math.Max(0, 1 - suelta * 1.35); e.BultoX = fuente.X; e.BultoY = fuente.Y; e.BultoR = (float)(24 * E * cuello); e.BultoK = (float)(90 * E); e.Tiembla = (float)(4.5 * E * tiembla); e.Fase = (float)fase; // El hilo que la une a donde nacio se estira y se corta.
             e.Falta = Lejos > .5 || tiembla > 0 ? 1 : 0; e.Borde = (float)(es.Borde * E); e.Curvatura = (float)(es.Curvatura * E * (1 + .8 * tiembla)); e.Brillo = es.Brillo; // Al moverse, el borde dobla mas la luz.
             e.OndaX = onda.X; e.OndaY = onda.Y; e.OndaR = (float)ondaR; e.OndaF = (float)(ondaF * ondaF);
-            double lx = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Panel; e.Contraste = 1;
+            double lx = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Panel; e.Contraste = 1; e.F3 = 1;
             Rectangle uso = Rectangle.FromLTRB((int)(Math.Min(gx, x.X) - 34 * E), (int)(Math.Min(gy, Y) - 34 * E), (int)(Math.Max(gx + W, x.X + w.X) + 34 * E), (int)(Math.Max(gy + A, Y + h.X) + 34 * E)); if (cuello > 0 || !Abierta) uso = Rectangle.Union(uso, Rectangle.FromLTRB((int)(fuente.X - 60 * E), (int)(fuente.Y - 60 * E), (int)(fuente.X + 60 * E), (int)(fuente.Y + 60 * E)));
             RectangleF[] sueltas = Actual.Piezas; float cuaja = e.Opacidad; if (sueltas != null) e.Opacidad = 0; G.Empezar(e, (float)(es.Desenfoque(16) * E), uso); e.Opacidad = cuaja;
             if (sueltas != null) { e.BultoR = 0; e.Falta = 0; e.Tinte *= .42f; e.Contraste = .8f; if (!animar) suelta = 1; Repartir(e, sueltas, x.X + w.X / 2 - Actual.Ancho / 2, DesdeArriba ? Y : Y + h.X - Actual.Alto, suelta); } ultima = e;

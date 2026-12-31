@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.25.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.1.0")]
 
 namespace DockPropio
 {
@@ -60,7 +60,7 @@ namespace DockPropio
         ContextMenuStrip menu;
         readonly Muelle cuerpo = new Muelle(0, 190, 28); double nacer; bool nacido, cerrando; const double Caida = .42;
         readonly System.Windows.Forms.Timer minuto = new System.Windows.Forms.Timer(); Textura hora, fecha; int horaW, horaH, fechaW, fechaH; double relojW;
-        double ondaX, ondaR, ondaF, pegada; // pegada: cuanto le falta a la etiqueta para despegarse del dock.
+        double ondaX, ondaR, ondaF;
         public int Cuadros; public Action AlMedir; public List<App> Iconos { get { return apps; } } public int ZonaX { get { return zona.X; } } public RectangleF Etiqueta; public string EtiquetaDe { get { return textoDe == null ? "" : textoDe.Nombre; } }
 
         // Con muchas aplicaciones los iconos encogen lo justo para que el dock quepa en la pantalla.
@@ -99,7 +99,7 @@ namespace DockPropio
             lento.Interval = 450; lento.Tick += delegate { lento.Stop(); Plegar(); };
             abre.Interval = 380; abre.Tick += delegate { abre.Stop(); if (ultimaSenalada != null && ultimaSenalada.Ventanas.Count > 0) Abrir(ultimaSenalada); };
             minuto.Tick += delegate { Hora(); Despertar(); };
-            SystemEvents.DisplaySettingsChanged += delegate { monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); if (fondo != null) { fondo.Quitar(); fondo = null; AplicarFondo(); } };
+            SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); if (fondo != null) { fondo.Quitar(); fondo = null; AplicarFondo(); } };
             Application.Idle += delegate { Girar(); };
             lienzo.Show(); minis.Show(); entrada.Show();
             ultima = Win.GetForegroundWindow(); Refrescar(); Reiniciar(); Despertar(); PrepararHojas(dir);
@@ -173,7 +173,7 @@ namespace DockPropio
             if (c != completa) { completa = c; Mostrar(); }
             foreach (Superior s in otras) s.Mostrar(ConBarra && !cerrando && !Cubre(f, k, s.Monitor), s.Monitor); CompletaGemelos(f, k);
         }
-        static bool Cubre(IntPtr f, string k, Rectangle m)
+        public static bool Cubre(IntPtr f, string k, Rectangle m)
         {
             Win.RECT r; return f != IntPtr.Zero && k != "Progman" && k != "WorkerW" && !k.StartsWith("Windows.UI") && Win.GetWindowRect(f, out r)
                 && r.L <= m.Left && r.T <= m.Top && r.R >= m.Right && r.B >= m.Bottom && !Win.IsIconic(f) && ((long)Win.GetWindowLongPtr(f, -16) & 0xC00000) != 0xC00000;
@@ -319,7 +319,7 @@ namespace DockPropio
         }
         void Soltar(Point p)
         {
-            raton = p; px = p.X - zona.X; App a = arrastrada; App en = armada; bool quitar = Fuera; arrastrada = null; SinJuntar();
+            raton = p; px = p.X - zona.X; App a = arrastrada; App en = armada; bool quitar = Fuera; arrastrada = null; SinJuntar(); if (quitar) { double propio = a.Centro - a.Corre.X, piso = Base - zona.Y - 13 * escala; a.Corre.X = a.Corre.Meta = px - propio; a.Corre.V = 0; a.Alza.Fijar(piso - Math.Max(a.Lado, Math.Min(piso, p.Y - zona.Y + a.Lado / 2))); } // Se va desde donde se solto.
             if (quitar) { if (papelera != null && apps.Contains(papelera)) Impulso(papelera); if (EsFijo(a)) QuitarFijo(a); else Desanclar(a); } else if (en != null) Juntar(en, a); else { a.Corre.X = px - a.Centro; GuardarOrden(); }
             Mover(p); if (!entrada.Bounds.Contains(p)) Salir();
         }
@@ -376,9 +376,20 @@ namespace DockPropio
             int n = 0; while (n < apps.Count && apps[n].Anclada) n++;
             apps.Insert(n, a); GuardarOrden(); Refrescar();
         }
+        // Se encoge y se desvanece en su sitio mientras los demas cierran el hueco.
+        void Irse(App a) { a.Saliendo = true; a.EnSitio = a != papelera; if (textoDe == a) textoDe = null; Despertar(); DespertarGemelos(); }
+        void Quedarse(App a) { a.Saliendo = a.EnSitio = false; a.Corre.Fijar(0); a.Alza.Fijar(0); Despertar(); }
+        public void QuitarDelDock(string n) { int i = Buscar(n); if (i >= 0) { if (EsFijo(apps[i])) QuitarFijo(apps[i]); else Desanclar(apps[i]); } } // Para las pruebas.
+        public string NombreDeFijo(int i) { return fijos[i].Nombre; } public void Salir_() { Salir(); }
         void Desanclar(App a)
         {
-            a.Anclada = false; apps.Remove(a); apps.Add(a);
+            a.Anclada = false; a.EnSitio = false;
+            if (a.Ventanas.Count > 0)
+            {
+                // Sigue abierta: se desliza hasta el grupo de las abiertas.
+                Dictionary<App, double> era = new Dictionary<App, double>(); foreach (App q in apps) era[q] = q.Centro; apps.Remove(a); apps.Add(a); PapeleraAlFinal(); foreach (App q in apps) q.Corre.Meta = 0; Disponer(); foreach (App q in apps) q.Corre.X = era[q] - (q.Centro - q.Corre.X); a.Alza.Meta = 0;
+            }
+            else Irse(a);
             if (a.Exe != "" && !a.Ruta.StartsWith("shell:")) a.Ruta = a.Exe;
             GuardarOrden(); Refrescar();
         }
@@ -453,7 +464,7 @@ namespace DockPropio
             MedirEstado(); int n = apps.Count; double[] w = new double[n]; total = 0; bool hayAnclada = false, separa = false; int corte = -1;
             for (int i = 0; i < n; i++)
             {
-                if (apps[i].Anclada) hayAnclada = true; else if (hayAnclada && !separa) { separa = true; corte = i; }
+                if (apps[i].Anclada || apps[i].EnSitio) hayAnclada = true; else if (hayAnclada && !separa) { separa = true; corte = i; }
                 w[i] = Celda * apps[i].Aparece.X; total += w[i];
             }
             separador = corte; double hueco = corte >= 0 ? 16 * escala * apps[corte].Aparece.X : 0; total += hueco; double cr = estadoW * Math.Max(0, Math.Min(1, cuerpo.X)); total += cr;
@@ -488,7 +499,7 @@ namespace DockPropio
 
         public void Cuadro(string guardar)
         {
-            double t = cronometro.Elapsed.TotalSeconds, dt = compas.Paso(t, activo && t - antes < .1); antes = t;
+            compas.En(monitor); double t = cronometro.Elapsed.TotalSeconds, dt = compas.Paso(t, activo && t - antes < .1); antes = t;
             if (!animar) dt = .033;
             if (!nacido) { nacer = t; nacido = g.FondoListo; }
             double vida = t - nacer; bool cayendo = animar && vida < Caida; int orden = 0;
@@ -496,11 +507,11 @@ namespace DockPropio
             bool vivo = nacido && animar && vida < Caida + apps.Count * .05; if (!cerrando) Senalar(senalada);
             foreach (App a in apps.ToArray())
             {
-                a.Aparece.Meta = a.Saliendo || cerrando || (animar && vida < Caida + orden++ * .05) ? 0 : 1; a.Punto.Meta = a.Ventanas.Count == 0 ? 0 : a.Ventanas.Contains(ultima) ? 2 : 1;
-                vivo |= a.Aparece.Paso(dt) | a.Punto.Paso(dt) | a.Corre.Paso(dt); a.Luz.Meta = a == senalada && !cerrando ? 1 : 0; vivo |= a.Luz.Paso(dt); a.Junta.Meta = a == armada ? 1 : 0; vivo |= a.Junta.Paso(dt);
+                a.Aparece.Fuerza = a.Saliendo ? 130 : 260; a.Aparece.Freno = a.Saliendo ? 23 : 33; a.Aparece.Meta = a.Saliendo || cerrando || (animar && vida < Caida + orden++ * .05) ? 0 : 1; a.Punto.Meta = a.Ventanas.Count == 0 ? 0 : a.Ventanas.Contains(ultima) ? 2 : 1;
+                vivo |= a.Aparece.Paso(dt) | a.Punto.Paso(dt) | a.Corre.Paso(dt) | a.Alza.Paso(dt); a.Luz.Meta = a == senalada && !cerrando ? 1 : 0; vivo |= a.Luz.Paso(dt); a.Junta.Meta = a == armada ? 1 : 0; vivo |= a.Junta.Paso(dt);
                 bool salta = Saltar(a, dt); if (!animar) a.Salto.Fijar(0);
                 vivo |= salta;
-                if (a.Saliendo && a.Aparece.X < .02) { Grafico.Soltar(ref a.Icono); apps.Remove(a); }
+                if (a.Saliendo && a.Aparece.X < .02) { apps.Remove(a); if (a.Accion == null) Grafico.Soltar(ref a.Icono); else { a.Saliendo = a.EnSitio = false; a.Aparece.Fijar(0); a.Corre.Fijar(0); a.Alza.Fijar(0); } } // Los propios guardan su icono: pueden volver.
             }
             cuerpo.Meta = cerrando || cayendo ? 0 : 1; if (!animar) cuerpo.Fijar(1);
             vivo |= encima.Paso(dt) | oculto.Paso(dt) | cuerpo.Paso(dt) | vista.Paso(dt) | panelW.Paso(dt);
@@ -517,7 +528,7 @@ namespace DockPropio
                 bultoX.Meta = arrastrada != null ? px : senalada.Centro;
             }
             etiqueta.Meta = senalada != null && !menuAbierto && (!HojaAbierta || arrastrada != null) ? 1 : 0;
-            vivo |= bultoX.Paso(dt) | etiqueta.Paso(dt);
+            etiqueta.Fuerza = etiqueta.Meta == 1 ? 260 : 520; etiqueta.Freno = etiqueta.Meta == 1 ? 33 : 46; vivo |= bultoX.Paso(dt) | etiqueta.Paso(dt);
 
             double baja = oculto.X * (AltoDock + zona.Bottom - Base + 10), suelo = zona.Height - (zona.Bottom - Base) + baja, centroY = suelo - 13 * escala;
             Estilo es = Estilo.De(aj); vivo |= Estilo.Cambiando; Escena e = new Escena();
@@ -534,7 +545,7 @@ namespace DockPropio
             if (ondaF > 0) { e.Tiembla = (float)(3.2 * escala * ondaF * ondaF); e.Fase = (float)(ondaR * .016 / escala); }
             // La etiqueta sale con su tamano y en su sitio: solo cambia su transparencia.
             double v = Math.Max(0, Math.Min(1, etiqueta.X)) * Math.Max(0, 1 - vista.X * 2), ew = textoW + 24 * escala, eh = 28 * escala, ey = suelo - AltoDock - Icono * (Lupa - 1) - 18 * escala - eh;
-            if (v > .02 || vista.X > .01) { e.EtFuera = (float)(1 - Math.Min(1, v * 2.2)); e.Cuello = (float)(14 + 40 * escala * (1 - v)); e.EtX = (float)(bultoX.X - ew / 2); double pega = 1 - Math.Max(0, Math.Min(1, etiqueta.X)); pegada = pega * pega * (eh + 14 * escala); e.EtY = (float)(ey + pegada); e.EtW = (float)ew; e.EtH = (float)eh; e.EtRadio = 999; e.E1 = es.Etiqueta; if (vista.X > .01) MedirPanel(ref e); }
+            if (v > .02 || vista.X > .01) { e.EtFuera = (float)(1 - Math.Min(1, v * 2.2)); e.Cuello = 14; e.EtX = (float)(bultoX.X - ew / 2); e.EtY = (float)ey; /* Aparece y se va en su sitio. Fundirse con el dock dejaba un bulto con una mancha al abrir un panel. */ e.EtW = (float)ew; e.EtH = (float)eh; e.EtRadio = 999; e.E1 = es.Etiqueta; if (vista.X > .01) MedirPanel(ref e); }
             e.Radio = (float)(24 * escala); e.Borde = (float)(es.DockBorde * escala); e.Curvatura = (float)(es.DockCurvatura * escala); e.Brillo = es.DockBrillo;
             double lx = zona.Width > 0 ? (px / zona.Width - .5) * encima.X : 0; e.LuzX = (float)(-.45 + lx * 1.3); e.LuzY = -.86f; e.Tinte = es.DockTinte; e.Contraste = es.DockContraste; e.E3 = es.DockVelo; e.SinSombra = .55f; if (relojW > 0 || estado.Count > 0) { e.Tinte = Math.Min(e.Tinte, es.Tinte); e.Contraste = Math.Max(e.Contraste, es.Contraste); } /* Con la hora y los simbolos en el dock hace falta el velo para leerlos. */ // Luz que entra por una esquina del vidrio.
             bool todo = vista.X > .01 || cayendo || cerrando || arrastrada != null; double ma = 110 * escala, ar = todo ? 0 : e.DockY - (encima.X > .01 || etiqueta.X > .01 ? 130 * escala : 50 * escala);
@@ -569,7 +580,7 @@ namespace DockPropio
         static readonly float[] Neutro = { .86f, .90f, 1f };
         void Pintar(App a, double cx, double suelo, double op)
         {
-            double l = a.Lado, y = suelo - l - Math.Max(0, a.Salto.X), o = op * Math.Min(1, a.Aparece.X);
+            double l = a.Lado, y = suelo - l - Math.Max(0, a.Salto.X) - a.Alza.X - (a.EnSitio ? Math.Max(0, Icono - l) / 2 : 0), o = op * Math.Max(0, Math.Min(1, a.Aparece.X)); // Al irse se encoge hacia su centro.
             double j = Math.Max(0, Math.Min(1, a.Junta.X)), t = a.Dentro == null ? l * (1 - .30 * j) : l * (1 + .10 * j), cy = y + l / 2; if (a == arrastrada && armada != null) { t *= .62; cx += l * .22; cy -= l * .24; } // Deja ver sobre cual se va a soltar.
             // Al senalar un icono se enciende su color detras y en el vidrio de debajo. El icono no cambia.
             double luz = Math.Max(0, Math.Min(1, a.Luz.X)); double fu = a.Tono == null ? .4 * luz : luz; float[] tono = a.Tono ?? Neutro; g.Tono = tono; if (luz > .01) { double r = l * 1.02; g.Pieza(a.Icono, cx - r, cy - r, 2 * r, 2 * r, 4, .62 * fu * o, Grafico.Claro ? .5 : .15); r = l * .62; g.Pieza(a.Icono, cx - r, suelo + 2 * escala - r * .42, 2 * r, r * .84, 4, .8 * fu * o, .2); } g.Tono = null;
@@ -588,7 +599,7 @@ namespace DockPropio
 
         public void Cerrar()
         {
-            if (musica != null) musica.EscuchaDe.Cerrar(); Naciente.Si = false; Naciente.Reponer(); SinRedondear(); Win.Volver = null; Encoge.Devolver(); Acople.Devolver(); bandejero.Acabar(); aj.Sustituir = false; Barra.Devolver(); SoltarTarjetas(); foreach (IntPtr h in ganchos) Win.UnhookWinEvent(h);
+            if (musica != null) musica.EscuchaDe.Cerrar(); Naciente.Si = false; Naciente.Reponer(); SinRedondear(); if (grandes != null) { grandes.Quitar(); grandes = null; } Win.Volver = null; Encoge.Devolver(); Acople.Devolver(); bandejero.Acabar(); aj.Sustituir = false; Barra.Devolver(); SoltarTarjetas(); foreach (IntPtr h in ganchos) Win.UnhookWinEvent(h);
             if (captura != null) captura.Dispose();
         }
 
@@ -620,10 +631,19 @@ namespace DockPropio
             Hoja h = d.HojaDe; Action<string> foto = delegate(string n) { h.Cuadro(Path.Combine(dir, n + ".png")); }; Action<string> barra = delegate(string n) { d.SuperiorDe.Cuadro(Path.Combine(dir, n + ".png")); };
             Action<string> clic = delegate(string id) { h.Mover(h.Sitio(id)); h.Cuadro(null); h.Pulsar(); h.Levantar(MouseButtons.Left); }; Func<string> bien = delegate { return h.Abierta && h.Actual == d.CentroDe_ ? "abierto" : "cerrado"; };
             en(5000, delegate { barra("barra"); d.MusicaDe.Fingir("Canción de prueba con un nombre largo", "Grupo de prueba", 200, 60); d.PulsaArriba("control", 0); }); foreach (int ms in new[] { 90, 60, 60, 80 }) { string n = "nace-" + pasos.Count; en(ms, delegate { foto(n); }); }
-            en(900, delegate { foto("oscuro"); log.AppendLine("Al abrir: " + bien() + ", botones " + h.Botones("").Count); foreach (string id in new[] { "wifi", "wifi-mas", "bluetooth", "musica-panel", "pausa", "portal", "ventanas", "proyectar", "tema", "recorte", "molestar", "brillo", "volumen", "sonido-mas", "reloj", "config", "mas" }) if (h.Sitio(id).IsEmpty) log.AppendLine("FALTA " + id); h.Mover(h.Sitio("volumen")); });
+            en(900, delegate { foto("oscuro"); log.AppendLine("Al abrir: " + bien() + ", botones " + h.Botones("").Count); foreach (string id in new[] { "wifi", "wifi-mas", "bluetooth", "aparatos", "musica-panel", "pausa", "portal", "ventanas", "proyectar", "tema", "recorte", "molestar", "brillo", "volumen", "sonido-mas", "reloj", "config", "mas" }) if (h.Sitio(id).IsEmpty) log.AppendLine("FALTA " + id); h.Mover(h.Sitio("volumen")); });
             en(500, delegate { foto("encima"); clic("molestar"); }); en(300, delegate { foto("molestar"); barra("barra-modo"); log.AppendLine("Encender No molestar: " + bien()); clic("molestar"); }); en(300, delegate { clic("tema"); }); en(700, delegate { foto("claro"); barra("barra-claro"); log.AppendLine("Tema claro: " + Grafico.Claro + ", " + bien()); clic("tema"); });
             en(500, delegate { log.AppendLine("De vuelta: " + !Grafico.Claro + ", " + bien()); clic("sonido-mas"); }); en(900, delegate { foto("sonido"); d.PulsaArriba("control", 0); }); en(900, delegate { clic("musica-panel"); }); en(900, delegate { foto("musica"); d.PulsaArriba("control", 0); }); en(900, delegate { clic("mas"); }); en(900, delegate { foto("mas"); h.Cerrar(); });
             en(90, delegate { foto("cierra"); }); en(700, delegate { File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
+        }
+        // El centro sobre colores vivos y sobre un fondo que cambia: las letras deben leerse siempre.
+        static void PruebaLegible(Dock d, string dir)
+        {
+            Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); }; Hoja h = d.HojaDe;
+            Color[][] c = { new[] { Color.FromArgb(255, 0, 70), Color.FromArgb(150, 0, 60) }, new[] { Color.FromArgb(255, 0, 60), Color.FromArgb(255, 170, 210) }, new[] { Color.FromArgb(255, 140, 0), Color.FromArgb(255, 220, 0) }, new[] { Color.FromArgb(0, 90, 255), Color.FromArgb(0, 200, 255) }, new[] { Color.FromArgb(0, 190, 90), Color.FromArgb(150, 0, 220) }, new[] { Color.White, Color.White }, new[] { Color.Black, Color.FromArgb(20, 24, 40) } }; int cual = 0;
+            Form f = new Form(); f.FormBorderStyle = FormBorderStyle.None; f.ShowInTaskbar = false; f.StartPosition = FormStartPosition.Manual; Rectangle m = Screen.PrimaryScreen.Bounds; f.Bounds = new Rectangle(m.Right - 520, m.Top, 520, 900); f.Paint += delegate(object s, PaintEventArgs a) { using (System.Drawing.Drawing2D.LinearGradientBrush b = new System.Drawing.Drawing2D.LinearGradientBrush(f.ClientRectangle, c[cual][0], c[cual][1], 90f)) a.Graphics.FillRectangle(b, f.ClientRectangle); };
+            en(4500, delegate { f.Show(); }); en(500, delegate { d.PulsaArriba("control", 0); }); for (int i = 0; i < c.Length; i++) { int k = i; en(500, delegate { cual = k; f.Invalidate(); }); en(700, delegate { h.Cuadro(Path.Combine(dir, "color" + k + ".png")); }); }
+            en(400, delegate { h.Cerrar(); }); en(500, delegate { f.Close(); File.WriteAllText(Path.Combine(dir, "datos.txt"), "hecho"); d.Despedir(); }); Correr(pasos, log, dir);
         }
         // El cristal del dock sobre fondos distintos: claro, oscuro, con letras y con colores.
         static void PruebaCristal(Dock d, string dir)
@@ -708,8 +728,8 @@ namespace DockPropio
                 if (args.Length == 2 && args[0] == "--citas") PruebaCitas(d, args[1]);
                 if (args.Length == 2 && args[0] == "--apertura") PruebaApertura(d, args[1]);
                 if (args.Length == 2 && args[0] == "--abrir") PruebaAbrir(d, args[1]);
-                if (args.Length == 2 && args[0] == "--centro") PruebaCentro(d, args[1]);
-                if (args.Length == 2 && args[0] == "--portal") PruebaPortal(d, args[1]); if (args.Length == 2 && args[0] == "--granos") PruebaGranos(d, args[1]);
+                if (args.Length == 2 && args[0] == "--centro") PruebaCentro(d, args[1]); if (args.Length == 2 && args[0] == "--legible") PruebaLegible(d, args[1]);
+                if (args.Length == 2 && args[0] == "--conectados") PruebaConectados(d, args[1]); if (args.Length == 2 && args[0] == "--redondeo") PruebaEsquinas(d, args[1]); if (args.Length == 2 && args[0] == "--quitar") PruebaQuitar(d, args[1]); if (args.Length == 2 && args[0] == "--portal") PruebaPortal(d, args[1]); if (args.Length == 2 && args[0] == "--granos") PruebaGranos(d, args[1]);
                 if (args.Length == 2 && args[0] == "--cristal") PruebaCristal(d, args[1]);
                 if (args.Length == 2 && args[0] == "--origen") PruebaOrigen(d, args[1]);
                 if (args.Length == 2 && args[0] == "--fugas") PruebaFugas(d, args[1]);

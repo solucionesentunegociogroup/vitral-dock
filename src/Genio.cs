@@ -181,7 +181,7 @@ namespace DockPropio
         Size Cabe(Size s) { double k = Math.Min(1, Math.Min((double)cabe.Width / s.Width, (double)cabe.Height / s.Height)); return new Size(Math.Max(1, (int)(s.Width * k)), Math.Max(1, (int)(s.Height * k))); }
         bool Cuadro(IntPtr mesa)
         {
-            Foto(mesa); double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, true), z = t * 1000; bool mueve = false;
+            Foto(mesa); if (vuelos.Count > 0) compas.En(vuelos[0].De); double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, true), z = t * 1000; bool mueve = false;
             foreach (Vuelo f in vuelos.ToArray())
             {
                 if (f.Fin != 0) { if (reloj.ElapsedMilliseconds > f.Fin) { Soltar(f); vuelos.Remove(f); } continue; }

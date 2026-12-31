@@ -159,7 +159,7 @@ namespace DockPropio
         {
             hoja = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); hoja.ZonaH = 740; hoja.DeDonde = delegate { return new Point(sobre ? raton.X : zona.X + (int)(izquierda + ancho / 2), (int)(Base - AltoDock / 2)); }; hoja.SuIcono = SuIcono; hoja.AlSacar = Llevar; hoja.AlSoltar = Dejar;
             hoja.AlCerrar = delegate { PedirDescanso(); aj.Guardar(); if (superior != null) superior.Despertar(); foreach (Superior s in otras) s.Despertar(); sistema.Interval = 3000; if (aj.Ocultar) { lento.Stop(); lento.Start(); } };
-            menuApps = new MenuApps(g, escala, entrada, dir, AnclarDesdeMenu); menuApps.Ajustes = AbrirAjustes; menuApps.Llevar = Traer; menuApps.AlLanzar = delegate(Programita p) { if (!p.Papel) Arranca(@"shell:AppsFolder\" + p.Id, p.Ruta, p.Id, p.Nombre); };
+            menuApps = new MenuApps(g, escala, entrada, dir, AnclarDesdeMenu); menuApps.Ajustes = AbrirAjustes; menuApps.Herramientas = delegate { return aj.Herramientas; }; menuApps.Llevar = Traer; menuApps.AlLanzar = delegate(Programita p) { if (!p.Papel) Arranca(@"shell:AppsFolder\" + p.Id, p.Ruta, p.Id, p.Nombre); };
             Func<Programita, App> suya = delegate(Programita p) { return apps.Find(delegate(App a) { return a.Accion == null && a.Dentro == null && a.Grupo == null && !a.Saliendo && Coincide(a, p.Ruta, p.Id); }); };
             menuApps.EnDock = delegate(Programita p) { return suya(p) != null; }; menuApps.VentanaDe = delegate(Programita p) { App a = suya(p); return a == null || a.Ventanas.Count == 0 ? IntPtr.Zero : a.Ventanas[0]; };
             menuApps.Pedir = delegate(string t, Action<string> vale) { Flotar(new Escribir(escala, t, "Nombre", "", delegate(string n) { vale(n); AbrirMenu(); })); };
@@ -200,7 +200,7 @@ namespace DockPropio
             for (int i = 0; i < 2; i++)
             {
                 App f = fijos[i]; bool quiere = aj.Sustituir && !aj.SinDock.Contains(NombreFijo[i]), esta = apps.Contains(f);
-                if (quiere && !esta) { f.Corre.Fijar(0); f.Aparece.Fijar(0); apps.Insert(i == 1 && apps.Contains(fijos[0]) ? 1 : 0, f); } else if (!quiere && esta) apps.Remove(f);
+                if (quiere && esta && f.Saliendo) Quedarse(f); else if (quiere && !esta) { f.Corre.Fijar(0); f.Aparece.Fijar(0); apps.Insert(i == 1 && apps.Contains(fijos[0]) ? 1 : 0, f); } else if (!quiere && esta) { if (animar && !cerrando) Irse(f); else apps.Remove(f); }
             }
         }
         public void CambiarFijo(string id) { if (!aj.SinDock.Remove(id)) aj.SinDock.Add(id); aj.Guardar(); PonerFijos(); Recolocar(); Despertar(); DespertarGemelos(); }

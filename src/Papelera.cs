@@ -58,7 +58,7 @@ namespace DockPropio
             papelera = Fijo("Papelera", delegate { Abre("explorer.exe", "shell:RecycleBinFolder"); }); papelera.Anclada = false; papelera.Aparece.Fijar(0); PintarPapelera(false); ojoP.Interval = 6000; ojoP.Tick += delegate { MirarPapelera(); }; PonerPapelera();
         }
         void PintarPapelera(bool llena) { Grafico.Soltar(ref papelera.Icono); using (Bitmap b = Placa.Cesto(llena)) { papelera.Libre = true; papelera.Icono = g.DesdeImagen(b); papelera.Tono = Placa.Tono(b); } }
-        void PonerPapelera() { bool esta = apps.Contains(papelera); if (aj.Papelera && !esta) { papelera.Saliendo = false; apps.Add(papelera); Recolocar(); } else if (!aj.Papelera && esta) { apps.Remove(papelera); papelera.Aparece.Fijar(0); Recolocar(); } if (aj.Papelera) { ojoP.Start(); MirarPapelera(); } else ojoP.Stop(); Despertar(); }
+        void PonerPapelera() { bool esta = apps.Contains(papelera); if (aj.Papelera && esta && papelera.Saliendo) Quedarse(papelera); else if (aj.Papelera && !esta) { papelera.Saliendo = false; apps.Add(papelera); Recolocar(); } else if (!aj.Papelera && esta) Irse(papelera); if (aj.Papelera) { ojoP.Start(); MirarPapelera(); } else ojoP.Stop(); Despertar(); }
         // Siempre la ultima, tambien cuando se abre una aplicacion nueva.
         void PapeleraAlFinal() { if (papelera == null) return; int i = apps.IndexOf(papelera); if (i >= 0 && i < apps.Count - 1) { apps.RemoveAt(i); apps.Add(papelera); } }
         void MirarPapelera()

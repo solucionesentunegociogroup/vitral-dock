@@ -127,7 +127,7 @@ namespace DockPropio
         void VigilarEsquinas() { IntPtr h = Win.GetForegroundWindow(); if (redondas.Contains(h)) Redondear(h); }
         void SinRedondear() { foreach (IntPtr h in redondas) { int v = 0; Win.DwmSetWindowAttribute(h, 33, ref v, 4); } redondas.Clear(); }
         public void Redondea(IntPtr h) { Redondear(h); } // Para la prueba.
-        public void PonerRedondas(bool si) { aj.Redondas = si; if (si) Refrescar(); else SinRedondear(); }
+        public void PonerRedondas(bool si) { aj.Redondas = si; if (si) Refrescar(); else SinRedondear(); PonerGrandes(); }
     }
 
     static partial class Programa

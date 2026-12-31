@@ -70,7 +70,7 @@ namespace DockPropio
         void PonerCesta()
         {
             bool hay = estante.Rutas.Count > 0, esta = apps.Contains(cesta); cesta.Numero = estante.Rutas.Count; cesta.Nombre = "Archivos guardados: " + cesta.Numero; textoDe = null;
-            if (hay && (!esta || cesta.Saliendo)) { cesta.Saliendo = false; if (!esta) { int n = 0; while (n < apps.Count && apps[n].Accion != null) n++; apps.Insert(n, cesta); } } else if (!hay && esta) { apps.Remove(cesta); cesta.Aparece.Fijar(0); }
+            if (hay && (!esta || cesta.Saliendo)) { if (esta) Quedarse(cesta); if (!esta) { int n = 0; while (n < apps.Count && apps[n].Accion != null) n++; apps.Insert(n, cesta); } } else if (!hay && esta) Irse(cesta);
             if (hay == esta) { } else Recolocar(); if (string.Join("|", aj.Estante.ToArray()) != string.Join("|", estante.Rutas.ToArray())) { aj.Estante = new List<string>(estante.Rutas); aj.Guardar(); } Despertar();
         }
         static bool SeAncla(string f) { return f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".url", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".appref-ms", StringComparison.OrdinalIgnoreCase); }

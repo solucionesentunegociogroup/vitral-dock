@@ -91,10 +91,10 @@ namespace DockPropio
         double PasoPanel { get { return Math.Max(0, Math.Min(1, vista.X * 3.4 - 2.4)); } }
         void MedirPanel(ref Escena e)
         {
-            double w = panelW.X, h = PanelH, abajo = e.EtY + e.EtH - pegada; double s = Math.Max(0, Math.Min(1, vista.X)), fw = e.EtW + (w - e.EtW) * s, fh = e.EtH + (h - e.EtH) * s, medio = e.EtX + e.EtW / 2; // La etiqueta se derrama hasta ser el panel; las vistas estan ya en su sitio.
+            double w = panelW.X, h = PanelH, abajo = e.EtY + e.EtH; double s = Math.Max(0, Math.Min(1, vista.X)), fw = e.EtW + (w - e.EtW) * s, fh = e.EtH + (h - e.EtH) * s, medio = e.EtX + e.EtW / 2; // La etiqueta se derrama hasta ser el panel; las vistas estan ya en su sitio.
             double x = Math.Max(4, Math.Min(zona.Width - w - 4, e.EtX + e.EtW / 2 - w / 2));
             panel = new RectangleF((float)x, (float)(abajo - h), (float)w, (float)h);
-            e.EtX = (float)(medio - fw / 2 + (panel.X + w / 2 - medio) * s); e.EtY = (float)(abajo - fh + pegada * (1 - s)); e.EtW = (float)fw; e.EtH = (float)fh; e.EtRadio = (float)(24 * escala); e.EtFuera = (float)Math.Max(0, 1 - vista.X * 3);
+            e.EtX = (float)(medio - fw / 2 + (panel.X + w / 2 - medio) * s); e.EtY = (float)(abajo - fh); e.EtW = (float)fw; e.EtH = (float)fh; e.EtRadio = (float)(24 * escala); e.EtFuera = (float)Math.Max(0, 1 - vista.X * 3);
         }
         void PintarPanel(double op)
         {

@@ -74,7 +74,7 @@ namespace DockPropio
         readonly Ritmo compas = new Ritmo(); readonly Muelle nom = new Muelle(1, 200, 29), corre = new Muelle(0, 300, 35); string nomAntes;
         public void Cuadro(string guardar)
         {
-            double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, t - antes < .1); antes = t;
+            compas.En(Monitor); double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, t - antes < .1); antes = t;
             if (!Visible || !G.FondoListo) { Activa = false; return; }
             Limpiar(); Compas(animar ? dt : 1); if (!animar) baja.Fijar(1); Estilo es = Estilo();
             // En la pildora manda el aviso corto; luego, la musica. La cuenta atras va en la suya, al lado, o sola en el centro.

@@ -10,7 +10,12 @@ using System.Windows.Forms;
 
 namespace DockPropio
 {
-    sealed class Salida { public string Id, Nombre; public bool Puesta; }
+    sealed class Salida
+    {
+        public string Id, Nombre, Aparato = "", Tipo = ""; public bool Puesta;
+        // Windows dice «Altavoces (Razer Kraken V3 Pro)»: lo que distingue a uno de otro es lo de dentro.
+        public void Partir() { int i = Nombre.IndexOf(" ("); if (i < 1 || !Nombre.EndsWith(")")) return; Tipo = Nombre.Substring(0, i); Aparato = System.Text.RegularExpressions.Regex.Replace(Nombre.Substring(i + 2, Nombre.Length - i - 3), @"^\d+- ", "").Trim(); }
+    }
     sealed class Voz { public string Exe = "", Nombre = ""; public int Nivel; public bool Mudo, Suena; public DateTime Tocada; } // Tocada: cuando se movio aqui, para que la lectura no lo devuelva atras.
 
     // Por donde suena el equipo y a que volumen va cada aplicacion.
@@ -24,20 +29,21 @@ namespace DockPropio
         static IntPtr Lista() { object o = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"))); IntPtr u = Marshal.GetIUnknownForObject(o), r = Com.Como(u, "A95664D2-9614-4F35-A746-DE8DB63617E6"); Marshal.Release(u); Marshal.ReleaseComObject(o); return r; }
         static string Texto(IntPtr p) { string s = p == IntPtr.Zero ? "" : Marshal.PtrToStringUni(p); Marshal.FreeCoTaskMem(p); return s; }
         static string IdDe(IntPtr d) { IntPtr s = IntPtr.Zero; return Com.L(d, 5, (long)&s) < 0 ? "" : Texto(s); }
-        // Nombre corto («Altavoces») y, si hay dos iguales, el largo.
+        // 14: el nombre entero, «Altavoces (Razer Kraken V3 Pro)». 2: solo «Altavoces».
         static string Propiedad(IntPtr d, int n)
         {
             IntPtr s = IntPtr.Zero; if (Com.L(d, 4, 0, (long)&s) < 0) return ""; byte* k = stackalloc byte[20], v = stackalloc byte[24]; *(Guid*)k = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"); *(int*)(k + 16) = n; for (int i = 0; i < 24; i++) v[i] = 0;
             int hr = Com.L(s, 5, (long)k, (long)v); Com.Soltar(ref s); return hr < 0 || *(short*)v != 31 ? "" : Texto(*(IntPtr*)(v + 8));
         }
-        public static List<Salida> Salidas()
+        // flujo: 0, por donde suena; 1, por donde escucha.
+        public static List<Salida> Salidas(int flujo = 0)
         {
             List<Salida> l = new List<Salida>(); IntPtr en = IntPtr.Zero, c = IntPtr.Zero, x;
             try
             {
-                en = Lista(); string puesta = ""; if (Com.L(en, 4, 0, 1, (long)&x) >= 0) { puesta = IdDe(x); Com.Soltar(ref x); } if (Com.L(en, 3, 0, 1, (long)&x) < 0) return l; c = x; int n = 0; Com.L(c, 3, (long)&n);
-                List<string> largos = new List<string>(); for (int i = 0; i < n; i++) { if (Com.L(c, 4, i, (long)&x) < 0) continue; Salida s = new Salida(); s.Id = IdDe(x); s.Nombre = Propiedad(x, 2); largos.Add(Propiedad(x, 14)); s.Puesta = s.Id == puesta; Com.Soltar(ref x); l.Add(s); }
-                for (int i = 0; i < l.Count; i++) if (l[i].Nombre == "" || l.FindAll(delegate(Salida q) { return q.Nombre == l[i].Nombre; }).Count > 1) l[i].Nombre = largos[i]; return l;
+                en = Lista(); string puesta = ""; if (Com.L(en, 4, flujo, 1, (long)&x) >= 0) { puesta = IdDe(x); Com.Soltar(ref x); } if (Com.L(en, 3, flujo, 1, (long)&x) < 0) return l; c = x; int n = 0; Com.L(c, 3, (long)&n);
+                for (int i = 0; i < n; i++) { if (Com.L(c, 4, i, (long)&x) < 0) continue; Salida s = new Salida(); s.Id = IdDe(x); s.Nombre = Propiedad(x, 14); if (s.Nombre == "") s.Nombre = Propiedad(x, 2); s.Partir(); s.Puesta = s.Id == puesta; Com.Soltar(ref x); l.Add(s); }
+                return l;
             }
             catch (COMException) { return l; }
             finally { Com.Soltar(ref c); Com.Soltar(ref en); }
@@ -105,19 +111,20 @@ namespace DockPropio
     // Panel de sonido: volumen general, salida y cada aplicacion por separado.
     sealed class Mezclador : Contenido
     {
-        readonly double e; readonly Control hilo; readonly Centro centro; public List<Salida> Salidas = new List<Salida>(); public List<Voz> Voces = new List<Voz>(); public Func<string, Textura> Icono; public Action<string> Elegir; public Action<string, int, int> Poner; readonly System.Windows.Forms.Timer cada = new System.Windows.Forms.Timer(); bool leyendo; public bool Fingido; readonly Muelle baja = new Muelle(0, 260, 33);
-        static readonly float[] Acento = { .04f, .48f, 1f }; const int MaxSalidas = 5, Caben = 5; const double Fila = 40, Renglon = 54; int altas, voces;
+        readonly double e; readonly Control hilo; readonly Centro centro; public List<Salida> Salidas = new List<Salida>(), Entradas = new List<Salida>(); public Action<string> ElegirEntrada; public List<Voz> Voces = new List<Voz>(); public Func<string, Textura> Icono; public Action<string> Elegir; public Action<string, int, int> Poner; readonly System.Windows.Forms.Timer cada = new System.Windows.Forms.Timer(); bool leyendo; public bool Fingido; readonly Muelle baja = new Muelle(0, 260, 33);
+        static readonly float[] Acento = { .04f, .48f, 1f }; readonly int MaxSalidas = 4, MaxEntradas = 3, Caben = 4; const double Fila = 48, Renglon = 54; int altas, entradas, voces;
         public Mezclador(double escala, Control hilo, Centro centro)
         {
-            e = escala; this.hilo = hilo; this.centro = centro; cada.Interval = 1000; cada.Tick += delegate { if (H == null || !H.Abierta || H.Actual != this) cada.Stop(); else { Leer(); centro.Actualizar(); H.Despertar(); } };
+            e = escala; if (Screen.PrimaryScreen.WorkingArea.Height < 920 * e) { MaxSalidas = MaxEntradas = 2; Caben = 3; } this.hilo = hilo; this.centro = centro; cada.Interval = 1000; cada.Tick += delegate { if (H == null || !H.Abierta || H.Actual != this) cada.Stop(); else { Leer(); centro.Actualizar(); H.Despertar(); } };
             Elegir = delegate(string id) { foreach (Salida s in Salidas) s.Puesta = s.Id == id; ThreadPool.QueueUserWorkItem(delegate { bool bien = Mezcla.Elegir(id); Volver(delegate { if (!bien) Programa.Avisar("No se pudo cambiar la salida", "Puedes hacerlo en la configuración de sonido de Windows."); Leer(); centro.Actualizar(); }); }); };
+            ElegirEntrada = delegate(string id) { foreach (Salida s in Entradas) s.Puesta = s.Id == id; ThreadPool.QueueUserWorkItem(delegate { bool bien = Mezcla.Elegir(id); Volver(delegate { if (!bien) Programa.Avisar("No se pudo cambiar el micrófono", "Puedes hacerlo en la configuración de sonido de Windows."); Leer(); }); }); };
             Poner = delegate(string exe, int nivel, int callar) { if (nivel >= 0) Mezcla.Encolar(exe, nivel); if (callar >= 0) ThreadPool.QueueUserWorkItem(delegate { Mezcla.Poner(exe, -1, callar); }); };
         }
         void Volver(Action a) { try { hilo.BeginInvoke(a); } catch (InvalidOperationException) { } }
         // Se lee en otro hilo. El centro de control ya lo pide al abrirse, asi que al llegar aqui esta listo y el panel nace con su alto.
         public void Leer()
         {
-            if (leyendo || Fingido) return; leyendo = true; ThreadPool.QueueUserWorkItem(delegate { List<Salida> s = null; List<Voz> v = null; try { s = Mezcla.Salidas(); v = Mezcla.Voces(); } catch (Exception) { } Volver(delegate { leyendo = false; if (s != null && v != null) Llega(s, v); }); });
+            if (leyendo || Fingido) return; leyendo = true; ThreadPool.QueueUserWorkItem(delegate { List<Salida> s = null; List<Voz> v = null; List<Salida> en = null; try { s = Mezcla.Salidas(); en = Mezcla.Salidas(1); v = Mezcla.Voces(); } catch (Exception) { } Volver(delegate { leyendo = false; if (s != null && v != null) { Entradas = en; Llega(s, v); } }); });
         }
         public void Llega(List<Salida> s, List<Voz> v)
         {
@@ -125,26 +132,38 @@ namespace DockPropio
         }
         // Con el panel abierto solo puede crecer: si una aplicacion deja de sonar, lo demas no se mueve.
         int Altas { get { altas = Math.Max(altas, Math.Min(MaxSalidas, Math.Max(1, Salidas.Count))); return altas; } }
+        int EntradasVistas { get { entradas = Math.Max(entradas, Math.Min(MaxEntradas, Math.Max(1, Entradas.Count))); return entradas; } }
         int VocesVistas { get { voces = Math.Max(voces, Math.Min(Caben, Math.Max(1, Voces.Count))); return voces; } }
         public override double Ancho { get { return 372 * e; } }
-        public override double Alto { get { return (52 + 76 + 28 + Altas * Fila + 12 + 28 + VocesVistas * Renglon + 12 + 44 + 14) * e; } }
-        public override void AlAbrir() { altas = voces = 0; baja.Fijar(0); centro.Actualizar(); Leer(); cada.Start(); }
+        public override double Alto { get { return (52 + 76 + 28 + Altas * Fila + 12 + 28 + EntradasVistas * Fila + 12 + 28 + VocesVistas * Renglon + 12 + 44 + 14) * e; } }
+        public override void AlAbrir() { altas = entradas = voces = 0; baja.Fijar(0); centro.Actualizar(); Leer(); cada.Start(); }
         public override bool Paso(double dt) { return baja.Paso(dt); }
-        public override void Rueda(int d) { if (Voces.Count > voces && H.Raton.Y > (52 + 76 + 28 + altas * Fila) * e) baja.Meta = Math.Max(0, Math.Min((Voces.Count - voces) * Renglon * e, baja.Meta - d * .6 * e)); else centro.Rueda(d); }
+        public override void Rueda(int d) { if (Voces.Count > voces && H.Raton.Y > (52 + 76 + 28 + (altas + entradas) * Fila + 40) * e) baja.Meta = Math.Max(0, Math.Min((Voces.Count - voces) * Renglon * e, baja.Meta - d * .6 * e)); else centro.Rueda(d); }
         public override void Tecla(Keys k) { if (k == Keys.Back || k == Keys.Left) H.Cambiar(centro); }
-        static string Dibujo(string n) { n = n.ToLowerInvariant(); return n.Contains("auric") || n.Contains("casco") || n.Contains("head") || n.Contains("buds") || n.Contains("pods") ? "\uE7F6" : n.Contains("altav") || n.Contains("speaker") || n.Contains("parlan") ? "\uE7F5" : "\uE7F4"; }
+        static string Dibujo(string n) { n = n.ToLowerInvariant(); return n.Contains("kraken") || n.Contains("auric") || n.Contains("casco") || n.Contains("head") || n.Contains("buds") || n.Contains("pods") ? "\uE7F6" : n.Contains("altav") || n.Contains("speaker") || n.Contains("parlan") ? "\uE7F5" : "\uE7F4"; }
         public override void Pintar(double x, double y, double op)
         {
             double m = 16 * e, W = Ancho - 2 * m, b = 30 * e; x += m; H.Boton("volver", x, y + 12 * e, b, b, b / 2, .10, op, delegate { H.Cambiar(centro); }); H.Simbolo("\uE76B", 11, x + b / 2, y + 27 * e, op); H.Texto("Sonido", 15, 200 * e, x + 42 * e, y + 27 * e, 0, op); y += 52 * e;
             centro.PintarSonido(H, x, y, W, op, false); y += 76 * e;
             H.Texto("Salida", 12, 200 * e, x + 6 * e, y + 13 * e, 0, .7 * op); y += 28 * e; double a = Fila * e; H.Fondo(x, y, W, Altas * a, 20 * e, .09 * op, null);
             if (Salidas.Count == 0) H.Texto("No hay ninguna salida de audio", 12.5, W, x + W / 2, y + a / 2, .5, .6 * op);
-            for (int i = 0; i < Salidas.Count && i < altas; i++)
+            Cada(Salidas, altas, "salida", null, x, y, W, op, Elegir); y += Altas * a + 12 * e;
+            H.Texto("Entrada", 12, 200 * e, x + 6 * e, y + 13 * e, 0, .7 * op); y += 28 * e; H.Fondo(x, y, W, EntradasVistas * a, 20 * e, .09 * op, null); if (Entradas.Count == 0) H.Texto("No hay ningún micrófono", 12.5, W, x + W / 2, y + a / 2, .5, .6 * op); Cada(Entradas, entradas, "entrada", "\uE720", x, y, W, op, ElegirEntrada); y += EntradasVistas * a + 12 * e;
+            PintarVoces(x, y, W, op);
+        }
+        // Una fila por aparato: su nombre, que es, la bateria si la dice y la marca en el que se usa. El que se usa siempre sale, aunque no quepan todos.
+        void Cada(List<Salida> l, int caben, string id, string signo, double x, double y, double W, double op, Action<string> elegir)
+        {
+            double a = Fila * e; if (l.FindIndex(delegate(Salida q) { return q.Puesta; }) >= caben) { l = new List<Salida>(l); int k = l.FindIndex(delegate(Salida q) { return q.Puesta; }); Salida u = l[k]; l.RemoveAt(k); l.Insert(caben - 1, u); }
+            for (int i = 0; i < l.Count && i < caben; i++)
             {
-                Salida s = Salidas[i]; double c = 26 * e, cy = y + i * a + a / 2; H.Boton("salida" + i, x + 3 * e, y + i * a + 3 * e, W - 6 * e, a - 6 * e, 17 * e, 0, op, delegate { if (!s.Puesta) Elegir(s.Id); }); H.Fondo(x + 9 * e, cy - c / 2, c, c, c / 2, (s.Puesta ? 1 : .14) * op, s.Puesta ? Acento : null); H.Simbolo(Dibujo(s.Nombre), 13, x + 9 * e + c / 2, cy, op);
-                Aparato p = centro.Aparatos == null ? null : centro.Aparatos.Find(delegate(Aparato q) { return q.Unido && q.Nivel >= 0 && s.Nombre.IndexOf(q.Nombre, StringComparison.OrdinalIgnoreCase) >= 0; }); double der = 16 * e; if (s.Puesta) { H.Simbolo("\uE73E", 13, x + W - 22 * e, cy, op); der = 40 * e; } if (p != null) { H.Texto(p.Nivel + " %", 11.5, 60 * e, x + W - der, cy, 1, .7 * op); der += 42 * e; } H.Texto(s.Nombre, 13, W - 46 * e - der, x + 44 * e, cy, 0, op);
+                Salida s = l[i]; double c = 28 * e, cy = y + i * a + a / 2; H.Boton(id + i, x + 3 * e, y + i * a + 3 * e, W - 6 * e, a - 6 * e, 17 * e, 0, op, delegate { if (!s.Puesta) elegir(s.Id); }); H.Fondo(x + 9 * e, cy - c / 2, c, c, c / 2, (s.Puesta ? 1 : .14) * op, s.Puesta ? Acento : null); H.Simbolo(signo ?? Dibujo(s.Nombre), 14, x + 9 * e + c / 2, cy, op);
+                Aparato p = centro.Aparatos == null ? null : centro.Aparatos.Find(delegate(Aparato q) { return q.Unido && q.Nivel >= 0 && s.Nombre.IndexOf(q.Nombre, StringComparison.OrdinalIgnoreCase) >= 0; }); double der = 16 * e; if (s.Puesta) { H.Simbolo("\uE73E", 13, x + W - 22 * e, cy, op); der = 40 * e; } if (p != null) { H.Texto(p.Nivel + " %", 11.5, 60 * e, x + W - der, cy, 1, .7 * op); der += 42 * e; } double cabe = W - 48 * e - der; if (s.Aparato == "") H.Texto(s.Nombre, 13, cabe, x + 46 * e, cy, 0, op); else { H.Texto(s.Aparato, 13, cabe, x + 46 * e, cy - 8 * e, 0, op); H.Texto(s.Tipo, 11.5, cabe, x + 46 * e, cy + 8.5 * e, 0, .6 * op); }
             }
-            y += Altas * a + 12 * e; H.Texto("Aplicaciones", 12, 200 * e, x + 6 * e, y + 13 * e, 0, .7 * op); y += 28 * e; double R = Renglon * e, alto = VocesVistas * R; H.Fondo(x, y, W, alto, 20 * e, .09 * op, null); if (Voces.Count <= voces) baja.Meta = 0;
+        }
+        void PintarVoces(double x, double y, double W, double op)
+        {
+            H.Texto("Aplicaciones", 12, 200 * e, x + 6 * e, y + 13 * e, 0, .7 * op); y += 28 * e; double R = Renglon * e, alto = VocesVistas * R; H.Fondo(x, y, W, alto, 20 * e, .09 * op, null); if (Voces.Count <= voces) baja.Meta = 0;
             if (Voces.Count == 0) H.Texto("Ninguna aplicación usa el sonido ahora", 12.5, W, x + W / 2, y + R / 2, .5, .6 * op);
             H.G.Recortar(new Rectangle((int)x, (int)y, (int)W, (int)alto)); double fy = y - baja.X;
             foreach (Voz q in Voces)

@@ -53,7 +53,7 @@ namespace DockPropio
         readonly Ritmo compas = new Ritmo();
         public void Cuadro(string guardar)
         {
-            double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, Activa && t - antes < .1); antes = t; if (captura == null || (!G.FondoListo && Puesta)) { Activa = false; return; }
+            compas.En(monitor); double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, Activa && t - antes < .1); antes = t; if (captura == null || (!G.FondoListo && Puesta)) { Activa = false; return; }
             bool vivo = x.Paso(dt) | y.Paso(dt) | w.Paso(dt) | h.Paso(dt) | ver.Paso(dt); if (!animar) { foreach (Muelle q in new[] { x, y, w, h, ver }) q.Fijar(q.Meta); vivo = false; }
             if (!Puesta && ver.X < .03) { captura.Dispose(); captura = null; Win.ShowWindow(lienzo.Handle, 0); G.Redimensionar(64, 64); Activa = false; return; }
             Estilo es = estilo(); Escena e = new Escena(); e.Opacidad = (float)Math.Max(0, Math.Min(1, ver.X)); e.DockX = (float)x.X; e.DockY = (float)y.X; e.DockW = (float)Math.Max(8, w.X); e.DockH = (float)Math.Max(8, h.X);

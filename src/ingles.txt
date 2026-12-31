@@ -412,7 +412,11 @@ Salen bajo la barra superior|They appear below the menu bar
 Salida|Output
 Se acabó el tiempo|Time is up
 Se mueven arrastrándolos por el escritorio. El tiempo viene de open-meteo.com.|Drag them around the desktop to move them. Weather from open-meteo.com.
-El fondo se queda quieto con una ventana a pantalla completa o maximizada, y con la batería.|It pauses with a full-screen or maximized window, and on battery.
+El fondo se queda quieto a pantalla completa, donde no se ve, y con la batería.|It pauses in full screen, where you can't see it, and on battery.
+Herramientas de Windows en el panel|Windows tools in the app panel
+Si no, solo salen al buscarlas por su nombre|Otherwise they only show up when you search for them
+Redondeo de las ventanas|Window corner rounding
+Como Windows|Same as Windows
 Se quedaron algunos archivos en su sitio.|Some files stayed where they were.
 Seda|Silk
 Sonidos|Sounds
@@ -625,3 +629,24 @@ Listo|Ready
 No se apaga|Stays on
 
 Nueva pestaña|New tab
+Aparatos conectados|Connected devices
+Nada conectado sin cable|No wireless devices connected
+Cargando|Charging
+Por USB, sin dato de batería|Over USB, no battery reading
+Bluetooth, sin dato de batería|Bluetooth, no battery reading
+Inalámbrico por USB|Wireless over USB
+Opciones de Bluetooth…|Bluetooth options…
+1 conectado|1 connected
+{0} conectados|{0} connected
+Entrada|Input
+No hay ningún micrófono|No microphone found
+No se pudo cambiar el micrófono|Couldn't change the microphone
+Aparatos|Devices
+y 1 aparato más|and 1 more device
+y {0} aparatos más|and {0} more devices
+Baterías|Batteries
+Sin dato|No reading
+Apagados o fuera de alcance|Off or out of range
+La usa Razer Synapse|In use by Razer Synapse
+Quizá la usa SignalRGB|Maybe in use by SignalRGB
+La usa otro programa|In use by another app
