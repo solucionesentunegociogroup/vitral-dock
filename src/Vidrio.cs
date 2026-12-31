@@ -12,6 +12,8 @@ namespace DockPropio
         public float Tinte { get { return v[4]; } } public float Contraste { get { return v[5]; } } public float Etiqueta { get { return v[6]; } } // En el dock.
         public float Panel { get { return v[7]; } } public float Widget { get { return v[8]; } } public float Barra { get { return v[9]; } } public float BarraContraste { get { return v[10]; } }
         public float Dobla { get { return v[11]; } } public float Grosor { get { return v[12]; } } public float Luz { get { return v[13]; } } // Los mandos solos, para las piezas con medidas propias.
+        // El dock no lleva texto: su cristal es limpio, casi sin velo ni desenfoque, y dobla mas la imagen en el borde.
+        public float DockTinte { get { return v[21]; } } public float DockContraste { get { return v[22]; } } public float DockCurvatura { get { return v[23]; } } public float DockBorde { get { return v[24]; } } public float DockBrillo { get { return v[25]; } } public float DockVelo { get { return v[26]; } } public float DockDesenfoque { get { return v[27] * v[15] + v[16]; } }
         // Un panel con texto pide al menos este desenfoque; el mando se aplica despues.
         public float Desenfoque(double minimo) { return (float)(Math.Max(v[14], minimo) * v[15] + v[16]); }
 
@@ -35,9 +37,10 @@ namespace DockPropio
             Color c = Colores[0]; foreach (Color q in Colores) if (q.Id == a.Tono) c = q; double l = .2126 * c.Rgb[0] + .7152 * c.Rgb[1] + .0722 * c.Rgb[2], k = .012 * a.Fuerza;
             e.v = new float[] { b.Curvatura * dobla, b.Borde * grosor, a.Arcoiris < 50 ? b.Dispersion * a.Arcoiris / 50f : b.Dispersion + .18f * (a.Arcoiris - 50) / 50f, b.Brillo * luz,
                 cristal ? b.Tinte : Velo(b.Tinte, o, 0, .62), cristal ? .42f + .0058f * a.Opaco : ralo, cristal ? .34f + .0045f * a.Opaco : .62f,
-                cristal ? b.Tinte * .6f - .30f : Velo(Math.Min(b.Tinte, -.52), o, .35, .6), cristal ? b.Tinte * .6f - .22f : Velo(Math.Min(b.Tinte, -.45), o, .35, .6), cristal ? b.Tinte - .08f : Velo(Math.Min(b.Tinte, -.25), o, .2, .6), cristal ? .6f + .004f * a.Opaco : ralo,
+                cristal ? b.Tinte * .6f - .30f : Velo(Math.Min(b.Tinte, -.52), o, .35, .6), cristal ? b.Tinte * .6f - .22f : Velo(Math.Min(b.Tinte, -.45), o, .35, .6), cristal ? b.Tinte * .4f : Velo(Math.Min(b.Tinte, -.25), o, .2, .6), cristal ? .6f + .004f * a.Opaco : ralo,
                 dobla, grosor, luz, b.Desenfoque, a.Desenfoque < 50 ? .1f + .9f * a.Desenfoque / 50 : 1, a.Desenfoque > 50 ? 12f * (a.Desenfoque - 50) / 50 : 0,
-                (float)((c.Rgb[0] - l) * k), (float)((c.Rgb[1] - l) * k), (float)((c.Rgb[2] - l) * k), Parte(a.Grosor, .35, 2.6) };
+                (float)((c.Rgb[0] - l) * k), (float)((c.Rgb[1] - l) * k), (float)((c.Rgb[2] - l) * k), Parte(a.Grosor, .35, 2.6),
+                cristal ? (float)(o < Medio ? .02 * (1 - o / Medio) : -(o - Medio) * 1.0) : Velo(b.Tinte, o, 0, .62), cristal ? (float)(.62 * Math.Max(0, o - .15)) : ralo, b.Curvatura * dobla * (cristal ? 2.1f : 1), b.Borde * grosor * (cristal ? 1.7f : 1), b.Brillo * luz * (cristal ? 1.25f : 1), cristal ? (float)(.012 + .14 * Math.Max(0, o - Medio)) : .10f, cristal ? (float)(.45 + 26 * Math.Max(0, o - Medio)) : b.Desenfoque };
             return e;
         }
 

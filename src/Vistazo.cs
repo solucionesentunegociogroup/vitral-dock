@@ -93,7 +93,9 @@ namespace DockPropio
             catch (Exception z) { v.Nota = z is UnauthorizedAccessException ? "Sin permiso para verlo" : "No se puede ver por dentro"; }
             if (v.Imagen == null && v.Lineas == null) { v.EsIcono = true; v.Imagen = Win.Icono(r); } return v;
         }
-        static Bitmap Encajar(Image i, int tw, int th)
+        // Una vista pequena de un archivo, o null si no tiene.
+        public static Bitmap Pequena(string r, int lado) { string x = Path.GetExtension(r).ToLowerInvariant().TrimStart('.'); if (En_(x, "jpg jpeg jfif png gif bmp")) try { return Foto(r, lado, lado, new Previa()); } catch (Exception) { } return Miniatura(r, lado); }
+        public static Bitmap Encajar(Image i, int tw, int th)
         {
             double k = Math.Min(1, Math.Min(tw / (double)i.Width, th / (double)i.Height)); int w = Math.Max(1, (int)(i.Width * k)), h = Math.Max(1, (int)(i.Height * k)); Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
             using (Graphics g = Graphics.FromImage(b)) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality; g.DrawImage(i, new Rectangle(0, 0, w, h)); } return b;

@@ -49,6 +49,7 @@ Alejar|Zoom out
 Algo nublado|Partly cloudy
 Alt + Espacio|Alt + Space
 Alt Espacio|Alt Space
+Animación al abrir|Open animation
 Animación al minimizar|Minimize animation
 Añadir|Add
 Añadir a {0}|Add to {0}
@@ -198,6 +199,17 @@ Escritorio|Desktop
 Esmerilado|Frosted
 Espacio enseña el archivo elegido en el Explorador|Space previews the file selected in File Explorer
 Esquina de escritorio|Desktop corner
+Esquinas activas|Hot corners
+También se abre con Windows + A|Also opens with Windows + A
+También se abre con Windows + S|Also opens with Windows + S
+Icono en la barra|Icon in the bar
+Icono de Wi-Fi o cable|Wi-Fi or cable icon
+Programas en segundo plano|Background apps
+La flecha con sus iconos|The arrow with their icons
+Modos encendidos|Active modes
+No molestar, luz nocturna, Portal…|Do not disturb, night light, Portal…
+Lo que suena, en el centro|What is playing, in the center
+Arriba: todas las ventanas a la izquierda, controles a la derecha|Top: all windows on the left, controls on the right
 Está en la nube: ábrelo para descargarlo|It is in the cloud: open it to download it
 Esta se apaga|This one turns off
 Este equipo|This PC
@@ -244,7 +256,13 @@ Juegos|Games
 La aplicación no admite esa orden|The app does not support that command
 La otra se apaga|The other one turns off
 La pantalla no se apaga mientras el dock siga abierto|The screen stays on while the dock is open
+La ventana sale de su icono y crece hasta su sitio|The window grows out of its icon into place
 La ventana se encoge hasta su icono|The window shrinks into its icon
+Redondear todas las ventanas|Round every window
+También las que Windows deja con esquinas cuadradas|Even the ones Windows leaves with square corners
+Nueva ventana de incógnito|New incognito window
+Nueva ventana InPrivate|New InPrivate window
+Nueva ventana privada|New private window
 Las vueltas se apuntan aquí|Laps are listed here
 Le queda un {0} de batería.|{0} battery left.
 Letra de las canciones|Song lyrics
@@ -340,6 +358,10 @@ Pantalla|Screen
 Pantalla completa|Full screen
 Papelera|Recycle Bin
 Papelera en el dock|Recycle Bin in the dock
+Inicio en el dock|Start in the dock
+También se abre con la tecla Windows|Also opens with the Windows key
+Buscar en el dock|Search in the dock
+También está en la barra y con Windows + S|Also in the menu bar and with Windows + S
 Papelera vacía|Recycle Bin is empty
 Papelera: {0} elemento|Recycle Bin: {0} item
 Papelera: {0} elementos|Recycle Bin: {0} items
@@ -390,9 +412,33 @@ Salen bajo la barra superior|They appear below the menu bar
 Salida|Output
 Se acabó el tiempo|Time is up
 Se mueven arrastrándolos por el escritorio. El tiempo viene de open-meteo.com.|Drag them around the desktop to move them. Weather from open-meteo.com.
-Se queda quieto con una ventana a pantalla completa o maximizada, y con la batería.|It pauses with a full-screen or maximized window, and on battery.
+El fondo se queda quieto con una ventana a pantalla completa o maximizada, y con la batería.|It pauses with a full-screen or maximized window, and on battery.
 Se quedaron algunos archivos en su sitio.|Some files stayed where they were.
 Seda|Silk
+Sonidos|Sounds
+Personalización|Personalization
+Notificaciones y USB, todo a la vez|Notifications and USB, all at once
+Pausar los fondos de Windows|Pause Windows backgrounds
+Mientras uses uno animado. Si no, siguen cambiando por detrás|While you use an animated one. Otherwise they keep changing behind it
+Las aplicaciones con sonido propio siguen usando el suyo. Con «Windows» vuelven los que tenías.|Apps with their own sound keep using it. “Windows” brings back the ones you had.
+No se pudo cambiar el sonido|The sound could not be changed
+Gota|Drop
+Suave|Soft
+Campanas|Chimes
+Arpa|Harp
+Madera|Wood
+Burbujas|Bubbles
+Espacio|Space
+Toque|Tap
+Ondas|Ribbons
+Color de Ondas y Seda|Ribbons and Silk color
+Lavanda|Lavender
+Océano|Ocean
+Atardecer|Sunset
+Menta|Mint
+Cereza|Cherry
+Dorado|Golden
+Neón|Neon
 Seguir|Resume
 Seleccionar todo|Select all
 Si lo cierras, la barra de Windows vuelve tal como estaba.|If you close it, the Windows taskbar comes back as it was.
@@ -416,6 +462,51 @@ Solo salen llamadas y alarmas|Only calls and alarms come through
 Solo si sale el de vidrio|Only when the glass one appears
 Soltar para quitar|Drop to remove
 Sonando ahora|Now playing
+Sin reproducción|Not playing
+Abierto|Open
+Cerrado|Closed
+Escanéalo con la cámara del móvil|Scan it with your phone camera
+En la misma red que esta PC|On the same network as this PC
+El Portal está cerrado|The Portal is closed
+Este equipo no está en una red|This PC is not on a network
+Nadie puede entrar|Nobody can get in
+Cerrar el Portal|Close the Portal
+Abrir el Portal|Open the Portal
+Para enviar|To send
+Arrastra aquí tus archivos|Drag your files here
+Poner los guardados|Add saved files
+Recibido|Received
+Lo que llegue se guarda en Descargas|Saved to Downloads
+Se cortó|Interrupted
+Ya llegó|Received
+Mandando a tu teléfono|Sending to your phone
+Recibiendo de tu teléfono|Receiving from your phone
+Ya está en tu teléfono|It is on your phone
+Ya están en tu teléfono|They are on your phone
+Ya está en tu PC|It is on your PC
+Ya están en tu PC|They are on your PC
+Está en Descargas, en la carpeta Portal.|It is in Downloads, in the Portal folder.
+{0} fotos, todas completas|{0} photos, all complete
+{0} archivos, todos completos|{0} files, all complete
+Llegaron {0} de {1}|{0} of {1} arrived
+Vuelve a pedirlo desde tu teléfono|Ask for it again on your phone
+Vuelve a mandarlo desde tu teléfono|Send it again from your phone
+Foto {0} de {1}|Photo {0} of {1}
+Archivo {0} de {1}|File {0} of {1}
+Foto {0} de {1}, faltan {2} segundos|Photo {0} of {1}, {2} seconds left
+Archivo {0} de {1}, faltan {2} segundos|File {0} of {1}, {2} seconds left
+Foto {0} de {1}, faltan {2} minutos|Photo {0} of {1}, {2} minutes left
+Archivo {0} de {1}, faltan {2} minutos|File {0} of {1}, {2} minutes left
+{0}, faltan {1} segundos|{0}, {1} seconds left
+{0}, faltan {1} minutos|{0}, {1} minutes left
+Se cierra tras 10 min sin uso|Closes after 10 idle min
+Enviar por el Portal|Send through the Portal
+Llegó un archivo por el Portal|A file arrived through the Portal
+Llegaron {0} archivos por el Portal|{0} files arrived through the Portal
+Abrir la carpeta|Open folder
+Llegó un texto por el Portal|A text arrived through the Portal
+Ábrelo para copiarlo.|Open it to copy it.
+Están en Descargas, en la carpeta Portal.|They are in Downloads, in the Portal folder.
 Sonido|Sound
 Sonido (silenciado)|Sound (muted)
 Sonidos del sistema|System sounds
@@ -532,3 +623,5 @@ El vidrio se elige y se ajusta en Ajustes > Vidrio.|Choose and adjust the glass 
 Contando|Running
 Listo|Ready
 No se apaga|Stays on
+
+Nueva pestaña|New tab

@@ -63,7 +63,7 @@ namespace DockPropio
             };
             estante.Derecho = delegate(string r)
             {
-                ContextMenuStrip m = new ContextMenuStrip(); m.Items.Add(Op("Abrir", false, delegate { System.Diagnostics.Process.Start(r); })); m.Items.Add(Op("Ver en su carpeta", false, delegate { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + r + "\""); })); m.Items.Add(Op("Quitar de aquí", false, delegate { estante.Quitar(r); })); hoja.Abrir(new MenuVidrio(m.Items, escala), hoja.ZonaDe.X + hoja.Raton.X, hoja.ZonaDe.Y + hoja.Raton.Y, monitor, true);
+                ContextMenuStrip m = new ContextMenuStrip(); m.Items.Add(Op("Abrir", false, delegate { System.Diagnostics.Process.Start(r); })); m.Items.Add(Op("Ver en su carpeta", false, delegate { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + r + "\""); })); if (File.Exists(r)) m.Items.Add(Op("Enviar por el Portal", false, delegate { portal.Poner(new[] { r }); AbrirPortal(); })); m.Items.Add(Op("Quitar de aquí", false, delegate { estante.Quitar(r); })); hoja.Abrir(new MenuVidrio(m.Items, escala), hoja.ZonaDe.X + hoja.Raton.X, hoja.ZonaDe.Y + hoja.Raton.Y, monitor, true);
             };
         }
         // Solo ocupa sitio en el dock cuando tiene algo.
@@ -73,7 +73,13 @@ namespace DockPropio
             if (hay && (!esta || cesta.Saliendo)) { cesta.Saliendo = false; if (!esta) { int n = 0; while (n < apps.Count && apps[n].Accion != null) n++; apps.Insert(n, cesta); } } else if (!hay && esta) { apps.Remove(cesta); cesta.Aparece.Fijar(0); }
             if (hay == esta) { } else Recolocar(); if (string.Join("|", aj.Estante.ToArray()) != string.Join("|", estante.Rutas.ToArray())) { aj.Estante = new List<string>(estante.Rutas); aj.Guardar(); } Despertar();
         }
-        static bool SeAncla(string f) { return f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase); }
+        static bool SeAncla(string f) { return f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".url", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".appref-ms", StringComparison.OrdinalIgnoreCase); }
+        // Lo que se queda en el dock entra justo donde se ha soltado.
+        public void RecibirEn(string[] fs, double x)
+        {
+            int n = 0; foreach (App a in apps) if (a.Anclada && (a.Accion != null || a.Centro < x)) n++; List<App> antes = new List<App>(apps); Recibir(fs); if (!antes.Contains(cesta) && apps.Contains(cesta)) n++;
+            List<App> nuevas = apps.FindAll(delegate(App a) { return a.Anclada && a.Accion == null && !antes.Contains(a); }); if (nuevas.Count == 0) return; foreach (App a in nuevas) { apps.Remove(a); apps.Insert(Math.Min(n++, apps.Count), a); } GuardarOrden(); Recolocar(); Despertar();
+        }
         // Programas y accesos directos se quedan en el dock, como siempre; lo demas va a la cesta.
         public void Recibir(string[] fs)
         {
@@ -83,7 +89,7 @@ namespace DockPropio
         void PrepararSoltar()
         {
             entrada.DragEnter += delegate(object s, DragEventArgs e) { bool hay = !saliendo && Traidos(e).Length > 0; e.Effect = !hay ? DragDropEffects.None : (e.AllowedEffect & DragDropEffects.Link) != 0 ? DragDropEffects.Link : e.AllowedEffect & DragDropEffects.Copy; if (hay && oculto.Meta == 1 && !completa && !asomada) { sobre = true; lento.Stop(); Mostrar(); } };
-            entrada.DragLeave += delegate { Salir(); }; entrada.DragOver += delegate { if (oculto.Meta == 0 && Cursor.Position != raton) Mover(Cursor.Position); }; entrada.DragDrop += delegate(object s, DragEventArgs e) { string[] l = Traidos(e); if (l.Length > 0 && SobrePapelera(Cursor.Position)) AlaPapelera(l); else Recibir(l); Salir(); };
+            entrada.DragLeave += delegate { Salir(); }; entrada.DragOver += delegate { if (oculto.Meta == 0 && Cursor.Position != raton) Mover(Cursor.Position); }; entrada.DragDrop += delegate(object s, DragEventArgs e) { string[] l = Traidos(e); if (l.Length > 0 && SobrePapelera(Cursor.Position)) AlaPapelera(l); else RecibirEn(l, Cursor.Position.X - zona.X); Salir(); };
         }
     }
 

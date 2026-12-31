@@ -22,27 +22,6 @@ namespace DockPropio
         public static bool Vaciar() { return SHEmptyRecycleBin(IntPtr.Zero, null, 7) >= 0; }
         // A la papelera, no borrados. Si algo no cabe en ella o esta en una unidad sin papelera, Windows pregunta antes.
         public static bool Tirar(string[] l) { Orden o = new Orden(); o.Que = 3; o.De = string.Join("\0", l) + "\0\0"; o.F = 0x40 | 0x10 | 0x4 | 0x4000; return SHFileOperation(ref o) == 0 && !o.Cortada; }
-        // Una papelera de vidrio; llena, asoman papeles.
-        public static Bitmap Dibujo(bool llena)
-        {
-            using (Bitmap b = new Bitmap(256, 256, PixelFormat.Format32bppPArgb))
-            {
-                using (Graphics g = Graphics.FromImage(b))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    if (llena) foreach (float[] p in new[] { new float[] { 88, 26, -16, 255, 206, 92 }, new float[] { 168, 30, 20, 112, 208, 178 }, new float[] { 128, 12, 6, 255, 142, 122 } })
-                    { GraphicsState s = g.Save(); g.TranslateTransform(p[0], p[1] + 40); g.RotateTransform(p[2]); using (GraphicsPath f = new GraphicsPath()) { f.AddPolygon(new[] { new Point(-34, -34), new Point(-6, -42), new Point(30, -34), new Point(38, 2), new Point(26, 40), new Point(-30, 42), new Point(-40, 6) }); using (LinearGradientBrush q = new LinearGradientBrush(new Point(-40, -44), new Point(40, 44), Color.FromArgb((int)p[3], (int)p[4], (int)p[5]), Color.FromArgb((int)(p[3] * .82f), (int)(p[4] * .82f), (int)(p[5] * .82f)))) g.FillPath(q, f); using (Pen q = new Pen(Color.FromArgb(120, 255, 255, 255), 4)) { g.DrawLine(q, -30, -20, 4, 6); g.DrawLine(q, 4, 6, 30, -16); } } g.Restore(s); }
-                    using (GraphicsPath c = new GraphicsPath())
-                    {
-                        c.AddLine(40, 72, 216, 72); c.AddLine(216, 72, 196, 214); c.AddArc(164, 196, 34, 34, 0, 90); c.AddLine(176, 230, 80, 230); c.AddArc(58, 196, 34, 34, 90, 90); c.CloseFigure();
-                        using (LinearGradientBrush q = new LinearGradientBrush(new Point(30, 70), new Point(226, 232), Color.FromArgb(238, 158, 190, 224), Color.FromArgb(246, 72, 104, 152))) g.FillPath(q, c); using (Pen q = new Pen(Color.FromArgb(120, 255, 255, 255), 5)) g.DrawPath(q, c);
-                    }
-                    using (Pen q = new Pen(Color.FromArgb(150, 255, 255, 255), 9)) { q.StartCap = q.EndCap = LineCap.Round; g.DrawLine(q, 88, 102, 96, 200); g.DrawLine(q, 128, 102, 128, 200); g.DrawLine(q, 168, 102, 160, 200); }
-                    using (Pen q = new Pen(Color.FromArgb(255, 206, 222, 242), 17)) { q.StartCap = q.EndCap = LineCap.Round; g.DrawLine(q, 34, 72, 222, 72); }
-                }
-                return Placa.Hacer(b);
-            }
-        }
     }
 
     // Los documentos que Windows recuerda de cada aplicacion: los mismos que salen en su lista de saltos.
@@ -78,7 +57,7 @@ namespace DockPropio
         {
             papelera = Fijo("Papelera", delegate { Abre("explorer.exe", "shell:RecycleBinFolder"); }); papelera.Anclada = false; papelera.Aparece.Fijar(0); PintarPapelera(false); ojoP.Interval = 6000; ojoP.Tick += delegate { MirarPapelera(); }; PonerPapelera();
         }
-        void PintarPapelera(bool llena) { Grafico.Soltar(ref papelera.Icono); using (Bitmap b = Residuos.Dibujo(llena)) { papelera.Icono = g.DesdeImagen(b); papelera.Tono = Placa.Tono(b); } }
+        void PintarPapelera(bool llena) { Grafico.Soltar(ref papelera.Icono); using (Bitmap b = Placa.Cesto(llena)) { papelera.Libre = true; papelera.Icono = g.DesdeImagen(b); papelera.Tono = Placa.Tono(b); } }
         void PonerPapelera() { bool esta = apps.Contains(papelera); if (aj.Papelera && !esta) { papelera.Saliendo = false; apps.Add(papelera); Recolocar(); } else if (!aj.Papelera && esta) { apps.Remove(papelera); papelera.Aparece.Fijar(0); Recolocar(); } if (aj.Papelera) { ojoP.Start(); MirarPapelera(); } else ojoP.Stop(); Despertar(); }
         // Siempre la ultima, tambien cuando se abre una aplicacion nueva.
         void PapeleraAlFinal() { if (papelera == null) return; int i = apps.IndexOf(papelera); if (i >= 0 && i < apps.Count - 1) { apps.RemoveAt(i); apps.Add(papelera); } }
@@ -122,6 +101,11 @@ namespace DockPropio
             en(5500, delegate { Residuos.Leer(out antes, out peso); log.AppendLine("Cuenta igual que Windows: " + (d.Tirados == antes) + ", la última del dock es " + ultima()); d.Tirado(0, 0); }); en(900, delegate { d.Cuadro(Path.Combine(dir, "vacia.png")); d.Tirado(3, 5242880); }); en(900, delegate { d.Mover(d.CentroDe(d.Cuantas - 1)); }); en(700, delegate { d.Cuadro(Path.Combine(dir, "llena.png")); d.Menu(d.Iconos[d.Cuantas - 1]); });
             en(800, delegate { h.Cuadro(Path.Combine(dir, "menu.png")); clic("linea1"); }); en(700, delegate { h.Cuadro(Path.Combine(dir, "vaciar.png")); log.AppendLine("Un clic en Vaciar no vacía: " + pedido); clic("linea2"); }); en(800, delegate { log.AppendLine("El segundo: " + pedido); h.Cerrar(); d.Salir(); d.AlaPapelera(new[] { "a", "b" }); }); en(900, delegate { log.AppendLine("Soltar dos: " + pedido); p = System.Diagnostics.Process.Start("charmap.exe"); });
             en(2200, delegate { log.AppendLine("Con otra aplicación abierta, la última es " + ultima()); d.Cuadro(Path.Combine(dir, "con-otra.png")); p.CloseMainWindow(); int con = 0, n = 0; System.Diagnostics.Stopwatch r = System.Diagnostics.Stopwatch.StartNew(); long peor = 0; foreach (App a in d.Iconos) if (a.Accion == null && a.Dentro == null && a.Grupo == null) { long t = r.ElapsedMilliseconds; int k = Documentos.De(a.Aumid, a.Exe, 8).Count; peor = Math.Max(peor, r.ElapsedMilliseconds - t); n++; if (k > 0) con++; } log.AppendLine("Aplicaciones del dock " + n + ", con documentos recientes " + con + ", la que más tarda " + peor + " ms"); });
+            Func<string, int> sitio = delegate(string n) { return d.Iconos.FindIndex(delegate(App q) { return q.Nombre.StartsWith(n, StringComparison.OrdinalIgnoreCase); }); };
+            Action<int, bool> lleva = delegate(int i, bool alCesto) { Point o = d.CentroDe(i); d.Mover(o); for (int k = 0; k < 40; k++) d.Cuadro(null); o = d.CentroDe(i); d.Mover(o); d.Pulsar(o, MouseButtons.Left); d.Mover(new Point(o.X + 20, o.Y - 12)); Point t = o; for (int k = 0; k < 90; k++) { t = alCesto ? d.CentroDe(sitio("Papelera")) : new Point(o.X, o.Y - 400); d.Mover(t); d.Cuadro(null); } if (alCesto) d.Cuadro(Path.Combine(dir, "al-cesto" + i + ".png")); d.Levantar(t, MouseButtons.Left); d.Salir(); };
+            int ayuda = 0; en(300, delegate { ayuda = d.MusicaDe.EscuchaDe.Pid; if (ayuda != 0) System.Diagnostics.Process.GetProcessById(ayuda).Kill(); }); en(5000, delegate { Escucha o = d.MusicaDe.EscuchaDe; log.AppendLine("Ayudante de música: estaba " + (ayuda != 0) + ", se cae y vuelve " + (o.Pid != 0 && o.Pid != ayuda && o.Veces == 2)); });
+            en(1500, delegate { log.AppendLine("De fábrica: Inicio " + (sitio("Inicio") == 0) + ", sin Buscar " + (sitio("Buscar") < 0) + "; opciones de Inicio: " + d.OpcionesDe(d.Iconos[0])); h.Cerrar(); d.Salir(); }); en(900, delegate { d.RecibirEn(new[] { Path.Combine(Environment.SystemDirectory, "charmap.exe") }, (d.Iconos[1].Centro + d.Iconos[2].Centro) / 2); }); en(900, delegate { log.AppendLine("Soltado entre el segundo y el tercero: queda en el " + (sitio("charmap") + 1)); d.Cuadro(Path.Combine(dir, "agregado.png")); lleva(sitio("charmap"), false); });
+            en(900, delegate { log.AppendLine("Soltado muy arriba sigue: " + (sitio("charmap") >= 0)); lleva(sitio("charmap"), true); }); en(1500, delegate { log.AppendLine("Al cesto se va: " + (sitio("charmap") < 0)); lleva(0, true); }); en(1200, delegate { log.AppendLine("Inicio al cesto se va: " + (sitio("Inicio") < 0) + ", apuntado " + new Ajustes(AppDomain.CurrentDomain.BaseDirectory).SinDock.Contains("inicio")); d.CambiarFijo("inicio"); d.CambiarFijo("buscar"); }); en(900, delegate { log.AppendLine("Vuelven: Inicio " + (sitio("Inicio") == 0) + ", Buscar " + (sitio("Buscar") == 1)); d.CambiarFijo("buscar"); });
             en(1200, delegate { App a = d.Iconos.Find(delegate(App q) { return q.Accion == null && q.Dentro == null && q.Grupo == null && Documentos.De(q.Aumid, q.Exe, 8).Count > 0; }); if (a == null) { log.AppendLine("Ninguna tiene recientes, no se prueba su menú"); return; } d.Menu(a); }); en(800, delegate { log.AppendLine("Menú con recientes: abierto " + h.Abierta); h.Cerrar(); long n; Residuos.Leer(out n, out peso); log.AppendLine("La papelera de verdad sigue igual: " + (n == antes)); File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
         }
     }

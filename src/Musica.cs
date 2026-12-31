@@ -1,12 +1,12 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Windows.Forms;
-using Windows.Media.Control;
-using Windows.Storage.Streams;
+
+
 
 namespace DockPropio
 {
@@ -14,25 +14,30 @@ namespace DockPropio
     sealed class Musica : Contenido
     {
         readonly double e; readonly Grafico g; readonly Control hilo; readonly Action cambio; readonly Timer pulso = new Timer();
-        GlobalSystemMediaTransportControlsSessionManager gestor; GlobalSystemMediaTransportControlsSession sesion; int vez; double buscar = -1; bool larga;
+        Escucha escucha; public Escucha EscuchaDe { get { return escucha; } } bool sesion; double buscar = -1; bool larga;
         TimeSpan posicion, fin; DateTimeOffset leida;
         public Func<bool> ConLetra = delegate { return false; }; public List<Verso> Versos; public string LetraDe = ""; bool letra, fallaLetra; readonly Timer luego = new Timer(); readonly Muelle verso = new Muelle(0, 90, 19); const double AltoLetra = 164; public string Titulo = "", Artista = "", Fallo = ""; public bool Sonando; public Textura Caratula; public float[] Tono; public double Total { get { return fin.TotalSeconds; } }
-        public bool Hay { get { return (sesion != null || fingida) && Titulo != ""; } } bool fingida; public void Fingir(string t, string a, double dura, double va) { vez++; sesion = null; fingida = true; Titulo = t; Artista = a; Sonando = true; fin = TimeSpan.FromSeconds(dura); posicion = TimeSpan.FromSeconds(va); leida = DateTimeOffset.UtcNow; Avisar(); }
-        public Musica(Grafico g, double escala, Control hilo, Action cambio) { this.g = g; e = escala; this.hilo = hilo; this.cambio = cambio; pulso.Interval = 500; pulso.Tick += delegate { Pulso(); }; luego.Interval = 900; luego.Tick += delegate { luego.Stop(); BuscarLetra(); }; Iniciar(); }
+        public bool Hay { get { return (sesion || fingida) && Titulo != ""; } } bool fingida; public void Fingir(string t, string a, double dura, double va) { sesion = false; fingida = true; Titulo = t; Artista = a; Sonando = true; fin = TimeSpan.FromSeconds(dura); posicion = TimeSpan.FromSeconds(va); leida = DateTimeOffset.UtcNow; Avisar(); }
+        public Musica(Grafico g, double escala, Control hilo, Action cambio) { this.g = g; e = escala; this.hilo = hilo; this.cambio = cambio; pulso.Interval = 500; pulso.Tick += delegate { Pulso(); }; luego.Interval = 900; luego.Tick += delegate { luego.Stop(); BuscarLetra(); }; escucha = new Escucha(En, Llega); }
         void En(Action a) { try { hilo.BeginInvoke(a); } catch (InvalidOperationException) { } }
-        async void Iniciar()
+        static string De64(string s) { return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(s)); }
+        // Lo que cuenta el ayudante (Oyente.cs), ya en el hilo del dock.
+        void Llega(string[] t)
         {
-            try { gestor = await Centro.Tarea(GlobalSystemMediaTransportControlsSessionManager.RequestAsync()); gestor.CurrentSessionChanged += delegate { En(Sesion); }; Sesion(); }
+            if (fingida) return;
+            try
+            {
+                if (t[0] == "S")
+                {
+                    sesion = t[1] == "1"; if (!sesion) { Titulo = Artista = ""; Sonando = false; Grafico.Soltar(ref Caratula); Avisar(); return; }
+                    Titulo = De64(t[2]); Artista = De64(t[3]); luego.Stop(); luego.Start(); Avisar();
+                }
+                else if (t[0] == "E") { Sonando = t[1] == "1"; Avisar(); }
+                else if (t[0] == "T") { posicion = new TimeSpan(long.Parse(t[1])); fin = new TimeSpan(long.Parse(t[2])); leida = new DateTimeOffset(long.Parse(t[3]), TimeSpan.Zero); }
+                else if (t[0] == "C") { Grafico.Soltar(ref Caratula); Tono = null; if (t[1] != "") using (MemoryStream m = new MemoryStream(Convert.FromBase64String(t[1]))) using (Bitmap b = new Bitmap(m)) { Caratula = Redonda(b); Tono = Placa.Tono(b); } Avisar(); }
+                else if (t[0] == "N") Fallo = "La aplicación no admite esa orden";
+            }
             catch (Exception x) { Fallo = x.Message; }
-        }
-        void Sesion()
-        {
-            if (fingida) return; GlobalSystemMediaTransportControlsSession s = gestor.GetCurrentSession(); sesion = s; vez++;
-            if (s == null) { Titulo = Artista = ""; Sonando = false; Grafico.Soltar(ref Caratula); Avisar(); return; }
-            s.MediaPropertiesChanged += delegate { En(delegate { if (sesion == s) Leer(); }); };
-            s.PlaybackInfoChanged += delegate { En(delegate { if (sesion == s) Estado(); }); };
-            s.TimelinePropertiesChanged += delegate { En(delegate { if (sesion == s) Tiempo(); }); };
-            Leer(); Estado(); Tiempo();
         }
         // La duracion llega un poco despues que el titulo, y al pasar canciones deprisa no hace falta buscarlas todas.
         public void BuscarLetra()
@@ -42,7 +47,7 @@ namespace DockPropio
         }
         public void PonerLetra(List<Verso> l) { LetraDe = Titulo + "|" + Artista; Versos = l; verso.Fijar(Letrista.Cual(l, Segundos)); } // Para las pruebas.
         public override bool Paso(double dt) { return verso.Paso(dt); }
-        void Ir(double s) { if (sesion == null) return; TimeSpan t = TimeSpan.FromSeconds(s); Ordenar(sesion.TryChangePlaybackPositionAsync(t.Ticks)); posicion = t; leida = DateTimeOffset.UtcNow; }
+        void Ir(double s) { if (!sesion) return; TimeSpan t = TimeSpan.FromSeconds(s); escucha.Manda("ir " + t.Ticks); posicion = t; leida = DateTimeOffset.UtcNow; }
         // El renglon que suena, entero; los de al lado, apagados. Todos con el mismo tamano: solo se deslizan.
         void PintarLetra(double x, double y, double op)
         {
@@ -53,23 +58,6 @@ namespace DockPropio
             H.G.Recortar(Rectangle.Empty);
         }
         void Avisar() { cambio(); if (H != null && H.Actual == this) { if (!Hay) H.Cerrar(); else H.Despertar(); } }
-        void Estado() { try { Sonando = sesion.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; } catch (Exception x) { Fallo = x.Message; } Tiempo(); Avisar(); }
-        void Tiempo() { if (fingida) return; try { GlobalSystemMediaTransportControlsSessionTimelineProperties t = sesion.GetTimelineProperties(); posicion = t.Position; fin = t.EndTime; leida = t.LastUpdatedTime; } catch (Exception x) { Fallo = x.Message; } }
-        async void Leer()
-        {
-            int yo = ++vez;
-            try
-            {
-                GlobalSystemMediaTransportControlsSessionMediaProperties p = await Centro.Tarea(sesion.TryGetMediaPropertiesAsync()); if (yo != vez) return;
-                Titulo = (p.Title ?? "").Trim(); Artista = (p.Artist ?? "").Trim(); luego.Stop(); luego.Start(); Avisar(); byte[] d = null;
-                if (p.Thumbnail != null)
-                    using (IRandomAccessStreamWithContentType s = await Centro.Tarea(p.Thumbnail.OpenReadAsync()))
-                    using (DataReader r = new DataReader(s.GetInputStreamAt(0))) if (s.Size > 0 && s.Size < 20000000) { await Centro.Tarea<uint>(r.LoadAsync((uint)s.Size)); d = new byte[r.UnconsumedBufferLength]; r.ReadBytes(d); }
-                if (yo != vez) return;
-                Grafico.Soltar(ref Caratula); Tono = null; if (d != null) using (MemoryStream m = new MemoryStream(d)) using (Bitmap b = new Bitmap(m)) { Caratula = Redonda(b); Tono = Placa.Tono(b); } Avisar();
-            }
-            catch (Exception x) { Fallo = x.Message; }
-        }
         Textura Redonda(Bitmap b)
         {
             int l = Math.Min(b.Width, b.Height);
@@ -85,19 +73,18 @@ namespace DockPropio
         void Pulso()
         {
             if (H == null || H.Actual != this || !H.Abierta) { pulso.Stop(); buscar = -1; return; }
-            if (buscar >= 0) { Ordenar(sesion.TryChangePlaybackPositionAsync((long)(buscar * fin.Ticks))); posicion = TimeSpan.FromTicks((long)(buscar * fin.Ticks)); leida = DateTimeOffset.UtcNow; buscar = -1; }
+            if (buscar >= 0) { if (sesion) escucha.Manda("ir " + (long)(buscar * fin.Ticks)); posicion = TimeSpan.FromTicks((long)(buscar * fin.Ticks)); leida = DateTimeOffset.UtcNow; buscar = -1; }
             H.Despertar();
         }
-        async void Ordenar(Windows.Foundation.IAsyncOperation<bool> o) { try { if (!await Centro.Tarea(o)) Fallo = "La aplicación no admite esa orden"; } catch (Exception x) { Fallo = x.Message; } }
-        public void Alternar() { if (sesion != null) Ordenar(sesion.TryTogglePlayPauseAsync()); }
-        public void Anterior() { if (sesion != null) Ordenar(sesion.TrySkipPreviousAsync()); }
-        public void Siguiente() { if (sesion != null) Ordenar(sesion.TrySkipNextAsync()); }
+        public void Alternar() { if (sesion) escucha.Manda("alternar"); }
+        public void Anterior() { if (sesion) escucha.Manda("anterior"); }
+        public void Siguiente() { if (sesion) escucha.Manda("siguiente"); }
 
         public override double Ancho { get { return 380 * e; } }
         // Entre cancion y cancion Windows dice un momento que no hay duracion: con el panel abierto el alto no baja.
         public override double Alto { get { if (fin.TotalSeconds > 0) larga = true; return ((larga ? 156 : 120) + (letra ? AltoLetra : 0)) * e; } }
         public override double Esquina { get { return 30; } }
-        public override void AlAbrir() { Tiempo(); larga = false; letra = ConLetra(); BuscarLetra(); pulso.Interval = letra ? 120 : 500; pulso.Start(); }
+        public override void AlAbrir() { larga = false; letra = ConLetra(); BuscarLetra(); pulso.Interval = letra ? 120 : 500; pulso.Start(); }
         public override void Tecla(Keys k) { if (k == Keys.Space || k == Keys.Enter) Alternar(); }
         public static string Reloj(double s) { TimeSpan t = TimeSpan.FromSeconds(s); return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss"); }
         public void Dibujar(Pincel p, double x, double y, double l, double op)

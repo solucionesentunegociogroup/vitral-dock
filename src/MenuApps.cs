@@ -211,6 +211,7 @@ namespace DockPropio
             int m = 99; foreach (int n in a) m = Math.Min(m, n); return m <= (s.Length > 7 ? 2 : 1);
         }
 
+        public override double Prisa { get { return 2; } }
         public override bool Paso(double dt)
         {
             double cx = 20 * e, largo = Ancho - 40 * e; bool hay = false; foreach (string s in Categorias()) { if (s == "Todas") continue; double w = AnchoChapa(s); if (s == cat) { hay = true; if (!marcada) { marcaX.Fijar(cx); marcaW.Fijar(w); } marcaX.Meta = cx; marcaW.Meta = w; } cx += w + 8 * e; }

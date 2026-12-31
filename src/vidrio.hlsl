@@ -9,7 +9,7 @@ cbuffer Escena : register(b0) {
   float4 uExtra;    // radio de la etiqueta, su fuerza, 1 = tema claro, degradado desde arriba
   float4 uMas;      // cuanto se ha desvanecido la etiqueta (0 = se ve entera), -, 1 = lo de dentro se recorta con el vidrio, -
   float4 uGota;     // cuanto ondula el borde, por donde va la onda, largo del cuello entre gotas, -
-  float4 uFilo;     // ancho del filo brillante (1 = de fabrica), -, -, -
+  float4 uFilo;     // ancho del filo brillante (1 = de fabrica), en cuantos puntos se deshace por abajo (0 = no), cuanto se quita de la sombra, -
 };
 cbuffer Pieza : register(b1) {
   float4 uCaja;     // x, y, ancho, alto
@@ -87,12 +87,14 @@ float4 PsVidrio(Punto i) : SV_Target {
 
   float3 sombra = Forma(p - float2(0, 6));
   float ds = max(sombra.x, 0);
-  float oscuro = .30 * exp(-ds * ds / 170) + .16 * exp(-ds * ds / 14);
+  float oscuro = (.30 * exp(-ds * ds / 170) + .16 * exp(-ds * ds / 14)) * (1 - uFilo.z);
   // La luz que atraviesa el vidrio tine un poco la sombra, como en un cristal real.
   float3 tenida = tSuave.SampleLevel(suave, p / uTam.xy, 3).rgb * oscuro * .22 * saturate(sombra.z);
   float4 fuera = float4(tenida, oscuro);
   // La etiqueta aparece y se va cambiando de transparencia, no de tamano. Lo que esta mas cerca del dock no se toca.
   float se = uTam.z; if (uMas.x > 0 && uEtiqueta.z > 1) se *= 1 - uMas.x * saturate((Caja(p, uDock, uForma.x).x - Caja(p, uEtiqueta, uExtra.x).x) / 12 + .5);
+  // La barra de arriba no tiene borde ni sombra: se deshace poco a poco por abajo.
+  if (uFilo.y > 0) { fuera = 0; dentro *= smoothstep(0, 1, saturate((uDock.y + uDock.w - p.y) / uFilo.y)); }
   if (dentro <= 0) return fuera * se;
 
   float2 g = normalize(f.yz + 1e-5);

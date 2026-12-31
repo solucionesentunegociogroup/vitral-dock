@@ -10,25 +10,33 @@ using System.Windows.Forms;
 
 namespace DockPropio
 {
-    // La animacion de Windows al minimizar. Se apaga mientras el dock esta abierto, sin guardarlo en sus ajustes: si no, se verian las dos.
+    // La animacion de Windows al minimizar se apaga ventana por ventana: si no, se verian las dos. Apagarla para todo dejaba tambien sin animacion abrir una ventana nueva.
     static class Encoge
     {
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")] static extern bool Cambiar(uint a, uint b, [In, Out] int[] v, uint f);
-        static bool quitado;
+        const string Marca = "VitralQuieta"; delegate bool Una(IntPtr h, IntPtr p); static readonly Dictionary<IntPtr, int> nuevas = new Dictionary<IntPtr, int>();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SetProp(IntPtr h, string n, IntPtr v);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetProp(IntPtr h, string n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr RemoveProp(IntPtr h, string n);
+        [DllImport("user32.dll")] static extern bool EnumWindows(Una f, IntPtr p);
+        // La entrada de Windows sobra si la ventana sale de su icono.
+        public static void Entrada(IntPtr h, bool si) { if (si && GetProp(h, Marca) != IntPtr.Zero) return; int v = si ? 0 : 1; Win.DwmSetWindowAttribute(h, 3, ref v, 4); }
+        // Se espera a que termine de abrirse, para no cortarle esa animacion.
+        public static void Quietar(IntPtr h) { if (h != IntPtr.Zero && !nuevas.ContainsKey(h) && GetProp(h, Marca) == IntPtr.Zero) nuevas[h] = Environment.TickCount; }
+        public static void Avanzar() { if (nuevas.Count > 0) foreach (IntPtr h in new List<IntPtr>(nuevas.Keys)) if (unchecked(Environment.TickCount - nuevas[h]) > 700) { nuevas.Remove(h); int v = 1; if (SetProp(h, Marca, (IntPtr)1)) Win.DwmSetWindowAttribute(h, 3, ref v, 4); } }
         public static bool Activo { get { int[] v = { 8, 0 }; return Cambiar(0x48, 8, v, 0) && v[1] != 0; } }
         static void Poner(bool si) { Cambiar(0x49, 8, new[] { 8, si ? 1 : 0 }, 0); }
         // Lo que la persona tiene guardado en Windows; sin valor, esta encendida.
         public static bool Guardado { get { object o = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop\WindowMetrics", "MinAnimate", "1"); return o == null || o.ToString() != "0"; } }
-        public static void Reponer() { if (!Activo && Guardado) Poner(true); }
-        public static void Quitar() { if (Activo) { quitado = true; Poner(false); } }
-        public static void Devolver() { if (quitado) { quitado = false; Poner(true); } }
+        public static void Reponer() { if (!Activo && Guardado) Poner(true); Devolver(); }
+        public static void Devolver() { nuevas.Clear(); EnumWindows(delegate(IntPtr h, IntPtr p) { if (GetProp(h, Marca) != IntPtr.Zero) { int v = 0; Win.DwmSetWindowAttribute(h, 3, ref v, 4); RemoveProp(h, Marca); } return true; }, IntPtr.Zero); }
     }
 
     // La ventana se estira hacia su icono y se cuela en el. Windows presta una imagen de la ventana ya minimizada y Malla la dobla.
     sealed class Genio
     {
         // Tiras: vistas de Windows. Una tapa el hueco mientras llega la imagen; si no llega, varias hacen el efecto a la antigua.
-        sealed class Vuelo { public IntPtr V; public IntPtr[] Tiras; public Size Fuente; public Point Borde; public Rectangle De; public PointF A; public double Ancho, P, Nace; public int Hacia, Vistos; public long Fin; public bool Viejo; public Textura Foto; }
+        sealed class Vuelo { public IntPtr V; public IntPtr[] Tiras; public Size Fuente; public Point Borde; public Rectangle De; public PointF A; public double Ancho, P, Nace; public int Hacia, Vistos; public long Fin; public bool Viejo, Abre; public Textura Foto; }
         [DllImport("dwmapi.dll")] static extern int DwmFlush();
         readonly Lienzo lienzo = new Lienzo(), taller = new Lienzo(); readonly List<Vuelo> vuelos = new List<Vuelo>(); readonly Dictionary<IntPtr, Rectangle[]> marcos = new Dictionary<IntPtr, Rectangle[]>(); readonly Stopwatch reloj = Stopwatch.StartNew(); Rectangle zona;
         readonly Ritmo compas = new Ritmo(); public int Cuadros, Hechos; public double Preparar, Largo; public uint Aviso; public int Espera = -1; double inicio; Size cabe; Thread hilo;
@@ -57,7 +65,7 @@ namespace DockPropio
             f.Tiras = new IntPtr[n]; for (int i = 0; i < n; i++) if (Win.DwmRegisterThumbnail(donde, f.V, out f.Tiras[i]) < 0) { f.Tiras[i] = IntPtr.Zero; Quitar(f); return false; } return true;
         }
         static void Quitar(Vuelo f) { if (f.Tiras != null) foreach (IntPtr t in f.Tiras) if (t != IntPtr.Zero) Win.DwmUnregisterThumbnail(t); f.Tiras = null; }
-        static void Soltar(Vuelo f) { Quitar(f); Grafico.Soltar(ref f.Foto); }
+        static void Soltar(Vuelo f) { if (f.Abre) Naciente.Destapar(f.V); Quitar(f); Grafico.Soltar(ref f.Foto); }
         Vuelo Hacer(IntPtr h, PointF a, double ancho, IntPtr debajo)
         {
             Rectangle[] m; if (vuelos.Count >= Varias || !marcos.TryGetValue(h, out m)) return null; double t = reloj.Elapsed.TotalMilliseconds; Taller();
@@ -72,7 +80,7 @@ namespace DockPropio
         {
             lock (vuelos)
             {
-                Vuelo f = vuelos.Find(delegate(Vuelo x) { return x.V == h; }); if (f != null) { if (f.Fin != 0) { Soltar(f); vuelos.Remove(f); } else { f.Hacia = 1; return true; } }
+                Vuelo f = vuelos.Find(delegate(Vuelo x) { return x.V == h; }); if (f != null) { if (f.Fin != 0 || f.Abre) { Soltar(f); vuelos.Remove(f); } else { f.Hacia = 1; return true; } }
                 f = Hacer(h, a, ancho, debajo); if (f == null) return false; f.Hacia = 1; Dibujar(f); Espera = Aviso == 0 ? -1 : Environment.TickCount - (int)Aviso; Monitor.PulseAll(vuelos); return true;
             }
         }
@@ -84,11 +92,28 @@ namespace DockPropio
                 f = Hacer(h, a, ancho, debajo); if (f == null) return false; f.Hacia = -1; f.P = 1; Dibujar(f); Monitor.PulseAll(vuelos); return true;
             }
         }
+        // Una ventana recien abierta, ya tapada, crece desde su icono.
+        public bool Nacer(IntPtr h, PointF a, double ancho, IntPtr debajo)
+        {
+            lock (vuelos)
+            {
+                if (vuelos.Exists(delegate(Vuelo x) { return x.V == h; })) return false; Anotar(h); Vuelo f = Hacer(h, a, ancho, debajo); if (f == null) return false;
+                f.Abre = f.Viejo = true; f.Hacia = -1; f.P = 1; Dibujar(f); Monitor.PulseAll(vuelos); return true;
+            }
+        }
+        const double Crece = .38, Respira = 45; // Segundos que tarda, y milisegundos que se le dan para pintarse antes de salir.
+        void Crecer(Vuelo f)
+        {
+            Rectangle m = Win.Marco(f.V); Win.RECT w; if (m.Width > 40 && Win.GetWindowRect(f.V, out w)) { f.De = m; f.Borde = new Point(Math.Max(0, m.X - w.L), Math.Max(0, m.Y - w.T)); Size q; if (f.Tiras.Length > 0 && Win.DwmQueryThumbnailSourceSize(f.Tiras[0], out q) >= 0 && q.Width > 1) f.Fuente = q; } // Algunas se recolocan nada mas abrirse.
+            double t = 1 - f.P, k = 1 - Math.Pow(1 - t, 3), s = f.Ancho / Math.Max(1, Math.Max(f.De.Width, f.De.Height)); s = s + (1 - s) * k; double cx = f.A.X + (f.De.X + f.De.Width / 2.0 - f.A.X) * k, cy = f.A.Y + (f.De.Y + f.De.Height / 2.0 - f.A.Y) * k, W = f.De.Width * s, A = f.De.Height * s;
+            Win.MINI o = new Win.MINI(); o.Que = 0x1 | 0x2 | 0x4 | 0x8; o.Visible = t > 0 ? 1 : 0; o.Opacidad = (byte)(255 * Suave(t / .3)); o.Donde.L = (int)Math.Round(cx - W / 2) - zona.X; o.Donde.T = (int)Math.Round(cy - A / 2) - zona.Y; o.Donde.R = o.Donde.L + Math.Max(1, (int)Math.Round(W)); o.Donde.B = o.Donde.T + Math.Max(1, (int)Math.Round(A));
+            o.Fuente.L = f.Borde.X; o.Fuente.T = f.Borde.Y; o.Fuente.R = Math.Min(f.Fuente.Width, f.Borde.X + f.De.Width); o.Fuente.B = Math.Min(f.Fuente.Height, f.Borde.Y + f.De.Height); foreach (IntPtr v in f.Tiras) Win.DwmUpdateThumbnailProperties(v, ref o);
+        }
         // Alguien la ha ensenado por su cuenta: lo que se este dibujando sobra.
         public void Volvio(IntPtr h) { lock (vuelos) { Vuelo f = vuelos.Find(delegate(Vuelo x) { return x.V == h && x.Fin == 0; }); if (f == null) return; Soltar(f); vuelos.Remove(f); Monitor.PulseAll(vuelos); } }
         public void Acabar()
         {
-            List<IntPtr> faltan = new List<IntPtr>(); lock (vuelos) { foreach (Vuelo f in vuelos) { if (f.Hacia < 0 && (f.Fin == 0 || f.Fin == long.MaxValue)) faltan.Add(f.V); Soltar(f); } vuelos.Clear(); Vacio(); }
+            List<IntPtr> faltan = new List<IntPtr>(); lock (vuelos) { foreach (Vuelo f in vuelos) { if (!f.Abre && f.Hacia < 0 && (f.Fin == 0 || f.Fin == long.MaxValue)) faltan.Add(f.V); Soltar(f); } vuelos.Clear(); Vacio(); }
             foreach (IntPtr h in faltan) { Win.Recuperar(h); Win.AlFrente(h); }
         }
         // La lamina es del hilo principal: se esconde desde alli, si nadie ha empezado otro vuelo entretanto.
@@ -110,7 +135,7 @@ namespace DockPropio
         { double p = f.P; dobla = Suave(p / .50); arriba = f.De.Top + (f.A.Y - f.De.Top) * Suave((p - .22) / .78); abajo = f.De.Bottom + (f.A.Y - f.De.Bottom) * Suave(p / .55); alto = Math.Max(40, f.A.Y - f.De.Top); op = p >= .995 ? 0 : Math.Max(0, Math.Min(1, (1 - p) * 8)); }
         void Dibujar(Vuelo f)
         {
-            double arriba, abajo, dobla, alto, op; Forma(f, out arriba, out abajo, out dobla, out alto, out op); int n = f.Tiras.Length, y0 = (int)Math.Round(arriba);
+            if (f.Abre) { Crecer(f); return; } double arriba, abajo, dobla, alto, op; Forma(f, out arriba, out abajo, out dobla, out alto, out op); int n = f.Tiras.Length, y0 = (int)Math.Round(arriba);
             for (int i = 0; i < n; i++)
             {
                 int y1 = (int)Math.Round(arriba + (abajo - arriba) * (i + 1) / n); double v = Suave(((y0 + y1) / 2.0 - f.De.Top) / alto) * dobla, l = f.De.Left + (f.A.X - f.Ancho / 2 - f.De.Left) * v, r = f.De.Right + (f.A.X + f.Ancho / 2 - f.De.Right) * v;
@@ -135,7 +160,7 @@ namespace DockPropio
                     pinta = Cuadro(mesa);
                     if (vuelos.Count == 0 && malla == null) Vacio();
                 }
-                if (pinta) { if (!malla.Presentar()) { Fallo = "se perdio la tarjeta"; lock (vuelos) { malla = null; grande = false; foreach (Vuelo f in vuelos) { Quitar(f); f.Vistos = 0; f.Viejo = true; if (!Poner(f, lamina, 40)) f.Tiras = new IntPtr[0]; } } } else lock (vuelos) Vacio(); }
+                if (pinta) { if (!malla.Presentar()) { Fallo = "se perdio la tarjeta"; lock (vuelos) { malla = null; grande = false; foreach (Vuelo f in vuelos) { if (f.Abre) continue; Quitar(f); f.Vistos = 0; f.Viejo = true; if (!Poner(f, lamina, 40)) f.Tiras = new IntPtr[0]; } } } else lock (vuelos) Vacio(); }
                 else if (DwmFlush() < 0) Thread.Sleep(4);
             }
         }
@@ -161,9 +186,9 @@ namespace DockPropio
             {
                 if (f.Fin != 0) { if (reloj.ElapsedMilliseconds > f.Fin) { Soltar(f); vuelos.Remove(f); } continue; }
                 if (f.Foto.Ver == IntPtr.Zero && !f.Viejo) { if (malla != null && !SinMalla && z - f.Nace < 180) continue; Quitar(f); f.Viejo = true; if (!Poner(f, lamina_, 40)) f.Tiras = new IntPtr[0]; }
-                if (!Quieto) f.P = Math.Max(0, Math.Min(1, f.P + f.Hacia * dt / (f.Hacia > 0 ? Dura : Vuelve))); mueve = true;
+                if (f.Abre && z - f.Nace < Respira) continue; if (!Quieto) f.P = Math.Max(0, Math.Min(1, f.P + f.Hacia * dt / (f.Abre ? Crece : f.Hacia > 0 ? Dura : Vuelve))); mueve = true;
                 if (f.Viejo) Dibujar(f); else if (f.Vistos++ == 2) Quitar(f); // La imagen ya se ve: sobra la vista que tapaba el hueco.
-                if (f.Hacia > 0 && f.P >= 1) { Soltar(f); vuelos.Remove(f); } else if (f.Hacia < 0 && f.P <= 0) Ensenar(f); // Se queda un momento tapando mientras la de verdad se dibuja.
+                if (f.Hacia > 0 && f.P >= 1) { Soltar(f); vuelos.Remove(f); } else if (f.Abre && f.P <= 0) { Naciente.Destapar(f.V); f.Fin = reloj.ElapsedMilliseconds + 60; } else if (f.Hacia < 0 && f.P <= 0) Ensenar(f); // Se queda un momento tapando mientras la de verdad se dibuja.
             }
             if (malla != null)
             {
@@ -182,11 +207,11 @@ namespace DockPropio
         Genio genio; readonly System.Windows.Forms.Timer anota = new System.Windows.Forms.Timer(); public Genio GenioDe { get { return genio; } }
         void PrepararGenio()
         {
-            genio = new Genio(); anota.Interval = 400; anota.Tick += delegate { Anotar(Win.GetForegroundWindow()); }; Win.Volver = Sacar; PonerGenio(aj.Genio);
+            genio = new Genio(); anota.Interval = 400; anota.Tick += delegate { Anotar(Win.GetForegroundWindow()); Encoge.Avanzar(); }; Win.Volver = Sacar; PonerGenio(aj.Genio); PonerApertura(aj.Apertura);
         }
         bool ConGenio { get { return genio != null && aj.Genio && animar && Encoge.Guardado; } }
-        public void PonerGenio(bool si) { aj.Genio = si; if (ConGenio) { genio.Encender(); Vigilante(); Encoge.Quitar(); anota.Start(); Refrescar(); } else { anota.Stop(); genio.Acabar(); Encoge.Devolver(); } }
-        void Anotar(IntPtr h) { if (ConGenio) genio.Anotar(h); }
+        public void PonerGenio(bool si) { aj.Genio = si; if (ConGenio) { genio.Encender(); Vigilante(); Encoge.Reponer(); anota.Start(); Refrescar(); } else { anota.Stop(); genio.Acabar(); Encoge.Devolver(); } }
+        void Anotar(IntPtr h) { if (ConGenio) { genio.Anotar(h); Encoge.Quietar(h); } }
         bool Hasta(IntPtr h, out PointF a, out double w)
         {
             a = PointF.Empty; w = 0; App x = ConGenio && !completa && !cerrando ? apps.Find(delegate(App q) { return q.Ventanas.Contains(h); }) : null; if (x == null) return false;

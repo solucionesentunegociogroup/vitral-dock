@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
@@ -23,6 +24,23 @@ namespace DockPropio
     static partial class Programa
     {
         // Abre el Mapa de caracteres por todos los caminos y mide el rebote de su icono: tiene que ser siempre el mismo.
+        // De donde sale y a donde vuelve cada panel: con la tecla Windows y con el raton.
+        static void PruebaOrigen(Dock d, string dir)
+        {
+            Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); }; Hoja h = d.HojaDe; bool mide = false; PointF nace = PointF.Empty, muere = PointF.Empty;
+            h.AlMedir = delegate(Hoja q, double w, double a, double op) { if (!mide) return; if (nace.IsEmpty) nace = q.VidrioEn; muere = q.VidrioEn; };
+            Func<string, Point> icono = delegate(string n) { for (int i = 0; i < d.Iconos.Count; i++) if (d.Iconos[i].Nombre == n) return d.CentroDe(i); return Point.Empty; }; Func<PointF, Point, string> lejos = delegate(PointF p, Point q) { double x = Math.Sqrt((p.X - q.X) * (p.X - q.X) + (p.Y - q.Y) * (p.Y - q.Y)); return x.ToString("0") + " puntos"; };
+            Action<string, string, Action> prueba = delegate(string t, string n, Action abre)
+            {
+                string f = t.Replace(" ", "-"); en(900, delegate { nace = muere = PointF.Empty; mide = true; abre(); }); for (int i = 0; i < 4; i++) { int j = i; en(45, delegate { try { Parpadeo.Foto(h, Path.Combine(dir, f + j + ".png")); } catch (ArgumentException) { } catch (IOException) { } }); }
+                en(900, delegate { Point o = icono(n); double x = Math.Abs(nace.X - o.X); log.AppendLine((h.Abierta && x < 25 ? "Bien" : "MAL") + ", " + t + ": icono en " + o + ", nace a " + lejos(nace, o) + ", la gota sale de " + lejos(h.Fuente, o)); h.Cerrar(); d.Salir(); });
+                en(900, delegate { Point o = icono(n); log.AppendLine((Math.Abs(h.Fuente.X - o.X) < 3 ? "Bien" : "MAL") + ", al cerrar vuelve a " + lejos(h.Fuente, o) + " de su icono, último cuadro a " + lejos(muere, o)); mide = false; });
+            };
+            Action tecla = delegate { TeclaWin.Simular1(0x5B, true); TeclaWin.Simular1(0x5B, false); };
+            en(6500, delegate { }); prueba("tecla Windows", "Inicio", tecla); prueba("sin raton", "Inicio", delegate { d.Pulsa("Inicio"); }); prueba("con el raton", "Inicio", delegate { d.Mover(icono("Inicio")); d.Pulsar(icono("Inicio"), MouseButtons.Left); d.Levantar(icono("Inicio"), MouseButtons.Left); });/**/
+            prueba("otra vez la tecla", "Inicio", tecla); en(600, delegate { d.AbrirAjustes(); }); en(900, delegate { log.AppendLine("Ajustes, que no tiene icono: abierto " + h.Abierta + ", sale de " + h.Fuente); d.Pulsa("Inicio"); }); en(900, delegate { h.Cerrar(); }); en(200, delegate { log.AppendLine((Math.Abs(h.Fuente.X - icono("Inicio").X) < 3 ? "Bien" : "MAL") + ", de Ajustes a aplicaciones y cerrar: vuelve a su icono"); });
+            en(900, delegate { h.AlMedir = null; File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString(), Encoding.UTF8); d.Despedir(); }); Correr(pasos, log, dir);
+        }
         static void PruebaApertura(Dock d, string dir)
         {
             Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); };

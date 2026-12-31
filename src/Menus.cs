@@ -20,7 +20,7 @@ namespace DockPropio
         }
         List<string[]> ModosPuestos()
         {
-            List<string[]> l = new List<string[]>(); if (aj.NoMolestar) l.Add(new[] { "modo-molestar", "\uE7ED" }); if (aj.Noche) l.Add(new[] { "modo-noche", "\uE708" }); if (despierto) l.Add(new[] { "modo-despierto", "\uEC32" }); return l;
+            List<string[]> l = new List<string[]>(); if (portal != null && portal.S.Abierto) l.Add(new[] { "modo-portal", Signos.Portal }); if (aj.NoMolestar) l.Add(new[] { "modo-molestar", "\uE7ED" }); if (aj.Noche) l.Add(new[] { "modo-noche", "\uE708" }); if (despierto) l.Add(new[] { "modo-despierto", "\uEC32" }); return l;
         }
         static string Corto(string t, int n) { return t.Length > n ? t.Substring(0, n) + "…" : t; }
         ToolStripMenuItem Recientes()
@@ -73,7 +73,7 @@ namespace DockPropio
             else if (id == "ver")
             {
                 pon(Linea("\uE8A3", "Acercar", "Ctrl +", hay, delegate { Mandar(h, C, 0xBB); })); pon(Linea("\uE71F", "Alejar", "Ctrl −", hay, delegate { Mandar(h, C, 0xBD); })); pon(Linea("\uE9A6", "Tamaño real", "Ctrl 0", hay, delegate { Mandar(h, C, 0x30); })); pon(Linea("\uE72C", "Recargar", "F5", hay, delegate { Mandar(h, 0x74); })); pon(Linea("\uE740", "Pantalla completa", "F11", hay, delegate { Mandar(h, 0x7A); })); pon(Raya());
-                pon(Linea("\uE7C4", "Todas las ventanas", "Win Tab", true, VerTodas)); pon(Linea("\uE80A", "Mostrar el escritorio", "Win D", true, delegate { Barra.Teclas(WIN, 0x44); })); pon(Raya());
+                pon(Linea("\uE7C4", "Todas las ventanas", "Win Tab", true, VerTodas)); pon(Linea("\uE80A", "Mostrar el escritorio", "Win D", true, delegate { Barra.Teclas(WIN, 0x44); })); pon(Linea("\uE74E", "Guardar las ventanas como grupo…", "", true, PedirGrupo)); pon(Raya());
                 foreach (string[] q in new[] { new[] { "oscuro", "Tema oscuro" }, new[] { "claro", "Tema claro" }, new[] { "auto", "Tema automático" } }) { string n = q[0]; pon(Op(q[1], aj.Tema == n, delegate { PonerTema(n); })); }
             }
             else if (id == "ir")

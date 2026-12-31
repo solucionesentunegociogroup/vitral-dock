@@ -10,26 +10,32 @@ namespace DockPropio
 {
     static class Letra
     {
-        public const string Normal = "Segoe UI Semibold", Simbolos = "Segoe Fluent Icons";
+        public const string Normal = "Segoe UI Semibold", Simbolos = "Segoe Fluent Icons", Negra = "Segoe Bold", Fina = "Segoe Regular"; // Las dos ultimas son solo la clave: el nombre de verdad lo da Buena.
         // La letra nueva de Windows 11 si esta; en otro Windows, la de siempre.
-        static readonly string Texto = Hay("Segoe UI Variable Text Semibold"), Titulo = Hay("Segoe UI Variable Display Semib");
+        static readonly string Texto = Hay("Segoe UI Variable Text Semibold"), Titulo = Hay("Segoe UI Variable Display Semib"), Lisa = Hay("Segoe UI Variable Text") == Normal ? "Segoe UI" : "Segoe UI Variable Text";
         static string Hay(string f) { using (Font x = new Font(f, 12)) return x.Name == f ? f : Normal; }
-        public static string Buena(string f, double tam) { return f != Normal ? f : tam >= 18 ? Titulo : Texto; }
+        public static string Buena(string f, double tam) { return f == Negra || f == Fina ? Lisa : f != Normal ? f : tam >= 18 ? Titulo : Texto; }
         // Cargar una letra cuesta; con guardarlas, el primer cuadro de un panel no se atasca.
         [ThreadStatic] static Dictionary<string, Font> cargadas; [ThreadStatic] static Graphics regla;
-        static Font De(string n, float t) { if (cargadas == null) cargadas = new Dictionary<string, Font>(); string k = n + t; Font f; if (!cargadas.TryGetValue(k, out f)) cargadas[k] = f = new Font(n, t, GraphicsUnit.Pixel); return f; }
+        static Font De(string n, float t, bool negra = false) { if (cargadas == null) cargadas = new Dictionary<string, Font>(); string k = n + t + negra; Font f; if (!cargadas.TryGetValue(k, out f)) cargadas[k] = f = new Font(n, t, negra ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel); return f; }
         public static Textura Crear(Grafico g, double escala, string s, double tam, double tope, string fuente, out int w, out int h)
         {
             if (s.Length == 0) s = " ";
-            Font f = De(Buena(fuente, tam), (float)(tam * escala));
+            Font f = De(Buena(fuente, tam), (float)(tam * escala), fuente == Negra);
+            if (fuente == Simbolos) { int l = (int)Math.Ceiling(tam * escala); w = h = l + 4; using (Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppPArgb)) { using (Graphics gr = Graphics.FromImage(b)) { float q = (float)(tam * escala); Signos.Pintar(gr, s, f, new RectangleF((w - q) / 2, (h - q) / 2, q, q)); } return g.DesdeImagen(b); } }
             using (StringFormat sf = new StringFormat(StringFormat.GenericTypographic))
             {
                 sf.FormatFlags |= StringFormatFlags.NoWrap | StringFormatFlags.MeasureTrailingSpaces; sf.Trimming = StringTrimming.EllipsisCharacter;
-                if (regla == null) regla = Graphics.FromImage(new Bitmap(1, 1)); SizeF m = regla.MeasureString(s, f, 4000, sf);
-                w = (int)Math.Ceiling(Math.Min(m.Width, tope)) + 4; h = (int)Math.Ceiling(m.Height) + 2;
+                if (regla == null) { regla = Graphics.FromImage(new Bitmap(1, 1)); regla.TextRenderingHint = TextRenderingHint.AntiAlias; } float junta = tam >= 18 ? .98f : .985f; SizeF m = regla.MeasureString(s, f, 4000, sf);
+                w = (int)Math.Ceiling(Math.Min(m.Width * junta, tope)) + 4; h = (int)Math.Ceiling(m.Height) + 2;
                 using (Bitmap b = new Bitmap(w, h, PixelFormat.Format32bppPArgb))
                 {
-                    using (Graphics gr = Graphics.FromImage(b)) { gr.TextRenderingHint = TextRenderingHint.AntiAlias; gr.DrawString(s, f, Brushes.White, new RectangleF(2, 1, w - 2, h), sf); }
+                    // Se dibuja cuatro veces mas ancho y se encoge: cada letra cae en su sitio exacto, no en pixeles enteros, y quedan un poco mas juntas.
+                    using (Bitmap a = new Bitmap(w * 4, h, PixelFormat.Format32bppPArgb))
+                    {
+                        using (Graphics gr = Graphics.FromImage(a)) { gr.TextRenderingHint = TextRenderingHint.AntiAlias; gr.ScaleTransform(4 * junta, 1); gr.DrawString(s, f, Brushes.White, new RectangleF(2 / junta, 1, (w - 2) / junta + .5f, h), sf); }
+                        using (Graphics gr = Graphics.FromImage(b)) { gr.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy; gr.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; gr.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality; gr.DrawImage(a, new Rectangle(0, 0, w, h), 0, 0, w * 4, h, GraphicsUnit.Pixel); }
+                    }
                     return g.DesdeImagen(b);
                 }
             }
@@ -59,12 +65,14 @@ namespace DockPropio
         public virtual double Esquina { get { return 32; } }
         public abstract void Pintar(double x, double y, double op);
         public virtual bool Continuo { get { return false; } } // El contenido no se oculta mientras el panel cambia de tamano.
+        public virtual double Prisa { get { return 1; } } // Cuanto corre al abrirse y al cerrarse.
         public virtual bool AlInstante { get { return false; } } // Sale de una vez, sin cascada ni deslizarse.
         public virtual bool Flota { get { return false; } } // Aparece suelto en su sitio, en vez de nacer del dock o de la barra.
         public virtual bool SinOnda { get { return false; } } // Al pulsar no corre una onda por todo el vidrio.
         public virtual double Capsula { get { return 0; } } // Alto de una pieza de vidrio aparte, encima del panel.
         public virtual double AnchoCapsula { get { return Ancho; } }
         public virtual double Separa { get { return 0; } }
+        public virtual RectangleF[] Piezas { get { return null; } } // Laminas de vidrio sueltas en lugar de un panel, contadas desde la esquina de lo de dentro.
         public virtual void AlAbrir() { }
         public virtual void AlCerrar() { }
         public virtual void Rueda(int d) { }
@@ -107,11 +115,11 @@ namespace DockPropio
         }
         Rot Buscar(string s, double tam, double tope, string fuente)
         {
-            if (fuente == Letra.Normal) s = Idioma.De(s); string k = fuente[6] + "|" + tam + "|" + (int)tope + "|" + s; Rot r;
+            if (fuente != Letra.Simbolos) s = Idioma.De(s); string k = fuente[6] + "|" + tam + "|" + (int)tope + "|" + s; Rot r;
             if (!letras.TryGetValue(k, out r)) { r = new Rot(); r.T = Letra.Crear(G, E, s, tam, tope, fuente, out r.W, out r.H); letras[k] = r; }
             r.Vez = Environment.TickCount; return r;
         }
-        public double Medida(string s, double tam, double tope) { return Buscar(s, tam, tope, Letra.Normal).W; }
+        public double Medida(string s, double tam, double tope, string fuente = Letra.Normal) { return Buscar(s, tam, tope, fuente).W; }
         // ---------- Piezas de dibujo ----------
         public Zona Boton(string id, double bx, double by, double bw, double bh, double radio, double base_, double op, Action clic)
         {
@@ -133,6 +141,7 @@ namespace DockPropio
             G.Pieza(r.T, Math.Round(tx - r.W * lado), Math.Round(ty - r.H / 2.0), r.W, r.H, 3, op, brillo); return r.W;
         }
         public void Simbolo(string s, double tam, double tx, double ty, double op, double brillo = 1) { Texto(s, tam, 999, tx, ty, .5, op, Letra.Simbolos, brillo); }
+        public void SimboloDe(string s, double tam, double tx, double ty, double op, float[] tono) { G.Tono = tono; Texto(s, tam, 999, tx, ty, .5, op, Letra.Simbolos); G.Tono = null; }
     }
 
     // Panel de vidrio. Al abrirse aparece ya en su sitio y con su medida; solo crece si crece su contenido, y sin pasarse.
@@ -142,7 +151,9 @@ namespace DockPropio
         readonly Lienzo lienzo = new Lienzo(); public readonly EntradaHoja Entrada = new EntradaHoja();
         readonly bool animar; public bool Simulado, Ocupada;
         readonly Action despertar; readonly Func<Estilo> estilo; public Action AlCerrar;
-        readonly Muelle x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, suelto0, suelto, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; PointF onda; readonly Ritmo compas = new Ritmo(); Contenido preparado;
+        readonly Muelle x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, suelto0, suelto, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; public Point? NaceEn; /* Punto del clic que la abre; vale una vez. */ public Func<Contenido, Point> SuIcono; PointF onda; public PointF Fuente { get { return new PointF(zona.X + fuente.X, zona.Y + fuente.Y); } } public PointF VidrioEn { get { return new PointF((float)(zona.X + (bi.X + bd.X) / 2), (float)(zona.Y + (bt.X + bb.X) / 2)); } }
+        // Un panel con icono propio en el dock sale de el y vuelve a el, se abra con el raton o con el teclado.
+        bool DeSuIcono(Contenido c) { if (!c.Flota || SuIcono == null) return false; Point o = SuIcono(c); if (o.IsEmpty || !zona.Contains(o)) return false; fuente = new PointF(o.X - zona.X, o.Y - zona.Y); return true; } readonly Ritmo compas = new Ritmo(); Contenido preparado;
         Captura captura; Rectangle zona, monitor; int pendiente; double antes; IntPtr foco;
         readonly System.Diagnostics.Stopwatch reloj = System.Diagnostics.Stopwatch.StartNew();
         double centro, suelo; // bi, bt, bd, bb: los cuatro bordes del vidrio, que fluyen cada uno a su paso. Lo de dentro nunca cambia de medida.
@@ -182,7 +193,7 @@ namespace DockPropio
         {
             if (Abierta && Actual == c) { Cerrar(); return; }
             if (Actual != null && Actual != c && Abierta) Actual.AlCerrar();
-            bool nueva = Actual == null || DesdeArriba != desdeArriba || monitor != pantalla || Math.Abs(suelo - abajo) > 60 * E; DesdeArriba = desdeArriba; monitor = pantalla; centro = centroX; suelo = abajo; c.H = this;
+            bool nueva = Actual == null || DesdeArriba != desdeArriba || monitor != pantalla || Math.Abs(suelo - abajo) > 60 * E; DesdeArriba = desdeArriba; monitor = pantalla; compas.En(pantalla); centro = centroX; suelo = abajo; c.H = this;
             int zw = (int)Math.Min(monitor.Width, ZonaW * E) & ~1, zh = (int)Math.Min((desdeArriba ? monitor.Bottom - abajo : abajo - monitor.Top) + 40 * E, ZonaH * E) & ~1;
             Rectangle z = new Rectangle((int)Math.Max(monitor.Left, Math.Min(monitor.Right - zw, centro - zw / 2.0)), desdeArriba ? (int)(abajo - 40 * E) : (int)(abajo + 40 * E) - zh, zw, zh);
             if (c.Flota) { z = monitor; if (zona != z) nueva = true; }
@@ -196,8 +207,9 @@ namespace DockPropio
             preparado = null; ondaF = 0; bool media = !nueva && !Abierta, volvia = media && Actual == c; tiembla = c.AlInstante ? 0 : nueva ? 1 : media ? tiembla : .55; suelto = suelto0 = media ? suelto : 0; aire.Fuerza = 1500; aire.Freno = 77.5; // El vidrio cuaja enseguida; lo de dentro, detras.
             Actual = c; Abierta = true; aire.Meta = 1; if (!volvia) ver.Fijar(c.AlInstante ? 1 : 0); ver.Meta = c.AlInstante || volvia && suelto > .72 ? 1 : 0; ver.Fuerza = 420; ver.Freno = 41; pulsada = null; encima = ""; raton = new PointF(-1, -1); c.AlAbrir(); Medir();
             x.Fijar(x.Meta); y.Fijar(y.Meta); w.Fijar(w.Meta); h.Fijar(h.Meta); // Lo de dentro nace ya con su tamano y en su sitio. Solo el vidrio es liquido: sale como una gota de donde se pulso, o fluye desde el panel anterior.
-            if (nueva) { Point o = c.Flota && DeDonde != null ? DeDonde() : new Point((int)centro, (int)suelo); fuente = new PointF((float)Math.Max(24 * E, Math.Min(zona.Width - 24 * E, o.X - zona.X)), (float)Math.Max(24 * E, Math.Min(zona.Height - 24 * E, o.Y - zona.Y))); Gota(true); }
-            else if (!c.Flota) fuente = new PointF((float)(centro - zona.X), (float)(suelo - zona.Y));
+            if (NaceEn != null) { Point o = NaceEn.Value; NaceEn = null; fuente = new PointF((float)Math.Max(4 * E, Math.Min(zona.Width - 4 * E, o.X - zona.X)), (float)Math.Max(4 * E, Math.Min(zona.Height - 4 * E, o.Y - zona.Y))); if (nueva) Gota(true); }
+            else if (nueva && DeSuIcono(c)) Gota(true); else if (nueva) { Point o = c.Flota && DeDonde != null ? DeDonde() : new Point((int)centro, (int)suelo); fuente = new PointF((float)Math.Max(24 * E, Math.Min(zona.Width - 24 * E, o.X - zona.X)), (float)Math.Max(24 * E, Math.Min(zona.Height - 24 * E, o.Y - zona.Y))); Gota(true); }
+            else if (c.Flota) DeSuIcono(c); else fuente = new PointF((float)(centro - zona.X), (float)(suelo - zona.Y));
             if (c.AlInstante) Asentar(); else if (media) Retomar(); else Bordes(x.Meta, y.Meta, x.Meta + w.Meta, y.Meta + h.Meta);
             Win.SetWindowPos(lienzo.Handle, (IntPtr)(-1), zona.X, zona.Y, zona.Width, zona.Height, 0x50);
             Entrada.SinFoco = !enfocar; Entrada.Show(); ColocarEntrada(); if (enfocar) Win.AlFrente(Entrada.Handle);
@@ -220,7 +232,7 @@ namespace DockPropio
         public void Cerrar()
         {
             if (!Abierta) return; if (sacando) { sacando = false; AlSoltar(dedo, false); }
-            Abierta = moviendo = false; pulsada = null; aire.Meta = 0; aire.Fuerza = 300; aire.Freno = 35; ver.Meta = 0; ver.Fuerza = 1400; ver.Freno = 75; suelto0 = suelto; if (!Actual.AlInstante) { Gota(false); tiembla = Math.Max(tiembla, .4); } // Primero se apaga lo de dentro y el vidrio se recoge en una gota.
+            Abierta = moviendo = false; pulsada = null; aire.Meta = 0; aire.Fuerza = 300; aire.Freno = 35; ver.Meta = 0; ver.Fuerza = 1400; ver.Freno = 75; suelto0 = suelto; if (!Actual.AlInstante) { DeSuIcono(Actual); Gota(false); tiembla = Math.Max(tiembla, .4); } // Primero se apaga lo de dentro y el vidrio se recoge en una gota.
             Actual.AlCerrar(); Entrada.Hide(); if (AlCerrar != null) AlCerrar(); Despertar();
         }
         void Llego()
@@ -239,6 +251,17 @@ namespace DockPropio
                 catch (InvalidOperationException) { }
         }
         public void Despertar() { Activa = Actual != null; if (Activa) despertar(); }
+        // Las laminas salen juntas de la gota y cada una corre a su sitio; las de mas lejos llegan las ultimas.
+        void Repartir(Escena e, RectangleF[] ps, double ox, double oy, double s)
+        {
+            double lejos = 1, r = 20 * E; double[] d = new double[ps.Length]; for (int i = 0; i < ps.Length; i++) { double dx = ox + ps[i].X + ps[i].Width / 2 - fuente.X, dy = oy + ps[i].Y + ps[i].Height / 2 - fuente.Y; d[i] = Math.Sqrt(dx * dx + dy * dy); lejos = Math.Max(lejos, d[i]); }
+            for (int i = 0; i < ps.Length; i++)
+            {
+                double p = Math.Max(0, Math.Min(1, s * 1.24 - .24 * d[i] / lejos)), cx = fuente.X + (ox + ps[i].X + ps[i].Width / 2 - fuente.X) * p, cy = fuente.Y + (oy + ps[i].Y + ps[i].Height / 2 - fuente.Y) * p, pw = 2 * r + (ps[i].Width - 2 * r) * p, ph = 2 * r + (ps[i].Height - 2 * r) * p, m = 24 * E;
+                e.DockX = (float)(cx - pw / 2); e.DockY = (float)(cy - ph / 2); e.DockW = (float)pw; e.DockH = (float)ph; e.Radio = (float)Math.Min(32 * E, Math.Min(pw, ph) / 2); e.SinSombra = (float)(1 - .38 * p);
+                G.Otra(e, Rectangle.FromLTRB((int)(cx - pw / 2 - m), (int)(cy - ph / 2 - m), (int)(cx + pw / 2 + m), (int)(cy + ph / 2 + m)));
+            }
+        }
         // Una lamina suelta sobre el panel, por ejemplo un menu.
         Escena ultima;
         public void Vidrio(double vx, double vy, double vw, double vh, double radio, float tinte, float degradado, double op)
@@ -283,11 +306,11 @@ namespace DockPropio
             if (Abierta && !G.FondoListo && Actual != null && preparado != Actual) { preparado = Actual; Actual.Pintar(x.X, y.X, 0); zonas.Clear(); } // Mientras llega el fondo se preparan las letras.
             if (Actual == null || !G.FondoListo) { Activa = false; if (Actual != null && !Abierta) Terminar(); return; }
             Limpiar(); Compas(animar ? dt : 1); if (Abierta) Medir();
-            bool vivo = x.Paso(dt) | y.Paso(dt) | w.Paso(dt) | h.Paso(dt) | ver.Paso(dt) | aire.Paso(dt) | Actual.Paso(dt);
+            double dv = dt * Actual.Prisa; bool vivo = x.Paso(dv) | y.Paso(dv) | w.Paso(dv) | h.Paso(dv) | ver.Paso(dv) | aire.Paso(dv) | Actual.Paso(dt);
             // Si lo de dentro crece, el vidrio va con ello.
             if (Abierta) { if (Math.Abs(bi.Meta - x.Meta) + Math.Abs(bt.Meta - y.Meta) + Math.Abs(bd.Meta - x.Meta - w.Meta) + Math.Abs(bb.Meta - y.Meta - h.Meta) > .5) { bool quieto = Lejos < 1; bi.Meta = x.Meta; bt.Meta = y.Meta; bd.Meta = x.Meta + w.Meta; bb.Meta = y.Meta + h.Meta; if (quieto) foreach (Muelle m in new[] { bi, bt, bd, bb }) { m.Fuerza = 300; m.Freno = 35; } } }
-            vivo |= bi.Paso(dt) | bt.Paso(dt) | bd.Paso(dt) | bb.Paso(dt); double listo = Math.Max(0, Math.Min(1, 1 - Lejos / Math.Max(1, lejos0))); suelto = suelto0 + ((Abierta ? 1 : 0) - suelto0) * listo; if (Abierta && ver.Meta == 0 && suelto > .72) { ver.Meta = 1; vivo = true; }
-            if (tiembla > 0) { tiembla -= dt * (.35 + 2.6 * tiembla); fase += dt * 15; if (tiembla <= .01) tiembla = 0; vivo = true; } if (ondaF > 0) { ondaR += 1000 * E * dt; ondaF = Math.Max(0, ondaF - dt * 1.7); vivo = true; }
+            vivo |= bi.Paso(dv) | bt.Paso(dv) | bd.Paso(dv) | bb.Paso(dv); double listo = Math.Max(0, Math.Min(1, 1 - Lejos / Math.Max(1, lejos0))); suelto = suelto0 + ((Abierta ? 1 : 0) - suelto0) * listo; if (Abierta && ver.Meta == 0 && suelto > .72) { ver.Meta = 1; vivo = true; }
+            if (tiembla > 0) { tiembla -= dv * (.35 + 2.6 * tiembla); fase += dt * 15; if (tiembla <= .01) tiembla = 0; vivo = true; } if (ondaF > 0) { ondaR += 1000 * E * dt; ondaF = Math.Max(0, ondaF - dt * 1.7); vivo = true; }
             if (!animar) { foreach (Muelle m in new[] { x, y, w, h }) m.Fijar(m.Meta); ver.Fijar(1); aire.Fijar(aire.Meta); if (Abierta) { ver.Fijar(1); Asentar(); } tiembla = ondaF = 0; }
             if (!Abierta && aire.X < .02) { Terminar(); return; }
             double Y = y.X, gx = bi.X, gy = bt.X, suelta = suelto;
@@ -304,9 +327,11 @@ namespace DockPropio
             e.OndaX = onda.X; e.OndaY = onda.Y; e.OndaR = (float)ondaR; e.OndaF = (float)(ondaF * ondaF);
             double lx = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Panel; e.Contraste = 1;
             Rectangle uso = Rectangle.FromLTRB((int)(Math.Min(gx, x.X) - 34 * E), (int)(Math.Min(gy, Y) - 34 * E), (int)(Math.Max(gx + W, x.X + w.X) + 34 * E), (int)(Math.Max(gy + A, Y + h.X) + 34 * E)); if (cuello > 0 || !Abierta) uso = Rectangle.Union(uso, Rectangle.FromLTRB((int)(fuente.X - 60 * E), (int)(fuente.Y - 60 * E), (int)(fuente.X + 60 * E), (int)(fuente.Y + 60 * E)));
-            G.Empezar(e, (float)(es.Desenfoque(16) * E), uso); ultima = e;
+            RectangleF[] sueltas = Actual.Piezas; float cuaja = e.Opacidad; if (sueltas != null) e.Opacidad = 0; G.Empezar(e, (float)(es.Desenfoque(16) * E), uso); e.Opacidad = cuaja;
+            if (sueltas != null) { e.BultoR = 0; e.Falta = 0; e.Tinte *= .42f; e.Contraste = .8f; if (!animar) suelta = 1; Repartir(e, sueltas, x.X + w.X / 2 - Actual.Ancho / 2, DesdeArriba ? Y : Y + h.X - Actual.Alto, suelta); } ultima = e;
             Zona q = Abierta ? Bajo() : null; encima = pulsada != null ? pulsada.Id : q == null ? "" : q.Id; zonas.Clear();
             double op = Math.Max(0, Math.Min(1, ver.X)) * e.Opacidad;
+            if (sueltas != null) op *= Math.Max(0, Math.Min(1, (suelta - .84) / .15));
             if (op > .01) {
                 // Lo de dentro se queda clavado a su borde: al crecer el panel solo se destapa lo nuevo.
                 if (W < Actual.Ancho - 1 || A < Actual.Alto - 1) if (Lejos <= 1 && tiembla <= 0) G.Acotar(new Rectangle((int)gx, (int)gy, (int)Math.Ceiling(W), (int)Math.Ceiling(A)));

@@ -82,7 +82,7 @@ namespace DockPropio
     {
         uint dichos = uint.MaxValue; public string Pulsado = "";
         // Mensajes del propio dock, en el mismo sitio que los avisos.
-        public void Decir(string titulo, string texto) { Aviso a = new Aviso(); a.Id = dichos--; a.App = Programa.Nombre; a.Titulo = titulo; avisos.Renglones(texto, a.Lineas); emergentes.Anadir(a); AbrirGlobo(); }
+        public void Decir(string titulo, string texto) { Aviso a = new Aviso(); a.Id = dichos--; a.App = Programa.Nombre; a.Titulo = titulo; avisos.Renglones(texto, a.Lineas); emergentes.Anadir(a); AbrirGlobo(); SonarAviso(); }
         void AlVolver(Action a) { try { entrada.BeginInvoke(a); } catch (InvalidOperationException) { } }
         // soloUrgente: con No molestar o el calendario abierto solo salen las llamadas y las alarmas.
         void BuscarBotones(Aviso a, int veces, bool soloUrgente)

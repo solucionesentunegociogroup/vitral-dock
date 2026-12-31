@@ -14,7 +14,12 @@ namespace DockPropio
     // Trabaja en su propio hilo y con su propia tarjeta logica, para no frenar el dock.
     unsafe sealed class Fondo
     {
-        public static readonly string[][] Todos = { new[] { "aurora", "Aurora", "PsAurora" }, new[] { "seda", "Seda", "PsSeda" }, new[] { "olas", "Olas", "PsOlas" }, new[] { "gotas", "Gotas", "PsGotas" }, new[] { "noche", "Noche", "PsNoche" } };
+        public static readonly string[][] Todos = { new[] { "aurora", "Aurora", "PsAurora" }, new[] { "ondas", "Ondas", "PsOndas" }, new[] { "seda", "Seda", "PsSeda" }, new[] { "olas", "Olas", "PsOlas" }, new[] { "gotas", "Gotas", "PsGotas" }, new[] { "noche", "Noche", "PsNoche" } };
+        // Los colores de Ondas y Seda, en el mismo orden que en paisajes.hlsl. Las cifras son la muestra que sale en Ajustes.
+        public static readonly string[] Colores = { "Lavanda", "Océano", "Atardecer", "Menta", "Cereza", "Dorado", "Neón", "Grafito" };
+        public static readonly float[][] Muestras = { new[] { .58f, .48f, .90f }, new[] { .10f, .55f, .85f }, new[] { .98f, .50f, .30f }, new[] { .20f, .76f, .60f }, new[] { .90f, .24f, .46f }, new[] { .92f, .70f, .30f }, new[] { .62f, .16f, .96f }, new[] { .50f, .54f, .60f } };
+        public static bool ConColor(string id) { return id == "ondas" || id == "seda"; }
+        volatile int color; int previo; double mezcla = 1; public int Color { get { return color; } set { color = value; } }
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr tras, string c, string t);
         [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SetParent(IntPtr h, IntPtr p);
@@ -28,7 +33,7 @@ namespace DockPropio
 
         readonly Thread hilo; volatile bool fin; volatile string cual; volatile string fallo = ""; public string Fallo { get { return fallo; } } public int Cuadros, Laminas; public volatile Rectangle[] Tapadas = new Rectangle[0];
         readonly Rectangle[] pantallas; public string Cual { get { return cual; } set { cual = value; } } public bool Vivo { get { return hilo.IsAlive; } }
-        public Fondo(string cual, Rectangle[] pantallas) { this.cual = cual; this.pantallas = pantallas; hilo = new Thread(Correr); hilo.IsBackground = true; hilo.Priority = ThreadPriority.BelowNormal; hilo.SetApartmentState(ApartmentState.STA); hilo.Start(); }
+        public Fondo(string cual, int color, Rectangle[] pantallas) { this.cual = cual; this.color = previo = puesto = color; this.pantallas = pantallas; hilo = new Thread(Correr); hilo.IsBackground = true; hilo.Priority = ThreadPriority.BelowNormal; hilo.SetApartmentState(ApartmentState.STA); hilo.Start(); }
         public void Quitar() { fin = true; hilo.Join(1500); }
 
         static IntPtr Padre(out IntPtr tras)
@@ -51,18 +56,18 @@ namespace DockPropio
             {
                 Lamina l = new Lamina(); l.De = m; Point o = m.Location; ScreenToClient(p, ref o); l.H = CreateWindowEx(0x80000 | 0x8000000 | 0x20, "Static", "", unchecked((int)0x88000000), m.X, m.Y, m.Width, m.Height, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); if (l.H == IntPtr.Zero) throw new System.ComponentModel.Win32Exception(); laminas.Add(l);
                 Win.SetLayeredWindowAttributes(l.H, 0, 255, 2); Win.SetWindowLongPtr(l.H, -16, (IntPtr)0x48000000L); if (SetParent(l.H, p) == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
-                double k = Math.Min(1, 900.0 / m.Height); l.W = (int)(m.Width * k); l.A = (int)(m.Height * k); // Son manchas suaves: con menos puntos se ve igual y gasta mucho menos.
+                double k = Math.Min(1, 2160.0 / m.Height); l.W = (int)(m.Width * k); l.A = (int)(m.Height * k); // A los puntos de la pantalla: estirado, los bordes salian en escalones.
                 int* sc = stackalloc int[12]; sc[0] = l.W; sc[1] = l.A; sc[2] = 87; sc[3] = 0; sc[4] = 1; sc[5] = 0; sc[6] = 0x20; sc[7] = 2; sc[8] = 0; sc[9] = 4; sc[10] = 3; sc[11] = 0; Com.Ok(Com.L(fabrica, 15, (long)dev, (long)l.H, (long)sc, 0, 0, (long)&r)); l.Cadena = r;
                 IntPtr buf; Com.Ok(Com.L(l.Cadena, 9, 0, (long)&gt, (long)&buf)); Com.Ok(Com.L(dev, 9, (long)buf, 0, (long)&r)); l.Rtv = r; Com.Soltar(ref buf); Pintar(l, 0); Win.SetWindowPos(l.H, tras, o.X, o.Y, m.Width, m.Height, 0x50);
             }
             Com.Soltar(ref fabrica); Laminas = laminas.Count;
         }
         void Desarmar() { foreach (Lamina l in laminas) { Com.Soltar(ref l.Rtv); Com.Soltar(ref l.Cadena); if (IsWindow(l.H)) DestroyWindow(l.H); } laminas.Clear(); Laminas = 0; if (ctx != IntPtr.Zero) { Com.L(ctx, 110); Com.L(ctx, 111); } }
-        readonly Stopwatch reloj = Stopwatch.StartNew(); double tiempo = 40, antes; int hz;
+        readonly Stopwatch reloj = Stopwatch.StartNew(); double tiempo = 40, antes; int hz, puesto;
         void Pintar(Lamina l, int espera)
         {
             string c = cual; if (c != hecho) { string[] q = Array.Find(Todos, delegate(string[] f) { return f[0] == c; }) ?? Todos[0]; Com.Soltar(ref ps); ps = Sombra(q[2], "ps_5_0", 15); hecho = c; }
-            float* d = stackalloc float[12]; for (int i = 0; i < 12; i++) d[i] = 0; d[0] = l.W; d[1] = l.A; d[2] = (float)tiempo; float* v = stackalloc float[6]; v[0] = v[1] = v[4] = 0; v[2] = l.W; v[3] = l.A; v[5] = 1; IntPtr rt = l.Rtv, b = cb;
+            float* d = stackalloc float[12]; for (int i = 0; i < 12; i++) d[i] = 0; d[0] = l.W; d[1] = l.A; d[2] = (float)tiempo; d[3] = puesto; d[4] = previo; d[5] = (float)(mezcla * mezcla * (3 - 2 * mezcla)); float* v = stackalloc float[6]; v[0] = v[1] = v[4] = 0; v[2] = l.W; v[3] = l.A; v[5] = 1; IntPtr rt = l.Rtv, b = cb;
             Com.L(ctx, 48, (long)cb, 0, 0, (long)d, 0, 0); Com.L(ctx, 33, 1, (long)&rt, 0); Com.L(ctx, 44, 1, (long)v); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&b); Com.L(ctx, 11, (long)vs, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); int hr = Com.L(l.Cadena, 8, espera, 0); if (hr < 0) Com.Ok(hr); Cuadros++;
         }
         void Correr()
@@ -77,7 +82,7 @@ namespace DockPropio
                 {
                     Application.DoEvents(); if (laminas.Exists(delegate(Lamina l) { return !IsWindow(l.H); })) { Desarmar(); Thread.Sleep(2500); if (!fin) Armar(); } // El Explorador se reinicio.
                     double t = reloj.Elapsed.TotalSeconds; double dt = Math.Min(.1, t - antes); antes = t; Rectangle[] tapa = Tapadas; List<Lamina> ver = laminas.FindAll(delegate(Lamina l) { return Array.IndexOf(tapa, l.De) < 0; }); if (ver.Count == 0) { Thread.Sleep(120); continue; }
-                    tiempo += dt; for (int i = 0; i < ver.Count; i++) Pintar(ver[i], i == ver.Count - 1 ? cada : 0);
+                    tiempo += dt; if (mezcla >= 1 && color != puesto) { previo = puesto; puesto = color; mezcla = 0; } mezcla = Math.Min(1, mezcla + dt * 1.6); for (int i = 0; i < ver.Count; i++) Pintar(ver[i], i == ver.Count - 1 ? cada : 0);
                 }
             }
             catch (Exception x) { fallo = x.Message; }
@@ -85,8 +90,31 @@ namespace DockPropio
         }
     }
 
+    // La presentacion de fondos de Windows. No tiene boton de pausa: se le pide que cambie cada 24 dias y despues se le devuelve su tiempo.
+    static class Pase
+    {
+        [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IFondos { void a(); void b(); void c(); void d(); void e(); void f(); void g(); void h(); void i(); void j(); void k(); [PreserveSig] int Poner(int azar, uint cada); [PreserveSig] int Leer(out int azar, out uint cada); void l(); [PreserveSig] int Estado(out int e); }
+        [ComImport, Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")] class Fondos { }
+        public const uint Quieto = 0x7FFFFFFF; public static bool Ficticio; public static uint Falso = 1800000; // En las pruebas no se toca la de verdad.
+        static bool Leer(out int azar, out uint cada) { azar = 1; cada = Falso; if (Ficticio) return true; IFondos f = (IFondos)new Fondos(); try { int e; return f.Leer(out azar, out cada) >= 0 && f.Estado(out e) >= 0 && (e & 2) != 0; } finally { Marshal.ReleaseComObject(f); } }
+        static void Poner(int azar, uint cada) { if (Ficticio) { Falso = cada; return; } IFondos f = (IFondos)new Fondos(); try { f.Poner(azar, cada); } finally { Marshal.ReleaseComObject(f); } }
+        public static void Cuidar(Ajustes aj, bool pausa)
+        {
+            if (!pausa && aj.PaseAntes == 0) return;
+            try
+            {
+                int azar; uint cada; bool hay = Leer(out azar, out cada);
+                if (pausa) { if (hay && cada != Quieto) { aj.PaseAntes = cada; aj.Guardar(); Poner(azar, Quieto); } return; } // Primero queda apuntado.
+                if (cada == Quieto) Poner(azar, aj.PaseAntes); aj.PaseAntes = 0; aj.Guardar(); // Si la persona puso otro tiempo entretanto, manda el suyo.
+            }
+            catch (Exception) { }
+        }
+        public static void Reponer(string dir) { if (File.Exists(Path.Combine(dir, "ajustes.ini"))) Cuidar(new Ajustes(dir), false); }
+    }
+
     sealed partial class Dock
     {
+        void CuidarPase() { if (Simulado) Pase.Ficticio = true; Pase.Cuidar(aj, aj.Fondo != "" && aj.PausarPase && !cerrando); }
         Fondo fondo; public Fondo FondoDe { get { return fondo; } }
         public void PonerFondo(string id)
         {
@@ -94,8 +122,8 @@ namespace DockPropio
         }
         void AplicarFondo()
         {
-            if (aj.Fondo == "" || cerrando) { if (fondo != null) { fondo.Quitar(); fondo = null; } return; } if (fondo != null && fondo.Vivo) { fondo.Cual = aj.Fondo; return; }
-            List<Rectangle> l = new List<Rectangle>(); foreach (Screen s in Screen.AllScreens) l.Add(s.Bounds); fondo = new Fondo(aj.Fondo, l.ToArray()); VerFondo();
+            CuidarPase(); if (aj.Fondo == "" || cerrando) { if (fondo != null) { fondo.Quitar(); fondo = null; } return; } if (fondo != null && fondo.Vivo) { fondo.Cual = aj.Fondo; fondo.Color = aj.FondoColor; return; }
+            List<Rectangle> l = new List<Rectangle>(); foreach (Screen s in Screen.AllScreens) l.Add(s.Bounds); fondo = new Fondo(aj.Fondo, aj.FondoColor, l.ToArray()); VerFondo();
         }
         // Con una ventana que tapa la pantalla, o con la bateria, se queda quieto.
         void VerFondo()
@@ -103,7 +131,12 @@ namespace DockPropio
             if (fondo == null) return; List<Rectangle> t = new List<Rectangle>(); bool bateria = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline; IntPtr f = Win.GetForegroundWindow(); string k = Win.Clase(f); List<IntPtr> v = Win.VentanasDeApps().FindAll(delegate(IntPtr h) { return !Win.IsIconic(h) && Win.IsZoomed(h); });
             foreach (Screen s in Screen.AllScreens) if (bateria || Cubre(f, k, s.Bounds) || v.Exists(delegate(IntPtr h) { return Screen.FromHandle(h).DeviceName == s.DeviceName; })) t.Add(s.Bounds); fondo.Tapadas = t.ToArray();
         }
-        Dictionary<string, Textura> muestras; Textura MuestraFondo(string id) { if (muestras == null) { muestras = new Dictionary<string, Textura>(); byte[] c = Fondo.Codigo(); foreach (string[] q in Fondo.Todos) muestras[q[0]] = g.Paisaje(c, q[2], 336, 190, 46); } Textura t; muestras.TryGetValue(id, out t); return t; }
+        Dictionary<string, Textura> muestras; Textura MuestraFondo(string id) { if (muestras == null) { muestras = new Dictionary<string, Textura>(); byte[] c = Fondo.Codigo(); foreach (string[] q in Fondo.Todos) muestras[q[0]] = g.Paisaje(c, q[2], 336, 190, 46, aj.FondoColor); } Textura t; muestras.TryGetValue(id, out t); return t; }
+        // Fuera de un cuadro a medio dibujar: se vuelven a hacer las dos muestras que cambian de color.
+        public void ColorDeFondo(int k)
+        {
+            aj.FondoColor = k; aj.Guardar(); if (fondo != null) fondo.Color = k; if (muestras != null) { byte[] c = Fondo.Codigo(); foreach (string[] q in Fondo.Todos) if (Fondo.ConColor(q[0])) { Textura v = muestras[q[0]]; muestras[q[0]] = g.Paisaje(c, q[2], 336, 190, 46, k); Grafico.Soltar(ref v); } } if (HojaAbierta) hoja.Despertar();
+        }
     }
 
     static partial class Programa
@@ -114,7 +147,10 @@ namespace DockPropio
             Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); }; Rectangle m = Screen.PrimaryScreen.Bounds; Process yo = Process.GetCurrentProcess(); TimeSpan cpu = TimeSpan.Zero; int c0 = 0; Stopwatch r = new Stopwatch(); Process v = null;
             Func<int> suma = delegate { using (Bitmap b = new Bitmap(m.Width / 8, m.Height / 8)) { using (Bitmap p = new Bitmap(m.Width, m.Height)) { using (Graphics q = Graphics.FromImage(p)) q.CopyFromScreen(m.Location, Point.Empty, m.Size); using (Graphics q = Graphics.FromImage(b)) q.DrawImage(p, 0, 0, b.Width, b.Height); } int s = 0; for (int y = 10; y < b.Height - 20; y += 3) for (int x = 2; x < b.Width; x += 3) { Color k = b.GetPixel(x, y); s += k.R + k.G + k.B; } return s; } }; int antes = 0;
             en(4000, delegate { d.AbrirAjustes(); }); en(1000, delegate { d.PreferenciasDe.Ir("fondo"); }); en(700, delegate { d.HojaDe.Cuadro(Path.Combine(dir, "ajustes.png")); d.HojaDe.Cerrar(); d.VerEscritorio(); }); en(2200, delegate { antes = suma(); });
+            en(100, delegate { Func<uint> ap = delegate { return new Ajustes(AppDomain.CurrentDomain.BaseDirectory).PaseAntes; }; log.Append("Fondos de Windows: ficticio " + Pase.Ficticio); d.PonerFondo("seda"); log.Append(", al poner uno se pausa " + (Pase.Falso == Pase.Quieto && ap() == 1800000)); d.PreferenciasDe.Alternar("pausarpase"); log.Append(", sin la opción sigue " + (Pase.Falso == 1800000 && ap() == 0)); d.PreferenciasDe.Alternar("pausarpase"); log.Append(", con ella para " + (Pase.Falso == Pase.Quieto)); Pase.Falso = 600000; d.PonerFondo(""); log.Append(", si lo cambia la persona manda el suyo " + (Pase.Falso == 600000 && ap() == 0)); Pase.Falso = 1800000; d.PonerFondo("aurora"); d.PonerFondo("ondas"); d.PonerFondo(""); log.AppendLine(", al quitarlo vuelve " + (Pase.Falso == 1800000)); });
             foreach (string[] q in DockPropio.Fondo.Todos) { string[] f = q; en(200, delegate { d.PonerFondo(f[0]); }); en(2600, delegate { Pantalla(Path.Combine(dir, f[0] + ".png"), m); if (d.FondoDe.Fallo != "") log.AppendLine(f[1] + ": " + d.FondoDe.Fallo); }); }
+            for (int i = 0; i < DockPropio.Fondo.Colores.Length; i++) { int k = i; en(100, delegate { d.PonerFondo("ondas"); d.ColorDeFondo(k); }); en(1100, delegate { Pantalla(Path.Combine(dir, "ondas" + k + ".png"), m); if (d.FondoDe.Fallo != "") log.AppendLine("Color " + k + ": " + d.FondoDe.Fallo); }); }
+            en(100, delegate { d.PonerFondo("seda"); d.ColorDeFondo(1); }); en(1100, delegate { Pantalla(Path.Combine(dir, "seda1.png"), m); d.PonerFondo("ondas"); log.AppendLine("Color guardado: " + (new Ajustes(AppDomain.CurrentDomain.BaseDirectory).FondoColor == 1)); });
             en(500, delegate { yo.Refresh(); cpu = yo.TotalProcessorTime; c0 = d.FondoDe.Cuadros; r.Restart(); }); en(5000, delegate { yo.Refresh(); double s = r.Elapsed.TotalSeconds; double a, b; Memoria.Leer(out a, out b); log.AppendLine("En marcha: " + ((d.FondoDe.Cuadros - c0) / s).ToString("0") + " cuadros por segundo, " + d.FondoDe.Laminas + " pantallas, CPU " + ((yo.TotalProcessorTime - cpu).TotalSeconds / s * 100).ToString("0.0") + " % de un núcleo, memoria " + a.ToString("0") + " MB"); v = Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--ventana") { UseShellExecute = false }); }); en(2000, delegate { v.Refresh(); Win.ShowWindow(v.MainWindowHandle, 3); }); en(1500, delegate { c0 = d.FondoDe.Cuadros; });
             en(1000, delegate { log.AppendLine("Con una ventana maximizada se para: " + (d.FondoDe.Cuadros - c0 <= 1)); v.Kill(); }); en(1500, delegate { c0 = d.FondoDe.Cuadros; }); en(700, delegate { log.AppendLine("Al cerrarla sigue: " + (d.FondoDe.Cuadros - c0 > 10)); d.PonerFondo(""); }); en(1500, delegate { int s = suma(); log.AppendLine("Al quitarlo vuelve el de siempre: " + (Math.Abs(s - antes) < antes / 200) + " (diferencia " + (Math.Abs(s - antes) * 100.0 / antes).ToString("0.00") + " %)"); Pantalla(Path.Combine(dir, "despues.png"), m); d.VerEscritorio(); }); en(1200, delegate { File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
         }

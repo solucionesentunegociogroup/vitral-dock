@@ -117,6 +117,7 @@ namespace DockPropio
         // Con el icono quieto sobre otro se prepara la carpeta; si sigue de largo, solo cambia el orden.
         void Tantear()
         {
+            if (EsFijo(arrastrada) || Fuera) { SinJuntar(); return; }
             App c = null; if (arrastrada.Dentro == null && arrastrada.Grupo == null && raton.Y > Base - AltoDock - 24 * escala) foreach (App a in apps) if (a != arrastrada && a.Anclada && a.Accion == null && a.Grupo == null && !a.Saliendo && (a.Dentro == null || a.Dentro.Count < Cajon.Tope) && Math.Abs(a.Centro - a.Corre.X - px) < .26 * a.Lado) { c = a; break; }
             if (c != candidata) { candidata = c; armada = null; if (junta == null) { junta = new Timer(); junta.Interval = 280; junta.Tick += delegate { junta.Stop(); if (arrastrada != null) { armada = candidata; Despertar(); } }; } junta.Stop(); if (c != null) junta.Start(); }
             if (c == null) Reordenar();
@@ -200,7 +201,7 @@ namespace DockPropio
             Hoja h = d.HojaDe; const string M = "Mapa de caracteres", C = "Calculadora"; const MouseButtons I = MouseButtons.Left; int fijas = 0; Func<string, string> f = delegate(string n) { return Path.Combine(dir, n + ".png"); }; Func<string, string> est = delegate(string n) { return d.Estado(n).Split(';')[0]; };
             Action<string> busca = delegate(string s) { while (d.MenuDe.Busqueda.Length > 0) d.MenuDe.Letra((char)8); foreach (char c in s) d.MenuDe.Letra(c); h.Cuadro(null); h.Cuadro(null); };
             Action<string> coge = delegate(string id) { h.Mover(h.Sitio(id)); h.Cuadro(null); h.Pulsar(); Point p = h.Sitio(id); h.Mover(new Point(p.X + 6, p.Y + 12)); h.Mover(new Point(p.X + 30, p.Y + 90)); }; Action<string> clic = delegate(string id) { h.Mover(h.Sitio(id)); h.Cuadro(null); h.Pulsar(); h.Levantar(I); };
-            Func<Point> final = delegate { Point p = d.CentroDe(d.Fijas + 1); return new Point(p.X + (int)(d.AnchoCelda * .8), p.Y); }; // Fijas + los dos primeros, menos uno.
+            Func<Point> final = delegate { Point p = d.CentroDe(d.Fijas + d.Primeros - 1); return new Point(p.X + (int)(d.AnchoCelda * .8), p.Y); }; // La ultima de las fijas.
             Action<Point> va = delegate(Point p) { h.Mover(p); d.Cuadro(null); d.Cuadro(null); h.Mover(p); };
             en(7000, delegate { fijas = d.Fijas; d.Pulsa("Inicio"); });
             en(1200, delegate { busca("mapa de"); coge("app0"); log.AppendLine("Coger: sacando " + h.Sacando + ", icono suelto " + d.ConFantasma + ", fijas igual " + (d.Fijas == fijas)); });

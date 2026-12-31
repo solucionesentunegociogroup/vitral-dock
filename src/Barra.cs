@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -85,7 +85,7 @@ namespace DockPropio
         public static void Vigilar(int pid, bool levantar)
         {
             Memoria.Soltar(); Stopwatch r = Stopwatch.StartNew(); uint c = 0; IntPtr h = OpenProcess(0x101000, false, pid); if (h != IntPtr.Zero) { WaitForSingleObject(h, 0xFFFFFFFF); GetExitCodeProcess(h, out c); }
-            Acople.Reponer(); Encoge.Reponer(); Devolver(); if (levantar && c >= 0xC0000000 && c != 0xFFFFFFFF && c != 0xC000013A && c != 0xC000026B && r.Elapsed.TotalSeconds > 60) Process.Start(Application.ExecutablePath).Dispose();
+            Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Devolver(); if (levantar && c >= 0xC0000000 && c != 0xFFFFFFFF && c != 0xC000013A && c != 0xC000026B && r.Elapsed.TotalSeconds > 60) Process.Start(Application.ExecutablePath).Dispose();
         }
         public static void Teclas(params byte[] t)
         {
@@ -146,13 +146,18 @@ namespace DockPropio
             entrada.Escuchar();
         }
         readonly App[] fijos = new App[2];
+        Point SuIcono(Contenido c)
+        {
+            App a = c == menuApps ? fijos[0] : null; if (a == null || !apps.Contains(a)) return Point.Empty;
+            return desdeG != null ? desdeG.CentroDe(a) : new Point(zona.X + (int)Math.Round(a.Centro), (int)(Base - AltoDock / 2));
+        }
 
         // ---------- Paneles de vidrio ----------
         Hoja hoja; MenuApps menuApps; Centro centroControl;
         bool HojaAbierta { get { return hoja != null && hoja.Abierta; } }
         void PrepararHojas(string dir)
         {
-            hoja = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); hoja.ZonaH = 740; hoja.DeDonde = delegate { return new Point(sobre ? raton.X : zona.X + (int)(izquierda + ancho / 2), (int)(Base - AltoDock / 2)); }; hoja.AlSacar = Llevar; hoja.AlSoltar = Dejar;
+            hoja = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); hoja.ZonaH = 740; hoja.DeDonde = delegate { return new Point(sobre ? raton.X : zona.X + (int)(izquierda + ancho / 2), (int)(Base - AltoDock / 2)); }; hoja.SuIcono = SuIcono; hoja.AlSacar = Llevar; hoja.AlSoltar = Dejar;
             hoja.AlCerrar = delegate { PedirDescanso(); aj.Guardar(); if (superior != null) superior.Despertar(); foreach (Superior s in otras) s.Despertar(); sistema.Interval = 3000; if (aj.Ocultar) { lento.Stop(); lento.Start(); } };
             menuApps = new MenuApps(g, escala, entrada, dir, AnclarDesdeMenu); menuApps.Ajustes = AbrirAjustes; menuApps.Llevar = Traer; menuApps.AlLanzar = delegate(Programita p) { if (!p.Papel) Arranca(@"shell:AppsFolder\" + p.Id, p.Ruta, p.Id, p.Nombre); };
             Func<Programita, App> suya = delegate(Programita p) { return apps.Find(delegate(App a) { return a.Accion == null && a.Dentro == null && a.Grupo == null && !a.Saliendo && Coincide(a, p.Ruta, p.Id); }); };
@@ -188,12 +193,29 @@ namespace DockPropio
         public Centro CentroDe_ { get { return centroControl; } }
 
         // Aplica o retira la sustitucion segun el ajuste.
+        // Inicio y Buscar se pueden quitar del dock y volver a poner desde Ajustes.
+        static readonly string[] NombreFijo = { "inicio", "buscar" };
+        void PonerFijos()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                App f = fijos[i]; bool quiere = aj.Sustituir && !aj.SinDock.Contains(NombreFijo[i]), esta = apps.Contains(f);
+                if (quiere && !esta) { f.Corre.Fijar(0); f.Aparece.Fijar(0); apps.Insert(i == 1 && apps.Contains(fijos[0]) ? 1 : 0, f); } else if (!quiere && esta) apps.Remove(f);
+            }
+        }
+        public void CambiarFijo(string id) { if (!aj.SinDock.Remove(id)) aj.SinDock.Add(id); aj.Guardar(); PonerFijos(); Recolocar(); Despertar(); DespertarGemelos(); }
+        public int Primeros { get { return (apps.Contains(fijos[0]) ? 1 : 0) + (apps.Contains(fijos[1]) ? 1 : 0); } } bool EsFijo(App a) { return a != null && (a == fijos[0] || a == fijos[1] || a == papelera || a == cesta); }
+        // De la cesta de archivos solo se olvida la lista: los archivos siguen en su sitio.
+        void QuitarFijo(App a)
+        {
+            if (a == papelera) { aj.Papelera = false; aj.Guardar(); PonerPapelera(); } else if (a == cesta) foreach (string r in estante.Rutas.ToArray()) estante.Quitar(r); else CambiarFijo(NombreFijo[a == fijos[0] ? 0 : 1]);
+        }
         void Sustituir()
         {
-            foreach (App a in fijos) apps.Remove(a);
+            PonerFijos();
             if (aj.Sustituir)
             {
-                apps.Insert(0, fijos[0]); apps.Insert(1, fijos[1]);
+
                 Vigilante();
 
                 Barra.Ver(asomada); Reservar(); ArmarEstado(); volVisto = -2; Sistema(); sistema.Start();
@@ -203,7 +225,7 @@ namespace DockPropio
         static readonly bool HayBateria = (SystemInformation.PowerStatus.BatteryChargeStatus & (BatteryChargeStatus.NoSystemBattery | BatteryChargeStatus.Unknown)) == 0;
         void ArmarEstado()
         {
-            List<App> l = new List<App>(); if (aj.Sustituir || ConBarra) { l.Add(ocultos); if (HayBateria) l.Add(bateria); l.Add(red); l.Add(volumen); }
+            List<App> l = new List<App>(); if (aj.Sustituir || ConBarra) { if (!aj.Oculta("flecha")) l.Add(ocultos); if (HayBateria && !aj.Oculta("bateria")) l.Add(bateria); if (!aj.Oculta("red")) l.Add(red); if (!aj.Oculta("volumen")) l.Add(volumen); }
             estado.Clear(); if (superior != null) superior.Estado = l; foreach (Superior s in otras) s.Estado = l; if (ConBarra) { volVisto = -2; Sistema(); sistema.Start(); return; }
             if (aj.Sustituir) estado.AddRange(l); if (aj.Reloj) estado.Add(reloj);
         }
@@ -258,32 +280,15 @@ namespace DockPropio
         {
             int n = (int)(20 * escala); using (Bitmap b = new Bitmap(n, n, PixelFormat.Format32bppPArgb))
             {
-                using (Graphics gr = Graphics.FromImage(b)) using (Font f = new Font("Segoe Fluent Icons", (float)(16 * escala), GraphicsUnit.Pixel)) using (StringFormat sf = new StringFormat(StringFormat.GenericTypographic))
-                { sf.Alignment = sf.LineAlignment = StringAlignment.Center; gr.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; gr.DrawString(s, f, Brushes.White, new RectangleF(0, 0, n, n), sf); }
+                using (Graphics gr = Graphics.FromImage(b)) using (Font f = new Font(Letra.Simbolos, (float)(16 * escala), GraphicsUnit.Pixel)) { float l = (float)(17.5 * escala); Signos.Pintar(gr, s, f, new RectangleF((n - l) / 2, (n - l) / 2, l, l)); }
                 return g.DesdeImagen(b);
             }
         }
         void IconosFijos() { Grafico.Soltar(ref fijos[0].Icono); Grafico.Soltar(ref fijos[1].Icono); fijos[0].Icono = Dibujo(false); fijos[1].Icono = Dibujo(true); }
-        // Iconos propios: cuatro gotas para Inicio y una lupa para Buscar.
+        // Iconos propios: un vitral para Inicio y una lente para Buscar.
         Textura Dibujo(bool lupa)
         {
-            using (Bitmap b = new Bitmap(256, 256, PixelFormat.Format32bppPArgb))
-            {
-                using (Graphics gr = Graphics.FromImage(b))
-                {
-                    gr.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (LinearGradientBrush l = new LinearGradientBrush(new Point(0, 0), new Point(256, 256), Color.FromArgb(176, 246, 226), Color.FromArgb(36, 142, 172)))
-                        if (lupa) using (Pen p = new Pen(l, 26)) { p.StartCap = p.EndCap = LineCap.Round; gr.DrawEllipse(p, 42, 42, 122, 122); gr.DrawLine(p, 152, 152, 210, 210); }
-                        else for (int i = 0; i < 4; i++) using (GraphicsPath p = new GraphicsPath())
-                        {
-                            // Cada gota apunta hacia el centro.
-                            GraphicsState e = gr.Save(); gr.TranslateTransform(128, 128); gr.RotateTransform(i * 90);
-                            p.AddBezier(8, 8, 50, 6, 100, 14, 100, 58); p.AddBezier(100, 58, 100, 84, 84, 100, 58, 100); p.AddBezier(58, 100, 14, 100, 6, 50, 8, 8);
-                            using (Matrix m = gr.Transform) p.Transform(m); gr.ResetTransform(); gr.FillPath(l, p); gr.Restore(e);
-                        }
-                }
-                using (Bitmap p = Placa.Hacer(b)) return g.DesdeImagen(p);
-            }
+            using (Bitmap b = lupa ? Placa.Lupa() : Placa.Inicio()) return g.DesdeImagen(b);
         }
         void MedirEstado() { estadoW = 0; foreach (App a in estado) estadoW += a == reloj ? relojW : a.Ancho * escala; if (estado.Count > 0) estadoW += 10 * escala; }
         void PintarEstado(double op, double suelo, App senalada)
@@ -309,7 +314,7 @@ namespace DockPropio
         void MejorarInicio() { if (!Simulado && string.Equals(Vitral.Inicio.De(Clave), Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) && !Vitral.Inicio.EsTarea(Clave)) ConWindows = true; }
         public string Barras() { Win.RECT a = Barra.Area(); return "barra visible " + Barra.Visible + ", zona libre hasta " + a.B + ", al frente " + Win.Clase(Win.GetForegroundWindow()); }
         List<App> TodoEstado { get { List<App> l = new List<App>(ConBarra ? superior.Estado : estado); if (ConBarra && aj.Reloj) l.Add(reloj); return l; } }
-        public void Pulsa(string n) { foreach (App a in TodoEstado) if (a.Nombre.StartsWith(n)) { a.Accion(); return; } apps[Buscar(n)].Accion(); }
+        public void Pulsa(string n) { foreach (App a in TodoEstado) if (a.Nombre.StartsWith(n)) { a.Accion(); return; } foreach (App a in fijos) if (a.Nombre == n) { a.Accion(); return; } apps[Buscar(n)].Accion(); }
         public string Estados() { List<string> l = new List<string>(); foreach (App a in TodoEstado) l.Add(a.Nombre); return (ConBarra ? "arriba: " : "en el dock: ") + string.Join(", ", l.ToArray()); }
         public Point SitioEstado(int i) { if (i >= estado.Count) return new Point(zona.X + zona.Width / 2, (int)(Base - AltoDock / 2)); return new Point((int)estado[i].Centro + zona.X, (int)(Base - AltoDock / 2)); }
     }

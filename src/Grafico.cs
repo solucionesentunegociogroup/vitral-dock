@@ -72,10 +72,10 @@ namespace DockPropio
         public float LuzX, LuzY, Tinte, Contraste;
         public float OndaX, OndaY, OndaR, OndaF;
         public float EtRadio, E1, E2, E3;
-        public float EtFuera, M1, Falta, M3; public float Tiembla, Fase, Cuello, M4, Filo, F1, F2, F3; // La superficie ondula como un liquido; Cuello: cuanto se estira la union entre dos gotas. Falta: 1 si lo de dentro se recorta con la forma del vidrio.
+        public float EtFuera, M1, Falta, M3; public float Tiembla, Fase, Cuello, M4, Filo, Deshace, SinSombra, F3; // La superficie ondula como un liquido; Cuello: cuanto se estira la union entre dos gotas. Falta: 1 si lo de dentro se recorta con la forma del vidrio.
     }
 
-    unsafe sealed class Grafico
+    unsafe sealed partial class Grafico
     {
         [DllImport("d3d11.dll")] internal static extern int D3D11CreateDevice(IntPtr ad, int tipo, IntPtr sw, int flags, IntPtr niveles, int n, int sdk, out IntPtr dev, IntPtr nivel, out IntPtr ctx);
         [DllImport("d3d11.dll")] internal static extern int CreateDirect3D11DeviceFromDXGIDevice(IntPtr dxgi, out IntPtr dev);
@@ -206,9 +206,9 @@ namespace DockPropio
         }
 
         // Un fondo animado quieto, en pequeno, para elegirlo en Ajustes. Fuera de un cuadro a medio dibujar.
-        public Textura Paisaje(byte[] codigo, string entrada, int w, int h, float t)
+        public Textura Paisaje(byte[] codigo, string entrada, int w, int h, float t, int color = 0)
         {
-            IntPtr ps = Sombreador(codigo, entrada, "ps_5_0", 15), cb = cbPieza; Textura s = Crear(w, h, true, false); float* c = stackalloc float[12]; for (int i = 0; i < 12; i++) c[i] = 0; c[0] = w; c[1] = h; c[2] = t; int* q = stackalloc int[4]; q[0] = q[1] = 0; q[2] = w; q[3] = h;
+            IntPtr ps = Sombreador(codigo, entrada, "ps_5_0", 15), cb = cbPieza; Textura s = Crear(w, h, true, false); float* c = stackalloc float[12]; for (int i = 0; i < 12; i++) c[i] = 0; c[0] = w; c[1] = h; c[2] = t; c[3] = c[4] = color; c[5] = 1; int* q = stackalloc int[4]; q[0] = q[1] = 0; q[2] = w; q[3] = h;
             Subir(cbPieza, c); Texturas(IntPtr.Zero, IntPtr.Zero); Com.L(ctx, 35, 0, 0, 0xffffffffL); Destino(s.Pintar); Vista(w, h); Com.L(ctx, 45, 1, (long)q); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&cb); Com.L(ctx, 11, (long)vsPantalla, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); Destino(IntPtr.Zero); Com.L(ctx, 54, (long)s.Ver); Com.Soltar(ref ps); return s;
         }
 
@@ -347,9 +347,9 @@ namespace DockPropio
         {
             if (opacidad <= 0.003 || w < 1 || h < 1) return; float[] tono = Tono; if (AlPieza != null && tipo == 0) AlPieza(this, t.Tex, w);
             // Tipos: 0 imagen, 1 sombra, 2 mancha (sin tono, blanca), 3 letra o simbolo.
-            if (tipo == 3 && !Claro) tipo = 0;
+            if (tipo == 3 && !Claro && tono == null) tipo = 0;
             if (Claro && tipo == 1) opacidad *= .35;
-            if (Claro && tipo == 3) tono = TintaEn(x + w / 2, y + h / 2);
+            if (Claro && tipo == 3 && tono == null) tono = TintaEn(x + w / 2, y + h / 2);
             if (Claro && tipo == 2)
             {
                 if (tono == Pozo) tono = Palido;
