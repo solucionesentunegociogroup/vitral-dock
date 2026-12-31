@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -117,11 +117,11 @@ namespace DockPropio
         public override void Rueda(int d) { PonerVolumen(Math.Max(0, Math.Min(100, Volumen + Math.Sign(d) * 2))); }
         void PonerVolumen(int v) { if (Volumen < 0 || v == Volumen) return; Sonido.Poner(v); if (Mudo) Sonido.Callar(false); Actualizar(); cambio(); }
 
-        public Contenido Reloj; public Redes Redes; public Mezclador Sonidos; public Conectados Conectados; public List<Aparato> Aparatos; public Action Recortar, Proyectar;
+        public Contenido Reloj; public Redes Redes; public Mezclador Sonidos; public List<Aparato> Aparatos; public Action Recortar, Proyectar;
 
         public Musica Musica; public Ajustes Aj; public Action Tema, Ventanas, Molestar, Portal; public Func<bool> PortalAbierto;
         const double Celda = 66, Hueco = 12, Salto = Celda + Hueco;
-        int Filas { get { return Luz >= 0 ? 8 : 7; } }
+        int Filas { get { return Luz >= 0 ? 7 : 6; } }
         RectangleF Caja(double c, double f, int cw, int fh) { return new RectangleF((float)(c * Salto * e), (float)(f * Salto * e), (float)((cw * Salto - Hueco) * e), (float)((fh * Salto - Hueco) * e)); }
         // Cada mando es una lamina de vidrio suelta en una rejilla de cuatro columnas.
         public override RectangleF[] Piezas
@@ -129,14 +129,14 @@ namespace DockPropio
             get
             {
                 List<RectangleF> l = new List<RectangleF> { Caja(0, 0, 2, 1), Caja(2, 0, 2, 2), Caja(0, 1, 2, 1), Caja(0, 2, 2, 1), Caja(2, 2, 1, 1), Caja(3, 2, 1, 1), Caja(0, 3, 1, 1), Caja(1, 3, 1, 1), Caja(2, 3, 2, 1) }; int f = 4;
-                if (Luz >= 0) l.Add(Caja(0, f++, 4, 1)); l.Add(Caja(0, f++, 4, 1)); l.Add(Caja(0, f++, 4, 1)); l.Add(Caja(0, f, 2, 1)); l.Add(Caja(2, f, 1, 1)); l.Add(Caja(3, f, 1, 1)); return l.ToArray();
+                if (Luz >= 0) l.Add(Caja(0, f++, 4, 1)); l.Add(Caja(0, f++, 4, 1)); l.Add(Caja(0, f, 2, 1)); l.Add(Caja(2, f, 1, 1)); l.Add(Caja(3, f, 1, 1)); return l.ToArray();
             }
         }
         // Encendido: circulo blanco con el simbolo azul, y al reves con el tema claro.
-        void Pastilla(string id, string simbolo, string nombre, string dice, bool si, double c, double f, double x, double y, double op, Action clic, Action derecho = null)
+        void Pastilla(string id, string simbolo, string nombre, string dice, bool si, double c, double f, double x, double y, double op, Action clic, Action derecho = null, string dentro = null)
         {
             RectangleF r = Caja(c, f, 2, 1); double k = 36 * e, g = 15 * e, w = r.Width, a = r.Height, tx = x + r.X + 58 * e, cy = y + r.Y + a / 2; x += r.X; y += r.Y;
-            Zona z = H.Boton(id, x, y, w, a, a / 2, 0, op, clic); z.Derecho = derecho; bool claro = Grafico.Claro;
+            Zona z = H.Boton(id, x, y, w, a, a / 2, 0, op, clic, dentro); z.Derecho = derecho; bool claro = Grafico.Claro;
             H.Fondo(x + g, y + g, k, k, k / 2, (si ? 1 : .22) * op, si ? claro ? Acento : Grafico.Blanco : null); H.SimboloDe(simbolo, 20, x + g + k / 2, cy, op, si ? claro ? Grafico.Blanco : Acento : null);
             // Un nombre que no cabe se parte en dos renglones o, si lleva algo debajo, encoge un poco.
             double cabe = w - 66 * e, tam = 13; string todo = Idioma.De(nombre); int corte = todo.LastIndexOf(' ');
@@ -146,25 +146,17 @@ namespace DockPropio
         void DeRadio(string id, string simbolo, string nombre, Radio r, string pagina, double f, double x, double y, double op, string dice)
         {
             bool si = r != null && r.State == RadioState.On;
-            Pastilla(id, simbolo, nombre, r == null ? "No disponible" : si && dice != null ? dice : si ? "Activado" : "Desactivado", si, 0, f, x, y, (r == null ? .6 : 1) * op, delegate { if (r != null) Conmutar(r); }, delegate { H.Cerrar(); Process.Start(pagina); });
+            Pastilla(id, simbolo, nombre, r == null ? "No disponible" : si && dice != null ? dice : si ? "Activado" : "Desactivado", si, 0, f, x, y, (r == null ? .6 : 1) * op, delegate { if (r != null) Conmutar(r); }, delegate { H.Cerrar(); Process.Start(pagina); }, id + "-mas");
         }
         void Redondo(string id, string simbolo, bool si, double c, double f, double x, double y, double op, Action clic)
         {
             RectangleF r = Caja(c, f, 1, 1); double a = r.Width; x += r.X; y += r.Y; if (si) H.Fondo(x, y, a, a, a / 2, op, Grafico.Claro ? Acento : Grafico.Blanco); H.Boton(id, x, y, a, a, a / 2, 0, op, clic);
             H.SimboloDe(simbolo, 25, x + a / 2, y + a / 2, op, si ? Grafico.Claro ? Grafico.Blanco : Oscuro : null);
         }
-        // Todo lo que va sin cable, sea por Bluetooth o con su receptor USB. A la vista queda el que menos bateria tiene.
-        void PintarAparatos(double x, double y, double op)
-        {
-            RectangleF r = Caja(0, 0, 4, 1); double k = 36 * e, g = 15 * e, w = r.Width, a = r.Height, cy = y + a / 2, tx = x + 58 * e; List<Aparato> l = Conectados.Lista; Aparato m = null; foreach (Aparato q in l) if (q.Nivel >= 0 && (m == null || q.Nivel < m.Nivel)) m = q; if (m == null && l.Count > 0) m = l[0];
-            H.Boton("aparatos", x, y, w, a, a / 2, 0, op, delegate { H.Cambiar(Conectados); }); H.Fondo(x + g, y + g, k, k, k / 2, .22 * op, null); H.Simbolo(m == null ? "\uE702" : Conectados.Dibujo(m), 17, x + g + k / 2, cy, op); double der = x + w - 24 * e;
-            if (m != null && m.Nivel >= 0) { Conectados.Pila(H, e, m.Nivel, m.Cargando, der, cy, op); der -= (m.Cargando ? 48 : 34) * e; H.Texto(m.Nivel + " %", 12.5, 50 * e, der, cy, 1, .9 * op); der -= 44 * e; }
-            H.Texto(m == null ? "Baterías" : m.Nombre, 13, der - tx, tx, cy - 8 * e, 0, op, DockPropio.Letra.Negra); H.Texto(m == null ? "Nada conectado sin cable" : l.Count == 1 ? m.Nota != "" ? m.Nota : m.Usb ? "Inalámbrico por USB" : "Bluetooth" : l.Count == 2 ? "y 1 aparato más" : "y " + (l.Count - 1) + " aparatos más", 12, der - tx, tx, cy + 9 * e, 0, .86 * op);
-        }
         static readonly float[] Oscuro = { .05f, .05f, .07f };
         void Suena(double x, double y, double op)
         {
-            RectangleF r = Caja(2, 0, 2, 2); x += r.X; y += r.Y; bool hay = Musica != null && Musica.Hay; double m = 14 * e, w = r.Width, cy = y + 113 * e, v = (hay ? 1 : .35) * op; if (hay) H.Boton("musica-panel", x, y, w, r.Height, 32 * e, 0, op, delegate { H.Cambiar(Musica); });
+            RectangleF r = Caja(2, 0, 2, 2); x += r.X; y += r.Y; bool hay = Musica != null && Musica.Hay; double m = 14 * e, w = r.Width, cy = y + 113 * e, v = (hay ? 1 : .35) * op; if (hay) H.Boton("musica-panel", x, y, w, r.Height, 32 * e, 0, op, delegate { H.Cambiar(Musica); }, "anterior,pausa,siguiente");
             if (hay) Musica.Dibujar(H, x + m, y + m, 42 * e, op); else { H.Fondo(x + m, y + m, 42 * e, 42 * e, 10 * e, .14 * op, null); H.Simbolo("\uE8D6", 19, x + m + 21 * e, y + m + 21 * e, .55 * op); }
             H.Texto(hay ? Musica.Titulo : "Sin reproducción", 13, w - 2 * m, x + m - 2 * e, y + 71 * e, 0, (hay ? 1 : .6) * op, DockPropio.Letra.Negra); if (hay && Musica.Artista != "") H.Texto(Musica.Artista, 12, w - 2 * m, x + m - 2 * e, y + 88 * e, 0, .84 * op);
             string[] s = { "\uE892", hay && Musica.Sonando ? "\uE769" : "\uE768", "\uE893" }, id = { "anterior", "pausa", "siguiente" }; Action[] f = hay ? new Action[] { Musica.Anterior, Musica.Alternar, Musica.Siguiente } : null;
@@ -193,12 +185,12 @@ namespace DockPropio
         public override void Pintar(double x, double y, double op)
         {
             DeRadio("wifi", "\uE701", "Wi-Fi", Wifi, "ms-settings:network-wifi", 0, x, y, op, Redes.Puesta); RectangleF r = Caja(0, 0, 2, 1);
-            if (Wifi != null && Wifi.State == RadioState.On) H.Boton("wifi-mas", x + 54 * e, y + 8 * e, r.Width - 64 * e, r.Height - 16 * e, 20 * e, 0, op, delegate { H.Cambiar(Redes); });
-            Aparato ap = Aparatos == null ? null : Aparatos.Find(delegate(Aparato a) { return a.Unido && !a.Usb && a.Nivel >= 0; }); int unidos = Aparatos == null ? 0 : Aparatos.FindAll(delegate(Aparato a) { return a.Unido && !a.Usb; }).Count; DeRadio("bluetooth", "\uE702", "Bluetooth", Azul, "ms-settings:bluetooth", 1, x, y, op, ap != null ? ap.Nivel + " % · " + ap.Nombre : unidos == 1 ? "1 conectado" : unidos > 1 ? unidos + " conectados" : null); Suena(x, y, op);
+            if (Wifi != null && Wifi.State == RadioState.On) H.Toque("wifi-mas", x + 54 * e, y + 8 * e, r.Width - 64 * e, r.Height - 16 * e, delegate { H.Cambiar(Redes); });
+            Aparato ap = Aparatos == null ? null : Aparatos.Find(delegate(Aparato a) { return a.Unido && a.Nivel >= 0; }); int unidos = Aparatos == null ? 0 : Aparatos.FindAll(delegate(Aparato a) { return a.Unido; }).Count; DeRadio("bluetooth", "\uE702", "Bluetooth", Azul, "ms-settings:bluetooth", 1, x, y, op, ap != null ? ap.Nivel + " % · " + ap.Nombre : unidos == 1 ? "1 conectado" : unidos > 1 ? unidos + " conectados" : null); Suena(x, y, op);
             Pastilla("portal", Signos.Portal, "Portal", PortalAbierto() ? "Abierto" : "Cerrado", PortalAbierto(), 0, 2, x, y, op, Portal); Redondo("ventanas", Signos.Ventanas, false, 2, 2, x, y, op, Ventanas); Redondo("proyectar", "\uEBC6", false, 3, 2, x, y, op, delegate { H.Cerrar(); Proyectar(); });
             Redondo("tema", Signos.Tema, !Grafico.Claro, 0, 3, x, y, op, Tema); Redondo("recorte", "\uE7A8", false, 1, 3, x, y, op, delegate { H.Cerrar(); Recortar(); }); Pastilla("molestar", "\uE708", "No molestar", null, Aj.NoMolestar, 2, 3, x, y, op, Molestar);
             int f = 4; if (Luz >= 0) Mando(H, e, "brillo", "Pantalla", "\uEC8A", "\uE706", Luz, x, y + Salto * e * f++, Ancho, op, delegate(int v) { if (v == Luz) return; Luz = v; Brillo.Poner(monitor(), v); H.Despertar(); }, null, null, true);
-            PintarSonido(H, x, y + Salto * e * f++, Ancho, op, true); PintarAparatos(x, y + Salto * e * f++, op);
+            PintarSonido(H, x, y + Salto * e * f++, Ancho, op, true);
             Pastilla("reloj", "\uE916", "Reloj", null, false, 0, f, x, y, op, delegate { H.Cambiar(Reloj); }); Redondo("config", "\uE713", false, 2, f, x, y, op, delegate { H.Cerrar(); Process.Start("ms-settings:"); }); Redondo("mas", "\uE712", false, 3, f, x, y, op, delegate { H.Cambiar(Mas); });
         }
     }

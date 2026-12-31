@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.26.3.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.4.0")]
 
 namespace DockPropio
 {
@@ -160,7 +160,7 @@ namespace DockPropio
             if (ev == 3)
             {
                 uint pid; Win.GetWindowThreadProcessId(h, out pid);
-                if (pid != (uint)Process.GetCurrentProcess().Id) { previa = ultima = h; Anotar(h); Completa(); Despertar(); DespertarGemelos(); Arribas(); Contar(); }
+                if (pid != Barra.Yo) { previa = ultima = h; Anotar(h); Completa(); Despertar(); DespertarGemelos(); Arribas(); Contar(); }
             }
             else if (obj != 0 || hijo != 0 || (ev >= 0x8000 && ev != 0x8001 && Win.GetAncestor(h, 2) != h)) return;
             if (!refresco.Enabled) refresco.Start();
@@ -635,7 +635,7 @@ namespace DockPropio
             Hoja h = d.HojaDe; Action<string> foto = delegate(string n) { h.Cuadro(Path.Combine(dir, n + ".png")); }; Action<string> barra = delegate(string n) { d.SuperiorDe.Cuadro(Path.Combine(dir, n + ".png")); };
             Action<string> clic = delegate(string id) { h.Mover(h.Sitio(id)); h.Cuadro(null); h.Pulsar(); h.Levantar(MouseButtons.Left); }; Func<string> bien = delegate { return h.Abierta && h.Actual == d.CentroDe_ ? "abierto" : "cerrado"; };
             en(5000, delegate { barra("barra"); d.MusicaDe.Fingir("Canción de prueba con un nombre largo", "Grupo de prueba", 200, 60); d.PulsaArriba("control", 0); }); foreach (int ms in new[] { 90, 60, 60, 80 }) { string n = "nace-" + pasos.Count; en(ms, delegate { foto(n); }); }
-            en(900, delegate { foto("oscuro"); log.AppendLine("Al abrir: " + bien() + ", botones " + h.Botones("").Count); foreach (string id in new[] { "wifi", "wifi-mas", "bluetooth", "aparatos", "musica-panel", "pausa", "portal", "ventanas", "proyectar", "tema", "recorte", "molestar", "brillo", "volumen", "sonido-mas", "reloj", "config", "mas" }) if (h.Sitio(id).IsEmpty) log.AppendLine("FALTA " + id); h.Mover(h.Sitio("volumen")); });
+            en(900, delegate { foto("oscuro"); log.AppendLine("Al abrir: " + bien() + ", botones " + h.Botones("").Count); foreach (string id in new[] { "wifi", "wifi-mas", "bluetooth", "musica-panel", "pausa", "portal", "ventanas", "proyectar", "tema", "recorte", "molestar", "brillo", "volumen", "sonido-mas", "reloj", "config", "mas" }) if (h.Sitio(id).IsEmpty) log.AppendLine("FALTA " + id); h.Mover(h.Sitio("volumen")); });
             en(500, delegate { foto("encima"); clic("molestar"); }); en(300, delegate { foto("molestar"); barra("barra-modo"); log.AppendLine("Encender No molestar: " + bien()); clic("molestar"); }); en(300, delegate { clic("tema"); }); en(700, delegate { foto("claro"); barra("barra-claro"); log.AppendLine("Tema claro: " + Grafico.Claro + ", " + bien()); clic("tema"); });
             en(500, delegate { log.AppendLine("De vuelta: " + !Grafico.Claro + ", " + bien()); clic("sonido-mas"); }); en(900, delegate { foto("sonido"); d.PulsaArriba("control", 0); }); en(900, delegate { clic("musica-panel"); }); en(900, delegate { foto("musica"); d.PulsaArriba("control", 0); }); en(900, delegate { clic("mas"); }); en(900, delegate { foto("mas"); h.Cerrar(); });
             en(90, delegate { foto("cierra"); }); en(700, delegate { File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
@@ -718,6 +718,7 @@ namespace DockPropio
                 if (args.Length == 2 && args[0] == "--estable") PruebaEstable(d, args[1]);
                 if (args.Length == 2 && args[0] == "--estable2") PruebaEstable2(d, args[1]);
                 if (args.Length == 2 && args[0] == "--menus") PruebaMenus(d, args[1]);
+                if (args.Length == 2 && args[0] == "--encima") PruebaEncima(d, args[1]); if (args.Length == 2 && args[0] == "--asiento") PruebaAsiento(d, args[1]); if (args.Length == 2 && args[0] == "--tirones") PruebaTirones(d, args[1]);
                 if (args.Length == 2 && args[0] == "--fluidez") PruebaFluidez(d, args[1]);
                 if (args.Length == 2 && args[0] == "--minimizar") PruebaMinimizar(d, args[1]);
                 if (args.Length == 2 && args[0] == "--memoria") PruebaMemoria(d, args[1]);
@@ -735,7 +736,7 @@ namespace DockPropio
                 if (args.Length == 2 && args[0] == "--apertura") PruebaApertura(d, args[1]);
                 if (args.Length == 2 && args[0] == "--abrir") PruebaAbrir(d, args[1]);
                 if (args.Length == 2 && args[0] == "--centro") PruebaCentro(d, args[1]); if (args.Length == 2 && args[0] == "--legible") PruebaLegible(d, args[1]);
-                if (args.Length == 2 && args[0] == "--conectados") PruebaConectados(d, args[1]); if (args.Length == 2 && args[0] == "--redondeo") PruebaEsquinas(d, args[1]); if (args.Length == 2 && args[0] == "--quitar") PruebaQuitar(d, args[1]); if (args.Length == 2 && args[0] == "--portal") PruebaPortal(d, args[1]); if (args.Length == 2 && args[0] == "--granos") PruebaGranos(d, args[1]);
+                if (args.Length == 2 && args[0] == "--entradas") PruebaEntradas(d, args[1]); if (args.Length == 2 && args[0] == "--redondeo") PruebaEsquinas(d, args[1]); if (args.Length == 2 && args[0] == "--quitar") PruebaQuitar(d, args[1]); if (args.Length == 2 && args[0] == "--portal") PruebaPortal(d, args[1]); if (args.Length == 2 && args[0] == "--granos") PruebaGranos(d, args[1]);
                 if (args.Length == 2 && args[0] == "--cristal") PruebaCristal(d, args[1]);
                 if (args.Length == 2 && args[0] == "--origen") PruebaOrigen(d, args[1]);
                 if (args.Length == 2 && args[0] == "--fugas") PruebaFugas(d, args[1]);

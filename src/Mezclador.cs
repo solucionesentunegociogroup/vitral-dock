@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -205,6 +205,19 @@ namespace DockPropio
                 List<Voz> v = new List<Voz>(); string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); foreach (string s in new[] { win + @"\System32\charmap.exe|Mapa de caracteres|80", win + @"\System32\mspaint.exe|Paint|45", win + @"\regedit.exe|Registro|100", win + @"\notepad.exe|Bloc de notas|10", win + @"\System32\cmd.exe|Consola|60", "sistema|Sonidos del sistema|30" }) { string[] c = s.Split('|'); v.Add(new Voz { Exe = c[0], Nombre = c[1], Nivel = int.Parse(c[2]), Suena = v.Count < 2 }); } z.Llega(l, v); });
             en(1200, delegate { foto("fingido"); panel = h.PanelDe; clic("salida1"); clic("calla-mspaint"); clic("voz-charmap"); log.AppendLine("Pedidos: " + pedido); }); en(600, delegate { foto("tocado"); log.AppendLine("Mismo panel: " + (h.PanelDe == panel)); h.Mover(h.Sitio("voz-charmap")); h.Cuadro(null); z.Rueda(-1200); }); en(900, delegate { foto("abajo"); log.AppendLine("Con la rueda se ve la última: " + h.Botones("voz-sistema").Count); h.Mover(new Point(-9999, -9999)); clic("volver"); });
             en(900, delegate { log.AppendLine("Volver al centro: " + (h.Abierta && h.Actual == d.CentroDe_)); h.Cerrar(); string ahora = real(); log.AppendLine("Nada real ha cambiado: " + (ahora == antes) + (ahora == antes ? "" : " -> " + ahora)); File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
+        }
+    }
+
+    static partial class Programa
+    {
+        // Elegir la entrada de audio. Las de la prueba son inventadas; de las de verdad solo se apunta cuantas hay.
+        static void PruebaEntradas(Dock d, string dir)
+        {
+            Directory.CreateDirectory(dir); StringBuilder log = new StringBuilder(); List<KeyValuePair<int, Action>> pasos = new List<KeyValuePair<int, Action>>(); Action<int, Action> en = delegate(int ms, Action a) { pasos.Add(new KeyValuePair<int, Action>(ms, a)); };
+            Hoja h = d.HojaDe; Mezclador z = d.MezcladorDe; string pedido = ""; Action<string> clic = delegate(string id) { h.Cuadro(null); h.Mover(h.Sitio(id)); h.Cuadro(null); h.Pulsar(); h.Levantar(MouseButtons.Left); h.Mover(new Point(-9999, -9999)); }; Action<string> foto = delegate(string n) { h.Cuadro(Path.Combine(dir, n + ".png")); };
+            en(5500, delegate { Stopwatch r = Stopwatch.StartNew(); List<Salida> en_ = Mezcla.Salidas(1); log.AppendLine("Entradas de verdad " + en_.Count + ", con nombre propio " + en_.FindAll(delegate(Salida q) { return q.Aparato != ""; }).Count + ", tarda " + r.ElapsedMilliseconds + " ms"); d.PulsaArriba("control", 0); }); en(900, delegate { foto("centro"); clic("sonido-mas"); });
+            en(800, delegate { z.Fingido = true; z.Entradas = new List<Salida> { new Salida { Id = "m1", Nombre = "Micrófono (Razer Kraken V3 Pro)", Puesta = true }, new Salida { Id = "m2", Nombre = "Micrófono (Cámara de prueba)" } }; List<Salida> s = new List<Salida> { new Salida { Id = "a", Nombre = "Altavoces (Razer Kraken V3 Pro)", Puesta = true }, new Salida { Id = "b", Nombre = "Auriculares (Auriculares de prueba)" }, new Salida { Id = "c", Nombre = "Monitor de prueba (NVIDIA High Definition Audio)" } }; foreach (Salida q in s) q.Partir(); foreach (Salida q in z.Entradas) q.Partir(); z.Elegir = delegate(string id) { pedido += "salida " + id + "; "; }; z.ElegirEntrada = delegate(string id) { pedido += "entrada " + id + "; "; foreach (Salida q in z.Entradas) q.Puesta = q.Id == id; }; z.Poner = delegate { }; z.Llega(s, new List<Voz> { new Voz { Exe = "sistema", Nombre = "Sonidos del sistema", Nivel = 30 } }); });
+            en(900, delegate { foto("sonido"); clic("entrada1"); }); en(500, delegate { foto("sonido2"); log.AppendLine((pedido == "entrada m2; " ? "Bien" : "MAL") + ", elegir otro micrófono: " + pedido); h.Cerrar(); File.WriteAllText(Path.Combine(dir, "datos.txt"), log.ToString()); d.Despedir(); }); Correr(pasos, log, dir);
         }
     }
 }

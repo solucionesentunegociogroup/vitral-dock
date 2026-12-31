@@ -438,6 +438,16 @@ namespace DockPropio
 
     sealed class Destino { public Grafico G; public Rectangle Zona, Visible; public bool Util; public Action Al; public Destino(Grafico g, Rectangle z, Rectangle v, Action al) { G = g; Zona = z; Visible = v; Al = al; } }
 
+    // El temporizador de .NET crea una ventana oculta cada vez que arranca y la destruye al parar. Este, que arranca y para con cada cuadro del fondo, no.
+    sealed class Latido
+    {
+        delegate void Toque(IntPtr h, uint m, IntPtr id, uint t); [DllImport("user32.dll")] static extern IntPtr SetTimer(IntPtr h, IntPtr id, uint ms, Toque f); [DllImport("user32.dll")] static extern bool KillTimer(IntPtr h, IntPtr id);
+        readonly uint cada; readonly Toque toque; IntPtr mio;
+        public Latido(int ms, Action a) { cada = (uint)ms; toque = delegate { if (mio == IntPtr.Zero) return; try { a(); } catch (Exception x) { System.Windows.Forms.Application.OnThreadException(x); } }; }
+        public void Start() { if (mio == IntPtr.Zero) mio = SetTimer(IntPtr.Zero, IntPtr.Zero, cada, toque); }
+        public void Stop() { if (mio == IntPtr.Zero) return; KillTimer(IntPtr.Zero, mio); mio = IntPtr.Zero; }
+    }
+
     // Captura el monitor y solo avisa si cambia algo dentro de la zona del dock.
     sealed class Captura : IDisposable
     {
@@ -445,11 +455,11 @@ namespace DockPropio
         readonly GraphicsCaptureSession sesion;
         readonly Action aviso;
         readonly TypedEventHandler<Direct3D11CaptureFramePool, object> alLlegar;
-        public int Recibidas, Utiles; readonly int normal; bool lenta, primera = true; int quieta = Environment.TickCount; readonly List<Destino> dudas = new List<Destino>(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer();
+        public int Recibidas, Utiles; readonly int normal; bool lenta, primera = true; int quieta = Environment.TickCount; readonly List<Destino> dudas = new List<Destino>(); readonly Latido mira;
 
         public Captura(Grafico g, IntPtr monitor, int ms, Action aviso)
         {
-            this.aviso = aviso; normal = ms; mira.Interval = 10; mira.Tick += delegate { Mirar(); };
+            this.aviso = aviso; normal = ms; mira = new Latido(10, Mirar);
             ICapturaInterop interop = (ICapturaInterop)(object)WindowsRuntimeMarshal.GetActivationFactory(typeof(GraphicsCaptureItem));
             Guid iid = new Guid("79C3F95B-31F7-4EC2-A464-632EF5D30760");
             IntPtr p = interop.CreateForMonitor(monitor, ref iid);
@@ -509,6 +519,6 @@ namespace DockPropio
             // Si detras del vidrio no cambia nada, basta con mirar diez veces por segundo.
             if (!lenta && Environment.TickCount - quieta > 1500) { lenta = true; Opcional(delegate { Ritmo(100); }); }
         }
-        public void Dispose() { mira.Dispose(); dudas.Clear(); cola.FrameArrived -= alLlegar; sesion.Dispose(); cola.Dispose(); }
+        public void Dispose() { mira.Stop(); dudas.Clear(); cola.FrameArrived -= alLlegar; sesion.Dispose(); cola.Dispose(); }
     }
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -109,7 +109,7 @@ namespace DockPropio
 
         public static List<IntPtr> VentanasDeApps()
         {
-            List<IntPtr> r = new List<IntPtr>(); uint yo = (uint)Process.GetCurrentProcess().Id;
+            List<IntPtr> r = new List<IntPtr>(); uint yo = Barra.Yo;
             EnumWindows(delegate(IntPtr h, IntPtr p)
             {
                 if (!IsWindowVisible(h)) return true;
@@ -225,7 +225,7 @@ namespace DockPropio
         public static Rectangle Marco(IntPtr h) { RECT v; return MarcoReal(h, 9, out v, 16) != 0 ? Rectangle.Empty : Rectangle.FromLTRB(v.L, v.T, v.R, v.B); }
         [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
         [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool si);
-        [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+        [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
         // Windows solo cede el primer plano a quien acaba de recibir una orden; un movimiento nulo del raton cuenta como tal.
         public static void AlFrente(IntPtr h)
         {

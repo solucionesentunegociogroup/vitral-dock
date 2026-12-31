@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Instalador de Vitral Dock")]
 [assembly: AssemblyProduct("Vitral Dock")]
-[assembly: AssemblyVersion("0.26.3.0")]
+[assembly: AssemblyVersion("0.26.4.0")]
 
 namespace VitralInstalador
 {

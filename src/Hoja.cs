@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -121,10 +121,10 @@ namespace DockPropio
         }
         public double Medida(string s, double tam, double tope, string fuente = Letra.Normal) { return Buscar(s, tam, tope, fuente).W; }
         // ---------- Piezas de dibujo ----------
-        public Zona Boton(string id, double bx, double by, double bw, double bh, double radio, double base_, double op, Action clic)
+        public Zona Boton(string id, double bx, double by, double bw, double bh, double radio, double base_, double op, Action clic, string dentro = null)
         {
             Zona z = new Zona(); z.R = new RectangleF((float)bx, (float)by, (float)bw, (float)bh); z.Id = id; z.Clic = clic; zonas.Add(z);
-            double o = base_ + (encima == id ? (pulsada != null && pulsada.Id == id ? .16 : .11) : 0); o = Encender(id, o, base_); Fondo(bx, by, bw, bh, radio, o * op, null); return z;
+            double o = base_ + (encima == id || dentro != null && encima != "" && Array.IndexOf(dentro.Split( ), encima) >= 0 ? /* dentro: botones que lleva encima; al pasar a ellos este sigue encendido. */ (pulsada != null && pulsada.Id == id ? .16 : .11) : 0); o = Encender(id, o, base_); Fondo(bx, by, bw, bh, radio, o * op, null); return z;
         }
         // Zona que se pulsa sin dibujarse, para lo que ya ensena por si mismo que esta cogido.
         public Zona Toque(string id, double bx, double by, double bw, double bh, Action clic) { Zona z = new Zona(); z.R = new RectangleF((float)bx, (float)by, (float)bw, (float)bh); z.Id = id; z.Clic = clic; zonas.Add(z); return z; }
@@ -151,7 +151,7 @@ namespace DockPropio
         readonly Lienzo lienzo = new Lienzo(); public readonly EntradaHoja Entrada = new EntradaHoja();
         readonly bool animar; public bool Simulado, Ocupada;
         readonly Action despertar; readonly Func<Estilo> estilo; public Action AlCerrar;
-        readonly Muelle x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, suelto0, suelto, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; public Point? NaceEn; /* Punto del clic que la abre; vale una vez. */ public Func<Contenido, Point> SuIcono; PointF onda; public PointF Fuente { get { return new PointF(zona.X + fuente.X, zona.Y + fuente.Y); } } public PointF VidrioEn { get { return new PointF((float)(zona.X + (bi.X + bd.X) / 2), (float)(zona.Y + (bt.X + bb.X) / 2)); } }
+        readonly Muelle luz = new Muelle(0, 90, 19), x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, suelto0, suelto, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; public Point? NaceEn; /* Punto del clic que la abre; vale una vez. */ public Func<Contenido, Point> SuIcono; PointF onda; public PointF Fuente { get { return new PointF(zona.X + fuente.X, zona.Y + fuente.Y); } } public PointF VidrioEn { get { return new PointF((float)(zona.X + (bi.X + bd.X) / 2), (float)(zona.Y + (bt.X + bb.X) / 2)); } }
         // Un panel con icono propio en el dock sale de el y vuelve a el, se abra con el raton o con el teclado.
         bool DeSuIcono(Contenido c) { if (!c.Flota || SuIcono == null) return false; Point o = SuIcono(c); if (o.IsEmpty || !zona.Contains(o)) return false; fuente = new PointF(o.X - zona.X, o.Y - zona.Y); return true; } readonly Ritmo compas = new Ritmo(); Contenido preparado;
         Captura captura; Rectangle zona, monitor; int pendiente; double antes; IntPtr foco;
@@ -291,6 +291,7 @@ namespace DockPropio
         public void Pulsar(bool conIzquierdo = true) { izquierdo = conIzquierdo; desde = dedo; pulsada = Bajo(); if (pulsada == null && Abierta && !EnVidrio) { Cerrar(); return; } if (conIzquierdo && pulsada != null && pulsada.Arrastre == null && pulsada.R.Height < 90 * E && !Actual.SinOnda) { onda = raton; ondaR = 0; ondaF = .62; } moviendo = conIzquierdo && pulsada == null && Abierta && Actual != null && Actual.Flota; if (pulsada != null && pulsada.Arrastre != null) Mover(new Point((int)raton.X + zona.X, (int)raton.Y + zona.Y)); Despertar(); }
         // Al salir de aqui un arrastre de Windows, el boton se suelta en otro programa.
         public void SoltarBoton() { pulsada = null; izquierdo = moviendo = false; raton = new PointF(-1, -1); Despertar(); }
+        public void Salir() { raton = new PointF(-1, -1); Despertar(); }
         public void Centrar(double x, double y) { centro = x; suelo = y; Medir(); ColocarEntrada(); Despertar(); }
         public void Levantar(MouseButtons b)
         {
@@ -324,9 +325,9 @@ namespace DockPropio
                 e.EtX = (float)(gx + (W - cw) / 2); e.EtY = (float)gy; e.EtW = (float)cw; e.EtH = (float)ch; e.EtRadio = (float)(ch / 2); e.E1 = .46f; e.E3 = .06f; e.Tinte = Math.Min(-.10f, e.Tinte + .34f); e.Contraste = .72f; e.Borde *= 1.25f; e.Curvatura *= 1.25f;
             }
             e.Radio = (float)((Math.Min(Actual.Esquina, 40) + 70 * (1 - suelta)) * E); double cuello = Math.Max(0, 1 - suelta * 1.35); e.BultoX = fuente.X; e.BultoY = fuente.Y; e.BultoR = (float)(24 * E * cuello); e.BultoK = (float)(90 * E); e.Tiembla = (float)(4.5 * E * tiembla); e.Fase = (float)fase; // El hilo que la une a donde nacio se estira y se corta.
-            e.Falta = Lejos > .5 || tiembla > 0 ? 1 : 0; e.Borde = (float)(es.Borde * E); e.Curvatura = (float)(es.Curvatura * E * (1 + .8 * tiembla)); e.Brillo = es.Brillo; // Al moverse, el borde dobla mas la luz.
+            e.Falta = (float)Math.Min(1, Math.Max(Lejos < .5 ? 0 : Lejos / (8 * E), tiembla / .25)); /* Se va apagando al asentarse: de golpe, la ultima fila parpadeaba. */ e.Borde = (float)(es.Borde * E); e.Curvatura = (float)(es.Curvatura * E * (1 + .8 * tiembla)); e.Brillo = es.Brillo; // Al moverse, el borde dobla mas la luz.
             e.OndaX = onda.X; e.OndaY = onda.Y; e.OndaR = (float)ondaR; e.OndaF = (float)(ondaF * ondaF);
-            double lx = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Panel; e.Contraste = 1; e.F3 = 1;
+            luz.Meta = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; if (!animar) luz.Fijar(luz.Meta); else vivo |= luz.Paso(dt); double lx = luz.X; /* La luz de los bordes sigue al raton sin saltar al entrar ni al salir. */ e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Panel; e.Contraste = 1; e.F3 = 1;
             Rectangle uso = Rectangle.FromLTRB((int)(Math.Min(gx, x.X) - 34 * E), (int)(Math.Min(gy, Y) - 34 * E), (int)(Math.Max(gx + W, x.X + w.X) + 34 * E), (int)(Math.Max(gy + A, Y + h.X) + 34 * E)); if (cuello > 0 || !Abierta) uso = Rectangle.Union(uso, Rectangle.FromLTRB((int)(fuente.X - 60 * E), (int)(fuente.Y - 60 * E), (int)(fuente.X + 60 * E), (int)(fuente.Y + 60 * E)));
             RectangleF[] sueltas = Actual.Piezas; float cuaja = e.Opacidad; if (sueltas != null) e.Opacidad = 0; G.Empezar(e, (float)(es.Desenfoque(16) * E), uso); e.Opacidad = cuaja;
             if (sueltas != null) { e.BultoR = 0; e.Falta = 0; e.Tinte *= .42f; e.Contraste = .8f; if (!animar) suelta = 1; Repartir(e, sueltas, x.X + w.X / 2 - Actual.Ancho / 2, DesdeArriba ? Y : Y + h.X - Actual.Alto, suelta); } ultima = e;
@@ -336,7 +337,8 @@ namespace DockPropio
             if (op > .01) {
                 // Lo de dentro se queda clavado a su borde: al crecer el panel solo se destapa lo nuevo.
                 if (W < Actual.Ancho - 1 || A < Actual.Alto - 1) if (Lejos <= 1 && tiembla <= 0) G.Acotar(new Rectangle((int)gx, (int)gy, (int)Math.Ceiling(W), (int)Math.Ceiling(A)));
-                Actual.Pintar(x.X + w.X / 2 - Actual.Ancho / 2, DesdeArriba ? Y : Y + h.X - Actual.Alto, op);
+                double sigue = cap > 0 ? Math.Sign(gy - Y) * Math.Max(0, Math.Min(90 * E, Math.Abs(gy - Y)) - 5 * E) : 0; /* Los ultimos puntos no: tan despacio, las letras irian a saltos. */ // El buscador y lo de debajo viajan con su vidrio, no lo esperan en su sitio.
+                Actual.Pintar(x.X + w.X / 2 - Actual.Ancho / 2, (DesdeArriba ? Y : Y + h.X - Actual.Alto) + sigue, op);
             }
             Zona ahora = Abierta && pulsada == null ? Bajo() : null; if (ahora != null && ahora.Id != encima) vivo = true;
             if (guardar != null) G.Guardar(guardar);

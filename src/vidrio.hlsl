@@ -84,10 +84,12 @@ float4 PsVidrio(Punto i) : SV_Target {
   float2 p = i.pos.xy;
   float3 f = Forma(p);
   float dentro = saturate(.5 - f.x);
+  // Donde dos piezas se separan, sus bordes miran uno contra otro y se anulan: ahi no hay filo, ni curva, ni sombra. Si no, quedaba una mancha oscura con rayas blancas.
+  float limpio = smoothstep(.05, .75, length(f.yz));
 
   float3 sombra = Forma(p - float2(0, 6));
   float ds = max(sombra.x, 0);
-  float oscuro = (.30 * exp(-ds * ds / 170) + .16 * exp(-ds * ds / 14)) * (1 - uFilo.z);
+  float oscuro = (.30 * exp(-ds * ds / 170) + .16 * exp(-ds * ds / 14)) * (1 - uFilo.z) * smoothstep(.05, .75, length(sombra.yz));
   // La luz que atraviesa el vidrio tine un poco la sombra, como en un cristal real.
   float3 tenida = tSuave.SampleLevel(suave, p / uTam.xy, 3).rgb * oscuro * .22 * saturate(sombra.z);
   float4 fuera = float4(tenida, oscuro);
@@ -102,7 +104,7 @@ float4 PsVidrio(Punto i) : SV_Target {
   float s = 1 - max(t, .03), s4 = s * s * s * s;
   float altura = pow(1 - s4, .25) * uForma.z;
   float pendiente = s * s * s * pow(1 - s4, -.75) * uForma.z / uForma.y;
-  float3 n = normalize(float3(g * pendiente, 1));
+  altura *= limpio; pendiente *= limpio; float3 n = normalize(float3(g * pendiente, 1));
 
   // Onda que recorre el vidrio al pulsar un icono.
   float2 desde = p - uOnda.xy; float lejos = max(length(desde), 1);
@@ -133,7 +135,7 @@ float4 PsVidrio(Punto i) : SV_Target {
 
   float frente = dot(g, normalize(uLuz.xy));
   float foco = pow(max(frente, 0), 2) + .5 * pow(max(-frente, 0), 3);
-  float hilo = smoothstep(uFilo.x + .9, uFilo.x - .8, abs(f.x + uFilo.x));
+  float hilo = smoothstep(uFilo.x + .9, uFilo.x - .8, abs(f.x + uFilo.x)) * limpio;
   c += uForma.w * (hilo * (.14 + .66 * foco) + .13 * foco * exp(f.x / 6));
   // El filo descompone un poco la luz, segun hacia donde mira.
   float giro = atan2(g.y, g.x); c += hilo * (.13 * saturate(uTam.w / .02) + 6 * max(uTam.w - .15, 0)) * uForma.w * (.5 + .5 * cos(giro * 2 + float3(0, 2.1, 4.2)));
@@ -183,5 +185,5 @@ float4 Dibujo(Punto i) {
 }
 // Mientras el vidrio fluye, lo de dentro solo se ve donde ya hay vidrio, con el borde suave.
 float4 PsPieza(Punto i) : SV_Target {
-  float4 c = Dibujo(i); return uMas.z > .5 ? c * saturate((-1 - Forma(i.pos.xy).x) / 12) : c;
+  float4 c = Dibujo(i); return uMas.z > 0 ? c * lerp(1, saturate((-1 - Forma(i.pos.xy).x) / 12), uMas.z) : c;
 }

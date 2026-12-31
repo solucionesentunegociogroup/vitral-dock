@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -26,20 +27,20 @@ namespace DockPropio
         {
             get
             {
-                uint ex = 0, yo, p; IntPtr s = GetShellWindow(), h = IntPtr.Zero; if (s != IntPtr.Zero) Win.GetWindowThreadProcessId(s, out ex); using (Process q = Process.GetCurrentProcess()) yo = (uint)q.Id;
+                uint ex = 0, yo, p; IntPtr s = GetShellWindow(), h = IntPtr.Zero; if (s != IntPtr.Zero) Win.GetWindowThreadProcessId(s, out ex); yo = Yo;
                 while ((h = FindWindowEx(IntPtr.Zero, h, "Shell_TrayWnd", null)) != IntPtr.Zero) { Win.GetWindowThreadProcessId(h, out p); if (ex != 0 ? p == ex : p != yo) return h; } return IntPtr.Zero;
             }
         }
-        public static bool Visible { get { return Win.IsWindowVisible(Ventana); } }
-        public static void Ver(bool si) { IntPtr h = Ventana; if (h != IntPtr.Zero && Win.IsWindowVisible(h) != si) Win.ShowWindow(h, si ? 8 : 0); }
+        public static readonly uint Yo = Mio(); static uint Mio() { using (Process q = Process.GetCurrentProcess()) return (uint)q.Id; } public static bool Visible { get { return Win.IsWindowVisible(Ventana); } }
+        public static void Ver(bool si) { IntPtr h = Ventana; if (h != IntPtr.Zero && Win.IsWindowVisible(h) != si) ShowWindowAsync(h, si ? 8 : 0); } [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int c); // Sin esperar: la barra es del Explorador, y si esta ocupado el dock se quedaba parado con el.
         public static Win.RECT Area() { Win.RECT r = new Win.RECT(); SystemParametersInfo(0x30, 0, ref r, 0); return r; }
 
         // Reserva oficial de espacio: el Explorador la libera solo si el programa desaparece.
-        static IntPtr registrada; static int techo;
-        public static void Reservar(IntPtr h, Rectangle m, int arriba)
+        static IntPtr registrada; static int techo; static readonly Queue<Action> cola = new Queue<Action>(); static bool enello; static readonly ManualResetEvent hecho = new ManualResetEvent(true); /* Pedir sitio al Explorador puede tardar decimas: va en otro hilo, de uno en uno y en orden. */ public static void Luego(Action a) { lock (cola) { cola.Enqueue(a); hecho.Reset(); if (enello) return; enello = true; } ThreadPool.QueueUserWorkItem(delegate { while (true) { Action q; lock (cola) { if (cola.Count == 0) { enello = false; hecho.Set(); return; } q = cola.Dequeue(); } try { q(); } catch (Exception) { } } }); } static void Acabar() { hecho.WaitOne(4000); }
+        public static void Reservar(IntPtr h, Rectangle m, int arriba) { Luego(delegate { Reservar_(h, m, arriba); }); } static void Reservar_(IntPtr h, Rectangle m, int arriba)
         {
             if (arriba == techo && registrada == h) return;
-            if (registrada != h) { Liberar(); Pedir(0, h, m, arriba, m.Bottom); registrada = h; }
+            if (registrada != h) { Liberar_(); Pedir(0, h, m, arriba, m.Bottom); registrada = h; }
             byte[] d = Pedir(2, h, m, arriba, m.Bottom); int abajo = BitConverter.ToInt32(d, 36); // Se apoya sobre lo que reserva la barra original.
             Pedir(3, h, m, Math.Min(arriba, abajo), abajo); techo = arriba;
         }
@@ -47,28 +48,28 @@ namespace DockPropio
         public static class Arriba
         {
             static readonly Dictionary<IntPtr, int> mias = new Dictionary<IntPtr, int>(); // Una franja por pantalla.
-            public static void Pedir(IntPtr h, Rectangle m, int a)
+            public static void Pedir(IntPtr h, Rectangle m, int a) { Luego(delegate { Pedir_(h, m, a); }); } static void Pedir_(IntPtr h, Rectangle m, int a)
             {
                 int alto; if (mias.TryGetValue(h, out alto)) { if (alto == a) return; } else Barra.Pedir(0, h, m, m.Top, m.Top + a, 1);
                 byte[] d = Barra.Pedir(2, h, m, m.Top, m.Top + a, 1); int t = BitConverter.ToInt32(d, 28); Barra.Pedir(3, h, m, t, t + a, 1); mias[h] = a;
             }
-            public static void Soltar(IntPtr h) { if (mias.Remove(h)) Barra.Pedir(1, h, Rectangle.Empty, 0, 0); }
-            public static void Soltar() { foreach (IntPtr h in new List<IntPtr>(mias.Keys)) Soltar(h); }
-            public static void Olvidar() { mias.Clear(); }
+            public static void Soltar(IntPtr h) { Luego(delegate { Fuera(h); }); Acabar(); } static void Fuera(IntPtr h) { if (mias.Remove(h)) Barra.Pedir(1, h, Rectangle.Empty, 0, 0); }
+            public static void Soltar() { Luego(delegate { foreach (IntPtr h in new List<IntPtr>(mias.Keys)) Fuera(h); }); }
+            public static void Olvidar() { Luego(mias.Clear); }
         }
         // Franja de abajo para el dock de cada pantalla secundaria. Con alto 0 solo se apunta.
         public static class Abajo
         {
             static readonly List<IntPtr> mias = new List<IntPtr>();
-            public static void Pedir(IntPtr h, Rectangle m, int nada, int a) { if (!mias.Contains(h)) { Barra.Pedir(0, h, m, m.Bottom - a, m.Bottom); mias.Add(h); } if (a <= 0) return; byte[] d = Barra.Pedir(2, h, m, m.Bottom - a, m.Bottom); int abajo = BitConverter.ToInt32(d, 36); Barra.Pedir(3, h, m, Math.Min(m.Bottom - a, abajo), abajo); }
-            public static void Soltar(IntPtr h) { if (mias.Remove(h)) Barra.Pedir(1, h, Rectangle.Empty, 0, 0); }
-            public static void Soltar() { foreach (IntPtr h in mias.ToArray()) Soltar(h); }
+            public static void Pedir(IntPtr h, Rectangle m, int nada, int a) { Luego(delegate { Pedir_(h, m, a); }); } static void Pedir_(IntPtr h, Rectangle m, int a) { if (!mias.Contains(h)) { Barra.Pedir(0, h, m, m.Bottom - a, m.Bottom); mias.Add(h); } if (a <= 0) return; byte[] d = Barra.Pedir(2, h, m, m.Bottom - a, m.Bottom); int abajo = BitConverter.ToInt32(d, 36); Barra.Pedir(3, h, m, Math.Min(m.Bottom - a, abajo), abajo); }
+            public static void Soltar(IntPtr h) { Luego(delegate { Fuera(h); }); Acabar(); } static void Fuera(IntPtr h) { if (mias.Remove(h)) Barra.Pedir(1, h, Rectangle.Empty, 0, 0); }
+            public static void Soltar() { Luego(delegate { foreach (IntPtr h in mias.ToArray()) Fuera(h); }); }
         }
         // Las barras de tareas de las demas pantallas.
         public static bool Otras_ = true;
-        public static void VerOtras(bool si) { Otras_ = si; for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero; ) if (Win.IsWindowVisible(h) != si) Win.ShowWindow(h, si ? 8 : 0); }
-        public static void Liberar() { if (registrada != IntPtr.Zero) Pedir(1, registrada, Rectangle.Empty, 0, 0); registrada = IntPtr.Zero; techo = 0; }
-        public static void Olvidar() { registrada = IntPtr.Zero; techo = 0; }
+        public static void VerOtras(bool si) { Otras_ = si; for (IntPtr h = IntPtr.Zero; (h = FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero; ) if (Win.IsWindowVisible(h) != si) ShowWindowAsync(h, si ? 8 : 0); }
+        public static void Liberar() { Luego(Liberar_); } static void Liberar_() { if (registrada != IntPtr.Zero) Pedir(1, registrada, Rectangle.Empty, 0, 0); registrada = IntPtr.Zero; techo = 0; }
+        public static void Olvidar() { Luego(delegate { registrada = IntPtr.Zero; techo = 0; }); }
         static byte[] Pedir(uint orden, IntPtr h, Rectangle m, int arriba, int abajo, int borde = 3)
         {
             byte[] d = new byte[48]; BitConverter.GetBytes(48).CopyTo(d, 0); BitConverter.GetBytes((long)h).CopyTo(d, 8);
@@ -76,7 +77,7 @@ namespace DockPropio
             BitConverter.GetBytes(m.Left).CopyTo(d, 24); BitConverter.GetBytes(arriba).CopyTo(d, 28); BitConverter.GetBytes(m.Right).CopyTo(d, 32); BitConverter.GetBytes(abajo).CopyTo(d, 36);
             SHAppBarMessage(orden, d); return d;
         }
-        public static void Devolver() { Arriba.Soltar(); Abajo.Soltar(); Liberar(); Ver(true); VerOtras(true); }
+        public static void Devolver() { Arriba.Soltar(); Abajo.Soltar(); Liberar(); Acabar(); Ver(true); VerOtras(true); }
         // Proceso minimo que espera al dock y devuelve la barra aunque este falle o lo cierren a la fuerza.
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int a, bool h, int p);
         [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
@@ -220,7 +221,7 @@ namespace DockPropio
 
                 Barra.Ver(asomada); Reservar(); ArmarEstado(); volVisto = -2; Sistema(); sistema.Start();
             }
-            else { if (!ConBarra) sistema.Stop(); Barra.Liberar(); Barra.Ver(true); ArmarEstado(); }
+            else { if (!ConBarra) sistema.Stop(); Barra.Liberar(); Barra.Luego(delegate { AlVolver(delegate { Recolocar(); Entradas(); Despertar(); }); }); Barra.Ver(true); ArmarEstado(); }
         }
         static readonly bool HayBateria = (SystemInformation.PowerStatus.BatteryChargeStatus & (BatteryChargeStatus.NoSystemBattery | BatteryChargeStatus.Unknown)) == 0;
         void ArmarEstado()
@@ -253,9 +254,9 @@ namespace DockPropio
         {
             if (visto && Moviendose) return;
             // La primera vez hace falta ya; despues la red se mira en otro hilo, para no parar el dibujo.
-            if (!visto) { visto = true; Sistema(Red()); return; }
-            if (mirandoRed) return; mirandoRed = true;
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t = redVista; try { t = Red(); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (!cerrando) Sistema(t); }); } catch (InvalidOperationException) { } });
+            if (!visto) { visto = true; bool m_; int v_ = Sonido.Leer(out m_); Sistema(Red(), v_, m_); return; }
+            if (mirandoRed) return; mirandoRed = true; int era = volVisto;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t = redVista; bool mudo = false; int v = -1; try { t = Red(); } catch (Exception) { } try { v = Sonido.Leer(out mudo); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (cerrando) return; if (era != volVisto && volVisto != -2) v = -9; Sistema(t, v, mudo); }); /* -9: el volumen cambio mientras se miraba y lo leido ya no vale. */ } catch (InvalidOperationException) { } });
         }
         bool mirandoRed;
         static string Red()
@@ -265,9 +266,9 @@ namespace DockPropio
                 if (n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Count > 0) { if (n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) { t = "wifi"; break; } if (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet) t = "cable"; else if (t == "sin") t = "otra"; }
             return t;
         }
-        void Sistema(string t)
+        void Sistema(string t, int v, bool mudo)
         {
-            bool cambio = VerVolumen(); if (t != redVista) { redVista = t; Cambiar(red, t == "wifi" ? "\uE701" : t == "sin" ? "\uEB55" : "\uE839", t == "wifi" ? "Wi-Fi conectado" : t == "sin" ? "Sin conexión" : "Red conectada"); cambio = true; }
+            bool cambio = v != -9 && VerVolumen(v, mudo); if (t != redVista) { redVista = t; Cambiar(red, t == "wifi" ? "\uE701" : t == "sin" ? "\uEB55" : "\uE839", t == "wifi" ? "Wi-Fi conectado" : t == "sin" ? "Sin conexión" : "Red conectada"); cambio = true; }
             if (HayBateria)
             {
                 PowerStatus p = SystemInformation.PowerStatus; int b = (int)Math.Round(p.BatteryLifePercent * 100); bool carga = p.PowerLineStatus == PowerLineStatus.Online; string k = b + (carga ? "+" : "");
@@ -276,9 +277,9 @@ namespace DockPropio
             if (cambio) { Despertar(); Arribas(); }
             if (HojaAbierta && hoja.Actual == centroControl) centroControl.Actualizar();
         }
-        bool VerVolumen()
+        bool VerVolumen() { bool m; int v = Sonido.Leer(out m); return VerVolumen(v, m); } bool VerVolumen(int v, bool mudo)
         {
-            bool mudo; int v = Sonido.Leer(out mudo), clave = mudo ? -10 - v : v; if (clave == volVisto) return false;
+            int clave = mudo ? -10 - v : v; if (clave == volVisto) return false;
             volVisto = clave; Cambiar(volumen, mudo || v <= 0 ? "\uE74F" : v < 34 ? "\uE993" : v < 67 ? "\uE994" : "\uE995", v < 0 ? "Sin audio" : mudo ? "Volumen: silenciado" : "Volumen: " + v + " %"); return true;
         }
         void Cambiar(App a, string simbolo, string nombre) { Grafico.Soltar(ref a.Icono); a.Icono = Simbolo(simbolo); a.Nombre = nombre; a.Ancho = 30; }
