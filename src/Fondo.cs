@@ -47,8 +47,7 @@ namespace DockPropio
         IntPtr dev, ctx, cb, vs, ps, recorte; string hecho = ""; byte[] codigo; readonly List<Lamina> laminas = new List<Lamina>();
         IntPtr Sombra(string entrada, string perfil, int ranura)
         {
-            IntPtr c, e, s; int hr = Grafico.D3DCompile(codigo, (IntPtr)codigo.Length, "paisajes.hlsl", IntPtr.Zero, IntPtr.Zero, entrada, perfil, 1 << 15, 0, out c, out e); if (hr < 0) throw new InvalidOperationException(e == IntPtr.Zero ? hr.ToString("X") : Marshal.PtrToStringAnsi(Grafico.Puntero(e)));
-            Com.Soltar(ref e); Com.Ok(Com.L(dev, ranura, (long)Grafico.Puntero(c), Grafico.Tamano(c), 0, (long)&s)); Com.Soltar(ref c); return s;
+            return Grafico.Crear(dev, Grafico.Compilar(codigo, "paisajes.hlsl", entrada, perfil), ranura);
         }
         void Armar()
         {
@@ -80,7 +79,7 @@ namespace DockPropio
             Win.SetThreadDpi();
             try
             {
-                IntPtr r; Com.Ok(Grafico.D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx)); codigo = Codigo(); vs = Sombra("VsFondo", "vs_5_0", 12); int* d = stackalloc int[6]; d[0] = 48; d[1] = 0; d[2] = 4; d[3] = d[4] = d[5] = 0; Com.Ok(Com.L(dev, 3, (long)d, 0, (long)&r)); cb = r;
+                IntPtr r; Com.Ok(Grafico.D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x28, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx)); codigo = Codigo(); vs = Sombra("VsFondo", "vs_5_0", 12); int* d = stackalloc int[6]; d[0] = 48; d[1] = 0; d[2] = 4; d[3] = d[4] = d[5] = 0; Com.Ok(Com.L(dev, 3, (long)d, 0, (long)&r)); cb = r;
                 int* rs = stackalloc int[10]; rs[0] = 3; rs[1] = 1; rs[2] = rs[3] = rs[4] = rs[5] = 0; rs[6] = 1; rs[7] = rs[8] = rs[9] = 0; Com.Ok(Com.L(dev, 22, (long)rs, (long)&r)); recorte = r;
                 const int cada = 1; Armar();
                 while (!fin)
@@ -136,11 +135,28 @@ namespace DockPropio
             if (fondo == null) return; List<Rectangle> t = new List<Rectangle>(); bool bateria = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline; IntPtr f = Win.GetForegroundWindow(); string k = Win.Clase(f);
             foreach (Screen s in Screen.AllScreens) if (bateria || Cubre(f, k, s.Bounds)) t.Add(s.Bounds); fondo.Tapadas = t.ToArray();
         }
-        Dictionary<string, Textura> muestras; Textura MuestraFondo(string id) { if (muestras == null) { muestras = new Dictionary<string, Textura>(); byte[] c = Fondo.Codigo(); foreach (string[] q in Fondo.Todos) muestras[q[0]] = g.Paisaje(c, q[2], 336, 190, 46, aj.FondoColor); } Textura t; muestras.TryGetValue(id, out t); return t; }
+        readonly Dictionary<string, Textura> muestras = new Dictionary<string, Textura>(); readonly Dictionary<string, IntPtr> pintores = new Dictionary<string, IntPtr>(); bool preparadas; Textura MuestraFondo(string id) { PrepararMuestras(); Textura t; muestras.TryGetValue(id, out t); return t; }
+        // Las muestras de Ajustes se compilan en otro hilo y se pintan de una en una: las seis de golpe paraban la animacion.
+        void PrepararMuestras()
+        {
+            if (preparadas) return; preparadas = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    byte[] c = Fondo.Codigo(); foreach (string[] f in Fondo.Todos)
+                    {
+                        if (cerrando) return; string id = f[0]; IntPtr p = g.Pintor(c, f[2]);
+                        entrada.BeginInvoke((MethodInvoker)delegate { if (cerrando) return; pintores[id] = p; muestras[id] = g.Paisaje(p, 336, 190, 46, aj.FondoColor); if (HojaAbierta) hoja.Despertar(); });
+                    }
+                }
+                catch (Exception) { }
+            });
+        }
         // Fuera de un cuadro a medio dibujar: se vuelven a hacer las dos muestras que cambian de color.
         public void ColorDeFondo(int k)
         {
-            aj.FondoColor = k; aj.Guardar(); if (fondo != null) fondo.Color = k; if (muestras != null) { byte[] c = Fondo.Codigo(); foreach (string[] q in Fondo.Todos) if (Fondo.ConColor(q[0])) { Textura v = muestras[q[0]]; muestras[q[0]] = g.Paisaje(c, q[2], 336, 190, 46, k); Grafico.Soltar(ref v); } } if (HojaAbierta) hoja.Despertar();
+            aj.FondoColor = k; aj.Guardar(); if (fondo != null) fondo.Color = k; foreach (string q in new List<string>(muestras.Keys)) if (Fondo.ConColor(q)) { Textura v = muestras[q]; muestras[q] = g.Paisaje(pintores[q], 336, 190, 46, k); Grafico.Soltar(ref v); } if (HojaAbierta) hoja.Despertar();
         }
     }
 

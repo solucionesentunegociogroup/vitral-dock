@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.26.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.3.0")]
 
 namespace DockPropio
 {
@@ -102,7 +102,7 @@ namespace DockPropio
             SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); if (fondo != null) { fondo.Quitar(); fondo = null; AplicarFondo(); } };
             Application.Idle += delegate { Girar(); };
             lienzo.Show(); minis.Show(); entrada.Show();
-            ultima = Win.GetForegroundWindow(); Refrescar(); Reiniciar(); Despertar(); PrepararHojas(dir);
+            ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); PrepararHojas(dir); armado = true; Reiniciar(); Despertar();
         }
 
         // ---------- Aplicaciones ----------
@@ -201,11 +201,12 @@ namespace DockPropio
             g.Mudar(zona.Width, zona.Height, zona.X - v.X, zona.Y - v.Y); if (nacido && lienzo.Visible) Cuadro(null); Reiniciar();
         }
         void Reiniciar() { if (captura != null) { captura.Dispose(); captura = null; } Mostrar(); }
+        bool armado; // Mientras nace, cada pieza pedia su captura y tiraba la anterior: se hace una sola, al final.
         void Mostrar()
         {
             oculto.Meta = completa || asomada || (aj.Ocultar && !sobre && !menuAbierto && !(HojaAbierta && !hoja.DesdeArriba) && arrastrada == null && traida == null) ? 1 : 0;
             if (superior != null) superior.Mostrar(BarraVisible, monitor);
-            if ((oculto.Meta == 0 || BarraVisible || ConWidgets) && captura == null)
+            if ((oculto.Meta == 0 || BarraVisible || ConWidgets) && armado && captura == null)
             {
                 bool bateria = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
                 captura = new Captura(g, Win.MonitorFromPoint(new Point(monitor.X + 5, monitor.Y + 5), 1), bateria ? 66 : 33, Llego);
@@ -487,10 +488,13 @@ namespace DockPropio
         void Despertar() { activo = true; Empujar(); }
         void Empujar() { if (!encolado && entrada.IsHandleCreated) { encolado = true; entrada.BeginInvoke((Action)delegate { encolado = false; }); } }
         public static int Quietos; bool Moviendose { get { return (activo || (hoja != null && hoja.Activa) || (superior != null && superior.Activa) || (globo != null && globo.Activa) || (indica != null && indica.Activa) || (mandos != null && mandos.Activa) || (guia != null && guia.Activa) || (panorama != null && panorama.Activa) || otras.Exists(Viva) || gemelos.Exists(delegate(Gemelo q) { return q.Activa; }) || widgets.Exists(delegate(Widget w) { return w.Activa; })); } }
+        static int Uno(bool v) { return v ? 1 : 0; }
+        int Movidas() { int n = Uno(activo) + Uno(hoja != null && hoja.Activa) + Uno(globo != null && globo.Activa) + Uno(indica != null && indica.Activa) + Uno(mandos != null && mandos.Activa) + Uno(guia != null && guia.Activa) + Uno(panorama != null && panorama.Activa) + Uno(superior != null && superior.Activa); foreach (Superior s in otras) n += Uno(s.Activa); foreach (Gemelo q in gemelos) n += Uno(q.Activa); foreach (Widget w in widgets) n += Uno(w.Activa); return n; }
+        public double Nacio; // Milisegundos desde que se abre el programa hasta que el vidrio tiene que ensenar.
         void Girar()
         {
             Win.MSG m;
-            while (Moviendose && !Win.PeekMessage(out m, IntPtr.Zero, 0, 0, 0)) { if (activo) Cuadro(null); if (hoja != null && hoja.Activa) hoja.Cuadro(null); if (globo != null && globo.Activa) globo.Cuadro(null); if (indica != null && indica.Activa) indica.Cuadro(null); if (mandos != null && mandos.Activa) mandos.Cuadro(null); if (guia != null && guia.Activa) guia.Cuadro(null); if (panorama != null && panorama.Activa) panorama.Cuadro(null); if (superior != null && superior.Activa) superior.Cuadro(null); foreach (Superior s in otras) if (s.Activa) s.Cuadro(null); foreach (Gemelo q in gemelos) if (q.Activa) q.Cuadro(null); foreach (Widget w in widgets) if (w.Activa) w.Cuadro(null); } if (!Moviendose) Quietos++; // Quietos: para medir la fluidez solo mientras algo se mueve.
+            while (Moviendose && !Win.PeekMessage(out m, IntPtr.Zero, 0, 0, 0)) { Grafico.Faltan = Movidas(); if (activo) Cuadro(null); if (hoja != null && hoja.Activa) hoja.Cuadro(null); if (globo != null && globo.Activa) globo.Cuadro(null); if (indica != null && indica.Activa) indica.Cuadro(null); if (mandos != null && mandos.Activa) mandos.Cuadro(null); if (guia != null && guia.Activa) guia.Cuadro(null); if (panorama != null && panorama.Activa) panorama.Cuadro(null); if (superior != null && superior.Activa) superior.Cuadro(null); foreach (Superior s in otras) if (s.Activa) s.Cuadro(null); foreach (Gemelo q in gemelos) if (q.Activa) q.Cuadro(null); foreach (Widget w in widgets) if (w.Activa) w.Cuadro(null); } Grafico.Faltan = 0; if (!Moviendose) Quietos++; // Quietos: para medir la fluidez solo mientras algo se mueve.
         }
 
         void Texto(string s) { Grafico.Soltar(ref texto); texto = Escribir(s, 13, 1000, out textoW, out textoH); }
@@ -501,7 +505,7 @@ namespace DockPropio
         {
             compas.En(monitor); double t = cronometro.Elapsed.TotalSeconds, dt = compas.Paso(t, activo && t - antes < .1); antes = t;
             if (!animar) dt = .033;
-            if (!nacido) { nacer = t; nacido = g.FondoListo; }
+            if (!nacido) { nacer = t; nacido = g.FondoListo; if (nacido && Nacio == 0) using (Process yo = Process.GetCurrentProcess()) Nacio = (DateTime.Now - yo.StartTime).TotalMilliseconds; }
             double vida = t - nacer; bool cayendo = animar && vida < Caida; int orden = 0;
             App senalada = arrastrada ?? (enPanel ? panelDe : encima.Meta == 1 ? Bajo(new Point((int)px + zona.X, raton.Y)) : null);
             bool vivo = nacido && animar && vida < Caida + apps.Count * .05; if (!cerrando) Senalar(senalada);
@@ -678,7 +682,9 @@ namespace DockPropio
                 if (!nueva) return;
                 // Las pruebas abren y cierran su propio Mapa de caracteres: si ya hay uno, es de la persona y no se empieza.
                 if (args.Length == 2 && Process.GetProcessesByName("charmap").Length > 0) { Directory.CreateDirectory(args[1]); File.WriteAllText(Path.Combine(args[1], "datos.txt"), "Cierra antes el Mapa de caracteres."); return; }
-                Win.SetProcessDpiAwarenessContext((IntPtr)(-4));
+                // .NET apunta que funciones se usan al nacer y la vez siguiente las prepara en otro hilo.
+                try { System.Runtime.ProfileOptimization.SetProfileRoot(AppDomain.CurrentDomain.BaseDirectory); System.Runtime.ProfileOptimization.StartProfile("arranque.perf"); } catch (Exception) { }
+                Grafico.Adelantar(); Win.SetProcessDpiAwarenessContext((IntPtr)(-4));
                 Application.EnableVisualStyles();
                 // Al entrar en Windows se abre antes que nadie: espera a que el Explorador tenga su barra.
                 if (args.Length == 1 && args[0] == "--inicio") for (int i = 0; i < 200 && Barra.Ventana == IntPtr.Zero; i++) Thread.Sleep(100);

@@ -106,17 +106,16 @@ namespace DockPropio
                 psVidrio = padre.psVidrio; psPieza = padre.psPieza; cbEscena = padre.cbEscena; cbPieza = padre.cbPieza; muestreo = padre.muestreo; mezcla = padre.mezcla; recorte = padre.recorte;
                 Ventana(ventana, ancho, alto); return;
             }
-            int hr = D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx);
-            if (hr < 0) Com.Ok(D3D11CreateDevice(IntPtr.Zero, 5, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx));
+            // 8: sin los hilos de ayuda del controlador. Para tan poco dibujo gastaban cuatro veces mas que el propio dibujo.
+            System.Threading.Tasks.Task<IntPtr[]> hecha = System.Threading.Interlocked.Exchange(ref tarjeta, null); IntPtr[] dc = hecha == null ? Tarjeta() : hecha.Result; dev = dc[0]; ctx = dc[1];
+            if (dev == IntPtr.Zero) Com.Ok(D3D11CreateDevice(IntPtr.Zero, 5, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx));
             IntPtr hilos = Com.Como(ctx, "9B7E4E00-342C-4106-A19F-4F2704F689F0");
             Com.L(hilos, 5, 1); Com.Soltar(ref hilos);
             dxgi = Com.Como(dev, "54ec77fa-1377-44e6-8c32-88fd5f44c84c");
             IntPtr rt; Com.Ok(CreateDirect3D11DeviceFromDXGIDevice(dxgi, out rt));
             Dispositivo = (IDirect3DDevice)Marshal.GetObjectForIUnknown(rt); Marshal.Release(rt);
 
-            byte[] hlsl;
-            using (var s = typeof(Grafico).Assembly.GetManifestResourceStream("vidrio.hlsl"))
-            using (var m = new MemoryStream()) { s.CopyTo(m); hlsl = m.ToArray(); }
+            byte[] hlsl = Vidrio();
             vsPantalla = Sombreador(hlsl, "VsPantalla", "vs_5_0", 12);
             vsPieza = Sombreador(hlsl, "VsPieza", "vs_5_0", 12);
             psDesenfoque = Sombreador(hlsl, "PsDesenfoque", "ps_5_0", 15);
@@ -155,17 +154,28 @@ namespace DockPropio
             Preparar(ancho, alto);
         }
 
+        // Cada sombreador se compila una vez y queda guardado. Se puede llamar desde cualquier hilo.
+        static readonly System.Collections.Generic.Dictionary<string, Lazy<byte[]>> compilados = new System.Collections.Generic.Dictionary<string, Lazy<byte[]>>();
+        static byte[] Vidrio() { using (Stream s = typeof(Grafico).Assembly.GetManifestResourceStream("vidrio.hlsl")) using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); } }
+        // Al nacer: los dos sombreadores largos se adelantan en otros hilos mientras el dock lee sus iconos.
+        static System.Threading.Tasks.Task<IntPtr[]> tarjeta;
+        static IntPtr[] Tarjeta() { IntPtr d, c; return D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x28, IntPtr.Zero, 0, 7, out d, IntPtr.Zero, out c) < 0 ? new IntPtr[2] : new[] { d, c }; }
+        public static void Adelantar() { tarjeta = System.Threading.Tasks.Task.Factory.StartNew<IntPtr[]>(Tarjeta); foreach (string q in new[] { "PsVidrio", "PsPieza" }) { string e = q; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Compilar(Vidrio(), "vidrio.hlsl", e, "ps_5_0"); } catch (Exception) { } }); } }
+        internal static byte[] Compilar(byte[] src, string archivo, string entrada, string perfil)
+        {
+            string k = archivo + "|" + entrada; Lazy<byte[]> l; lock (compilados) if (!compilados.TryGetValue(k, out l)) compilados[k] = l = new Lazy<byte[]>(delegate { return Hacer(src, archivo, entrada, perfil); }); return l.Value; // Si otro hilo ya lo esta haciendo, se le espera.
+        }
+        static byte[] Hacer(byte[] src, string archivo, string entrada, string perfil)
+        {
+            byte[] r; IntPtr c, e; int hr = D3DCompile(src, (IntPtr)src.Length, archivo, IntPtr.Zero, IntPtr.Zero, entrada, perfil, 1 << 15, 0, out c, out e);
+            if (hr < 0) throw new InvalidOperationException("Error en el shader " + entrada + ": " + (e == IntPtr.Zero ? hr.ToString("X") : Marshal.PtrToStringAnsi(Puntero(e)))); Com.Soltar(ref e);
+            r = new byte[(int)Tamano(c)]; Marshal.Copy(Puntero(c), r, 0, r.Length); Com.Soltar(ref c); return r;
+        }
+        internal static IntPtr Crear(IntPtr dev, byte[] c, int ranura) { IntPtr s; fixed (byte* p = c) Com.Ok(Com.L(dev, ranura, (long)p, c.Length, 0, (long)&s)); return s; }
+        public IntPtr Pintor(byte[] codigo, string entrada) { return Crear(dev, Compilar(codigo, "paisajes.hlsl", entrada, "ps_5_0"), 15); }
         IntPtr Sombreador(byte[] src, string entrada, string perfil, int ranura)
         {
-            IntPtr codigo, err;
-            int hr = D3DCompile(src, (IntPtr)src.Length, "vidrio.hlsl", IntPtr.Zero, IntPtr.Zero, entrada, perfil, 1 << 15, 0, out codigo, out err);
-            if (hr < 0)
-                throw new InvalidOperationException("Error en el shader " + entrada + ": " + (err == IntPtr.Zero ? hr.ToString("X") : Marshal.PtrToStringAnsi(Puntero(err))));
-            Com.Soltar(ref err);
-            IntPtr s;
-            Com.Ok(Com.L(dev, ranura, (long)Puntero(codigo), Tamano(codigo), 0, (long)&s));
-            Com.Soltar(ref codigo);
-            return s;
+            return Crear(dev, Compilar(src, "vidrio.hlsl", entrada, perfil), ranura);
         }
         delegate IntPtr Obtener(IntPtr o);
         static IntPtr Blob(IntPtr o, int r) { return ((Obtener)Marshal.GetDelegateForFunctionPointer((*(IntPtr**)o)[r], typeof(Obtener)))(o); }
@@ -206,10 +216,10 @@ namespace DockPropio
         }
 
         // Un fondo animado quieto, en pequeno, para elegirlo en Ajustes. Fuera de un cuadro a medio dibujar.
-        public Textura Paisaje(byte[] codigo, string entrada, int w, int h, float t, int color = 0)
+        public Textura Paisaje(IntPtr ps, int w, int h, float t, int color = 0)
         {
-            IntPtr ps = Sombreador(codigo, entrada, "ps_5_0", 15), cb = cbPieza; Textura s = Crear(w, h, true, false); float* c = stackalloc float[12]; for (int i = 0; i < 12; i++) c[i] = 0; c[0] = w; c[1] = h; c[2] = t; c[3] = c[4] = color; c[5] = 1; int* q = stackalloc int[4]; q[0] = q[1] = 0; q[2] = w; q[3] = h;
-            Subir(cbPieza, c); Texturas(IntPtr.Zero, IntPtr.Zero); Com.L(ctx, 35, 0, 0, 0xffffffffL); Destino(s.Pintar); Vista(w, h); Com.L(ctx, 45, 1, (long)q); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&cb); Com.L(ctx, 11, (long)vsPantalla, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); Destino(IntPtr.Zero); Com.L(ctx, 54, (long)s.Ver); Com.Soltar(ref ps); return s;
+            IntPtr cb = cbPieza; Textura s = Crear(w, h, true, false); float* c = stackalloc float[12]; for (int i = 0; i < 12; i++) c[i] = 0; c[0] = w; c[1] = h; c[2] = t; c[3] = c[4] = color; c[5] = 1; int* q = stackalloc int[4]; q[0] = q[1] = 0; q[2] = w; q[3] = h;
+            Subir(cbPieza, c); Texturas(IntPtr.Zero, IntPtr.Zero); Com.L(ctx, 35, 0, 0, 0xffffffffL); Destino(s.Pintar); Vista(w, h); Com.L(ctx, 45, 1, (long)q); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&cb); Com.L(ctx, 11, (long)vsPantalla, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); Destino(IntPtr.Zero); Com.L(ctx, 54, (long)s.Ver); return s;
         }
 
         void Preparar(int w, int h)
@@ -372,10 +382,12 @@ namespace DockPropio
             c[8] = tono[0]; c[9] = tono[1]; c[10] = tono[2]; c[11] = (float)valor; Subir(cbPieza, c); Texturas(t.Ver, IntPtr.Zero); Com.L(ctx, 13, 4, 0);
         }
 
+        // Cuantas superficies quedan por ensenar en esta vuelta. Solo la ultima espera a la pantalla: si esperan todas, se frenan unas a otras.
+        public static int Faltan;
         public bool Presentar()
         {
             Texturas(IntPtr.Zero, IntPtr.Zero); if (AlPresentar != null) AlPresentar(this);
-            return Com.L(cadena, 8, 1, 0) >= 0;
+            return Com.L(cadena, 8, --Faltan > 0 ? 0 : 1, 0) >= 0;
         }
 
         // Solo para pruebas: une el fondo capturado con lo dibujado, porque el dock no sale en capturas.

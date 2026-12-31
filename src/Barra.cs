@@ -251,11 +251,23 @@ namespace DockPropio
         bool visto; // Mirar la red tarda: a media animacion se deja para la siguiente vuelta.
         void Sistema()
         {
-            if (visto && Moviendose) return; visto = true;
-            bool cambio = VerVolumen();
+            if (visto && Moviendose) return;
+            // La primera vez hace falta ya; despues la red se mira en otro hilo, para no parar el dibujo.
+            if (!visto) { visto = true; Sistema(Red()); return; }
+            if (mirandoRed) return; mirandoRed = true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t = redVista; try { t = Red(); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (!cerrando) Sistema(t); }); } catch (InvalidOperationException) { } });
+        }
+        bool mirandoRed;
+        static string Red()
+        {
+
             string t = "sin"; foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces())
                 if (n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Count > 0) { if (n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) { t = "wifi"; break; } if (n.NetworkInterfaceType == NetworkInterfaceType.Ethernet) t = "cable"; else if (t == "sin") t = "otra"; }
-            if (t != redVista) { redVista = t; Cambiar(red, t == "wifi" ? "\uE701" : t == "sin" ? "\uEB55" : "\uE839", t == "wifi" ? "Wi-Fi conectado" : t == "sin" ? "Sin conexión" : "Red conectada"); cambio = true; }
+            return t;
+        }
+        void Sistema(string t)
+        {
+            bool cambio = VerVolumen(); if (t != redVista) { redVista = t; Cambiar(red, t == "wifi" ? "\uE701" : t == "sin" ? "\uEB55" : "\uE839", t == "wifi" ? "Wi-Fi conectado" : t == "sin" ? "Sin conexión" : "Red conectada"); cambio = true; }
             if (HayBateria)
             {
                 PowerStatus p = SystemInformation.PowerStatus; int b = (int)Math.Round(p.BatteryLifePercent * 100); bool carga = p.PowerLineStatus == PowerLineStatus.Online; string k = b + (carga ? "+" : "");

@@ -31,7 +31,7 @@ float4 Ps(float4 pos : SV_Position) : SV_Target {
         // lamina: donde se ve. taller: ventana fuera de la pantalla donde Windows pone la vista para poder leerla.
         public Malla(IntPtr lamina, IntPtr taller, Action llega)
         {
-            IntPtr r; Com.Ok(Grafico.D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx));
+            IntPtr r; Com.Ok(Grafico.D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x28, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx));
             IntPtr q = Com.Como(ctx, "9B7E4E00-342C-4106-A19F-4F2704F689F0"); Com.L(q, 5, 1); Com.Soltar(ref q);
             dxgi = Com.Como(dev, "54ec77fa-1377-44e6-8c32-88fd5f44c84c"); q = Com.Como(dev, "77db970f-6276-48ba-ba28-070143b4392c"); Com.L(q, 12, 1); Com.Soltar(ref q); // Un cuadro en cola como mucho.
             Com.Ok(Grafico.CreateDirect3D11DeviceFromDXGIDevice(dxgi, out q)); rt = (IDirect3DDevice)Marshal.GetObjectForIUnknown(q); Marshal.Release(q);
@@ -52,8 +52,7 @@ float4 Ps(float4 pos : SV_Position) : SV_Target {
         void SinBorde() { sesion.IsBorderRequired = false; }
         IntPtr Sombreador(string entrada, string perfil, int ranura)
         {
-            byte[] src = Encoding.ASCII.GetBytes(Codigo); IntPtr c, e, s; if (Grafico.D3DCompile(src, (IntPtr)src.Length, "malla", IntPtr.Zero, IntPtr.Zero, entrada, perfil, 1 << 15, 0, out c, out e) < 0) throw new InvalidOperationException("Error en el shader " + entrada + ": " + (e == IntPtr.Zero ? "" : Marshal.PtrToStringAnsi(Grafico.Puntero(e))));
-            Com.Soltar(ref e); Com.Ok(Com.L(dev, ranura, (long)Grafico.Puntero(c), Grafico.Tamano(c), 0, (long)&s)); Com.Soltar(ref c); return s;
+            return Grafico.Crear(dev, Grafico.Compilar(Encoding.ASCII.GetBytes(Codigo), "malla", entrada, perfil), ranura);
         }
         void Lienzo_() { IntPtr r, buf; Guid g = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"); Com.Ok(Com.L(cadena, 9, 0, (long)&g, (long)&buf)); Com.Ok(Com.L(dev, 9, (long)buf, 0, (long)&r)); rtv = r; Com.Soltar(ref buf); }
         public void Medir(int w, int h) { if (w == ancho && h == alto) return; Com.L(ctx, 110); Com.Soltar(ref rtv); Com.L(ctx, 111); ancho = w; alto = h; Com.Ok(Com.L(cadena, 13, 0, w, h, 0, 0)); Lienzo_(); }

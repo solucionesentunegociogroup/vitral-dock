@@ -89,7 +89,7 @@ namespace DockPropio
         void PonerTamano(int v) { if (v == aj.Icono) return; aj.Icono = v; textoDe = null; encaja.Stop(); encaja.Start(); Disponer(); Entradas(); Despertar(); if (HojaAbierta) hoja.Despertar(); }
         void PonerAumento(int v) { if (v == aj.Aumento) return; aj.Aumento = v; encaja.Stop(); encaja.Start(); Disponer(); Despertar(); if (HojaAbierta) hoja.Despertar(); }
         public Preferencias PreferenciasDe { get { return preferencias; } }
-        public void AbrirAjustes() { inicia = null; Flotar(preferencias); }
+        public void AbrirAjustes() { inicia = null; PrepararMuestras(); Flotar(preferencias); }
         public void AbrirBuscar() { CerrarPanel(); hoja.Abrir(busca, monitor.X + monitor.Width / 2, monitor.Y + monitor.Height * .22, monitor, true); }
 
         // 1 y -1 avanzan, 2 y -2 cambian de fila, 3 elige y 4 cancela.

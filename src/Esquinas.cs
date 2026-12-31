@@ -21,6 +21,42 @@ namespace DockPropio
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint c, out byte a, out uint f);
 
+        // La sombra que Windows pone a sus ventanas, medida: dos desenfoques de su caja. Por filas: clara activa, clara de atras, oscura activa, oscura de atras; arriba y abajo.
+        static readonly double[][] Sombras = { new[] { .231, 31.370, 16.515, .108, 6.611, 2.090 }, new[] { .343, 59.341, 39.645, .156, 6.625, 6.602 }, new[] { .112, 15.325, 12.397, .103, 5.889, 1.457 }, new[] { .270, 11.365, 3.465, .053, 6.325, 109.639 }, new[] { .508, 30.788, 14.694, .281, 6.921, 2.012 }, new[] { .456, 7.954, 5.879, .705, 69.506, 43.105 }, new[] { .310, 11.788, 7.780, .168, 4.907, .518 }, new[] { .311, 25.003, 24.112, .347, 5.860, 3.516 } };
+        static double Phi(double x) { double t = 1 / (1 + .3275911 * Math.Abs(x)), e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.Exp(-x * x); return x < 0 ? -e : e; }
+        static double Mancha(double x, double y, double s, double dy) { const double W = 224, H = 131; s *= 1.41421356; y -= dy; return .25 * (Phi(x / s) - Phi((x - W) / s)) * (Phi(y / s) - Phi((y - H) / s)); } // La caja con la que se midio.
+        static double Oscuridad(double[] p, double x, double y) { return 1 - (1 - p[0] * Mancha(x, y, p[1], p[2])) * (1 - p[3] * Mancha(x, y, p[4], p[5])); }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Mezcla { public byte Op, Marca, Alfa, Formato; }
+        [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dc, IntPtr p, ref Size t, IntPtr de, ref Point o, int c, ref Mezcla m, int f);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr h); [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr d, IntPtr o); [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o); [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr d);
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+        readonly Dictionary<int, Bitmap> sombras = new Dictionary<int, Bitmap>();
+        // Lo que falta en la esquina recortada: la sombra, que sigue igual que alrededor, y el contorno fino de la ventana, que ahora va por la curva.
+        Bitmap Sombra(int k, int modo, int r)
+        {
+            Bitmap b; int clave = modo * 4 + k; if (sombras.TryGetValue(clave, out b)) return b; bool abajo = k >= 2; double[] p = Sombras[modo * 2 + (abajo ? 1 : 0)]; double e = escala; b = new Bitmap(r, r, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            System.Drawing.Imaging.BitmapData q = b.LockBits(new Rectangle(0, 0, r, r), System.Drawing.Imaging.ImageLockMode.WriteOnly, b.PixelFormat); int[] fila = new int[r]; double borde = Math.Max(1, Math.Round(e)), dentro = r - borde;
+            for (int y = 0; y < r; y++)
+            {
+                for (int x = 0; x < r; x++)
+                {
+                    int fuera = 0, linea = 0; for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { double u = r - (x + (i + .5) / 8), v = r - (y + (j + .5) / 8), d = u * u + v * v; if (d > dentro * dentro) fuera++; if (d > dentro * dentro && d <= r * (double)r) linea++; }
+                    double s = Oscuridad(p, (x + .5) / e, abajo ? 131 - (y + .5) / e : (y + .5) / e) * fuera / 64, l = .405 * linea / 64, a = 1 - (1 - s) * (1 - l); int c = (int)Math.Round(116 * l); fila[k % 2 == 0 ? x : r - 1 - x] = (int)Math.Round(a * 255) << 24 | c << 16 | c << 8 | c;
+                }
+                Marshal.Copy(fila, 0, (IntPtr)((long)q.Scan0 + (long)(abajo ? r - 1 - y : y) * q.Stride), r);
+            }
+            b.UnlockBits(q); return sombras[clave] = b;
+        }
+        static int Modo(IntPtr h, bool activa) { int v; return (DwmGetWindowAttribute(h, 20, out v, 4) >= 0 && v != 0 ? 2 : 0) + (activa ? 0 : 1); }
+        void Sombrear(Caso c)
+        {
+            int m = Modo(c.V, Win.GetForegroundWindow() == c.V); if (c.Sombras.Count == 0 || c.Modo == m) return; c.Modo = m;
+            for (int k = 0; k < 4; k++)
+            {
+                Bitmap b = Sombra(k, m, c.R); IntPtr dc = CreateCompatibleDC(IntPtr.Zero), i = b.GetHbitmap(Color.FromArgb(0)), era = SelectObject(dc, i); Point o = Point.Empty; Size t = b.Size; Mezcla z = new Mezcla(); z.Alfa = 255; z.Formato = 1;
+                try { UpdateLayeredWindow(c.Sombras[k].Handle, IntPtr.Zero, IntPtr.Zero, ref t, dc, ref o, 0, ref z, 2); } finally { SelectObject(dc, era); DeleteObject(i); DeleteDC(dc); }
+            }
+        }
         sealed class Capa : Form
         {
             readonly Rectangle sitio;
@@ -28,16 +64,16 @@ namespace DockPropio
             protected override CreateParams CreateParams { get { CreateParams c = base.CreateParams; c.ExStyle |= 0x80000 | 0x8000000 | 0x20 | 0x80; c.Style = unchecked((int)0x80000000); c.X = sitio.X; c.Y = sitio.Y; c.Width = sitio.Width; c.Height = sitio.Height; return c; } }
             protected override bool ShowWithoutActivation { get { return true; } }
         }
-        sealed class Caso { public IntPtr V; public Rectangle De; public string Firma; public readonly List<Capa> Capas = new List<Capa>(); public readonly List<IntPtr> Minis = new List<IntPtr>(); }
+        sealed class Caso { public int Modo = -1, R; public readonly List<Capa> Sombras = new List<Capa>(); public IntPtr V; public Rectangle De; public string Firma; public readonly List<Capa> Capas = new List<Capa>(); public readonly List<IntPtr> Minis = new List<IntPtr>(); }
         struct Tramo { public int X, Y, An; public byte Op; }
         struct Detras { public IntPtr V; public Rectangle De; public Point Origen; }
 
         const int Tope = 12; readonly Thread hilo; Control ancla; volatile int radio; readonly Dictionary<IntPtr, Caso> casos = new Dictionary<IntPtr, Caso>(); readonly Win.EventoProc oye; readonly List<IntPtr> ganchos = new List<IntPtr>();
-        System.Windows.Forms.Timer tras, ronda; IntPtr moviendo; Capa negra; List<Tramo> tramos; int hechos; volatile string fallo = "";
+        System.Windows.Forms.Timer tras, ronda; IntPtr moviendo; List<Tramo> tramos, llenos; int hechos; readonly double escala; volatile string fallo = "";
         public volatile string Diario = ""; public string Fallo { get { return fallo; } }
         public volatile int Cuantas, Vueltas;
         public int Radio { get { return radio; } set { if (radio == value) return; radio = value; Pedir_(); } }
-        public Esquinas(int radio) { this.radio = radio; oye = Oir; hilo = new Thread(Correr); hilo.IsBackground = true; hilo.Name = "Esquinas"; hilo.SetApartmentState(ApartmentState.STA); hilo.Start(); }
+        public Esquinas(int radio, double escala) { this.radio = radio; this.escala = escala; oye = Oir; hilo = new Thread(Correr); hilo.IsBackground = true; hilo.Name = "Esquinas"; hilo.SetApartmentState(ApartmentState.STA); hilo.Start(); }
         public void Quitar() { try { if (ancla != null) ancla.BeginInvoke((Action)Application.ExitThread); } catch (InvalidOperationException) { } hilo.Join(1200); }
         void Pedir_() { try { if (ancla != null) ancla.BeginInvoke((Action)delegate { Pedir(15); }); } catch (InvalidOperationException) { } }
 
@@ -46,13 +82,13 @@ namespace DockPropio
             Win.SetThreadDpi();
             try
             {
-                ancla = new Control(); IntPtr n = ancla.Handle; negra = new Capa(new Rectangle(-32000, -32000, 16, 16), Color.Black); negra.Show(); Win.SetLayeredWindowAttributes(negra.Handle, 0, 255, 2);
+                ancla = new Control(); IntPtr n = ancla.Handle;
                 tras = new System.Windows.Forms.Timer(); tras.Tick += delegate { tras.Stop(); Repasar(); }; ronda = new System.Windows.Forms.Timer(); ronda.Interval = 1500; ronda.Tick += delegate { if (!tras.Enabled) Repasar(); }; ronda.Start();
-                foreach (uint[] r in new[] { new uint[] { 3, 3 }, new uint[] { 0x0A, 0x0B }, new uint[] { 0x16, 0x17 }, new uint[] { 0x8001, 0x8003 }, new uint[] { 0x800B, 0x800B }, new uint[] { 0x8017, 0x8018 } }) ganchos.Add(Win.SetWinEventHook(r[0], r[1], IntPtr.Zero, oye, 0, 0, 2));
+                foreach (uint[] r in new[] { new uint[] { 3, 3 }, new uint[] { 0x0A, 0x0B }, new uint[] { 0x16, 0x17 }, new uint[] { 0x8001, 0x8003 }, new uint[] { 0x800B, 0x800B }, new uint[] { 0x8017, 0x8018 } }) ganchos.Add(Win.SetWinEventHook(r[0], r[1], IntPtr.Zero, oye, 0, 0, r[0] == 3 ? 0u : 2u)); // Tambien cuando pasa delante un panel propio: la ventana de atras cambia de sombra.
                 Pedir(200); Application.Run();
             }
             catch (Exception x) { fallo = x.Message; }
-            finally { foreach (IntPtr g in ganchos) Win.UnhookWinEvent(g); foreach (Caso c in new List<Caso>(casos.Values)) Soltar(c); if (negra != null) negra.Dispose(); if (ancla != null) ancla.Dispose(); }
+            finally { foreach (IntPtr g in ganchos) Win.UnhookWinEvent(g); foreach (Caso c in new List<Caso>(casos.Values)) Soltar(c); foreach (Bitmap b in sombras.Values) b.Dispose(); if (ancla != null) ancla.Dispose(); }
         }
         void Pedir(int ms) { tras.Stop(); tras.Interval = ms; tras.Start(); }
         void Oir(IntPtr g, uint ev, IntPtr h, int obj, int hijo, uint hilo, uint ms)
@@ -65,7 +101,7 @@ namespace DockPropio
                 if (Sitio(h) != c.De) { Soltar(c); Pedir(120); } return;
             }
             if (ev == 0x0A) { moviendo = h; return; } if (ev == 0x0B) { moviendo = IntPtr.Zero; Pedir(30); return; }
-            if (ev == 3) { if (casos.TryGetValue(h, out c)) Subir(c); Pedir(60); return; }
+            if (ev == 3) { foreach (Caso q in casos.Values) Sombrear(q); if (casos.TryGetValue(h, out c)) Subir(c); Pedir(60); return; }
             if ((ev == 0x16 || ev == 0x8001) && casos.TryGetValue(h, out c)) Soltar(c);
             if (Win.GetAncestor(h, 2) == h || ev == 0x8001) Pedir(90);
         }
@@ -79,7 +115,7 @@ namespace DockPropio
             return !Dock.Cubre(h, Win.Clase(h), Screen.FromHandle(h).Bounds);
         }
         // Cuanto tapa cada punto de la esquina de arriba a la izquierda. Los de en medio, uno a uno.
-        static List<Tramo> Medir(int r)
+        static List<Tramo> Medir(int r, double corte)
         {
             List<Tramo> l = new List<Tramo>();
             for (int y = 0; y < r; y++)
@@ -87,15 +123,16 @@ namespace DockPropio
                 int lleno = 0;
                 for (int x = 0; x < r; x++)
                 {
-                    int d = 0; for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { double u = r - (x + (i + .5) / 8), v = r - (y + (j + .5) / 8); if (u * u + v * v > r * (double)r) d++; }
+                    int d = 0; for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) { double u = r - (x + (i + .5) / 8), v = r - (y + (j + .5) / 8); if (u * u + v * v > corte * corte) d++; }
                     if (d == 64) { lleno++; continue; } if (lleno > 0) { l.Add(new Tramo { Y = y, An = lleno, Op = 255 }); lleno = 0; } if (d == 0) break; l.Add(new Tramo { X = x, Y = y, An = 1, Op = (byte)(d * 255 / 64) });
                 }
+                if (lleno > 0) l.Add(new Tramo { Y = y, An = lleno, Op = 255 }); // La fila del contorno va entera.
             }
             return l;
         }
         void Repasar()
         {
-            Vueltas++; StringBuilder nota = new StringBuilder(); int r = radio; if (tramos == null || hechos != r) { tramos = Medir(r); hechos = r; foreach (Caso c in new List<Caso>(casos.Values)) c.Firma = ""; }
+            Vueltas++; StringBuilder nota = new StringBuilder(); int r = radio; if (tramos == null || hechos != r) { tramos = Medir(r, r - Math.Max(1, Math.Round(escala))); llenos = Medir(r, r); hechos = r; foreach (Bitmap b in sombras.Values) b.Dispose(); sombras.Clear(); foreach (Caso c in new List<Caso>(casos.Values)) c.Firma = ""; }
             List<IntPtr> l = Win.VentanasDeApps(); List<Rectangle> donde = new List<Rectangle>(); for (int i = l.Count - 1; i >= 0; i--) if (Win.IsIconic(l[i])) l.RemoveAt(i); foreach (IntPtr h in l) donde.Add(Sitio(h));
             HashSet<IntPtr> siguen = new HashSet<IntPtr>(); bool falta = false; IntPtr mesa = FindWindow("Progman", null); Win.RECT m; if (mesa == IntPtr.Zero || !Win.GetWindowRect(mesa, out m)) return;
             for (int i = 0; i < l.Count && siguen.Count < Tope; i++)
@@ -110,8 +147,9 @@ namespace DockPropio
                     if (!lleno) { Detras b = new Detras(); b.V = mesa; b.De = Rectangle.FromLTRB(m.L, m.T, m.R, m.B); b.Origen = new Point(m.L, m.T); f.Add(b); }
                     firma.Append('|'); foreach (Detras b in f) firma.Append(b.V).Append(b.De);
                 }
-                siguen.Add(h); Caso c; string s = firma.ToString(); if (casos.TryGetValue(h, out c) && c.Firma == s) { if (!Encima(c)) Subir(c); continue; }
-                Caso n = new Caso(); n.V = h; n.De = d; n.Firma = s; bool toda = Win.IsZoomed(h);
+                siguen.Add(h); Caso c; string s = firma.ToString(); if (casos.TryGetValue(h, out c) && c.Firma == s) { Sombrear(c); if (!Encima(c)) Subir(c); continue; }
+                Caso n = new Caso(); n.V = h; n.De = d; n.Firma = s; n.R = r; bool toda = Win.IsZoomed(h);
+                if (!toda) { for (int k = 0; k < 4; k++) { Capa a = new Capa(new Rectangle(k % 2 == 0 ? d.Left : d.Right - r, k < 2 ? d.Top : d.Bottom - r, r, r), Color.Black); n.Sombras.Add(a); n.Capas.Add(a); } Sombrear(n); }
                 for (int k = 0; k < 4; k++) Hacer(n, k, r, fondos[k], toda);
                 casos[h] = n; Subir(n); if (c != null) Tirar(c); // La vieja se quita con la nueva ya puesta.
             }
@@ -120,13 +158,12 @@ namespace DockPropio
         void Hacer(Caso c, int k, int r, List<Detras> f, bool toda)
         {
             Rectangle q = new Rectangle(k % 2 == 0 ? c.De.Left : c.De.Right - r, k < 2 ? c.De.Top : c.De.Bottom - r, r, r); Capa a = new Capa(q, Color.Black); IntPtr h = a.Handle; Win.SetLayeredWindowAttributes(h, 0, 255, 2); Win.RECT t; t.L = t.T = t.R = t.B = -1; DwmExtendFrameIntoClientArea(h, ref t); c.Capas.Add(a);
-            foreach (Tramo p in tramos)
+            foreach (Tramo p in toda ? llenos : tramos)
             {
                 int x = k % 2 == 0 ? p.X : r - p.X - p.An, y = k < 2 ? p.Y : r - 1 - p.Y; Rectangle z = new Rectangle(q.X + x, q.Y + y, p.An, 1);
                 // De atras adelante. En los puntos a medias solo la de delante: sumadas taparian de mas.
                 if (p.Op == 255) for (int i = f.Count - 1; i >= 0; i--) Mini(c, h, f[i].V, f[i].Origen, q.Location, Rectangle.Intersect(z, f[i].De), 255);
                 else { int i = f.FindIndex(delegate(Detras b) { return b.De.Contains(z); }); if (i >= 0) Mini(c, h, f[i].V, f[i].Origen, q.Location, z, p.Op); }
-                if (!toda) Mini(c, h, negra.Handle, z.Location, q.Location, z, (byte)(p.Op * (k < 2 ? 16 : 46) / 255)); // La sombra de la ventana, que ahi quedaba cortada.
             }
         }
         static void Mini(Caso c, IntPtr en, IntPtr de, Point origen, Point esquina, Rectangle z, byte op)
@@ -154,7 +191,7 @@ namespace DockPropio
         void PonerGrandes()
         {
             bool si = aj.Redondas && aj.Radio > Ajustes.RadioMenor && !cerrando; int r = (int)Math.Round(aj.Radio * escala);
-            if (!si) { if (grandes != null) { grandes.Quitar(); grandes = null; } } else if (grandes == null) grandes = new Esquinas(r); else grandes.Radio = r;
+            if (!si) { if (grandes != null) { grandes.Quitar(); grandes = null; } } else if (grandes == null) grandes = new Esquinas(r, escala); else grandes.Radio = r;
         }
         void PonerRadio(int v) { if (v == aj.Radio) return; aj.Radio = v; Apuntar(); PonerGrandes(); if (HojaAbierta) hoja.Despertar(); }
     }
