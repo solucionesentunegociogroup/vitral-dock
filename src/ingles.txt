@@ -57,11 +57,11 @@ Añadir…|Add…
 Apagar|Shut down
 Apagar ahora|Shut down now
 Apagar…|Shut down…
-Aparece al llevar el ratón abajo|Shows when the mouse goes to the bottom
+Aparece al llevar el ratón abajo|Appears when you move the mouse to the bottom
 Aplicación|App
 Aplicación activa, música, estado y hora|Active app, music, status and time
 Aplicaciones|Apps
-Aplicaciones, ventanas, archivos o una cuenta|Apps, windows, files or a sum
+Aplicaciones, ventanas, archivos o una cuenta|Apps, windows, files or a calculation
 Aquí irá saliendo lo que copies|What you copy will show up here
 Archivo|File
 Archivo copiado|File copied
@@ -70,7 +70,7 @@ Archivos guardados|Saved files
 Archivos guardados: {0}|Saved files: {0}
 Arriba a la derecha|Top right
 Arriba a la izquierda|Top left
-Aspecto|Look
+Aspecto|Appearance
 Atrás|Back
 Aumento al pasar el ratón|Magnification on hover
 Aurora|Aurora
@@ -100,7 +100,7 @@ Buscando…|Searching…
 Buscar|Search
 Buscar «{0}» en la web|Search “{0}” on the web
 Buscar «{0}» también en archivos y en la web|Search “{0}” in files and on the web too
-Buscar aplicaciones, archivos y cuentas|Search apps, files and sums
+Buscar aplicaciones, archivos y cuentas|Search apps, files and calculations
 Buscar en archivos y en la web|Search files and the web
 Buscar en la ventana|Find in window
 Buscar…|Search…
@@ -176,13 +176,13 @@ Dos a la derecha|Two on the right
 Dos a la izquierda|Two on the left
 Duplicar|Duplicate
 Edición|Edit
-El aviso ya no estaba. Lo tienes en el calendario.|The notification was gone. It is in the calendar.
+El aviso ya no estaba. Lo tienes en el calendario.|That notification is gone. You will find it in the calendar.
 El de Windows|Windows' own
 El grupo se queda como estaba.|The group stays as it was.
 El vidrio ocupa todo el ancho de la pantalla|The glass takes the full width of the screen
 Elegir la ciudad del tiempo…|Choose the weather city…
 Elementos recientes|Recent items
-Elige su aspecto|Choose its look
+Elige su aspecto|Choose how it looks
 Elige tu ciudad|Choose your city
 Emojis y símbolos|Emoji and symbols
 Empezar|Start
@@ -244,7 +244,6 @@ Juegos|Games
 La aplicación no admite esa orden|The app does not support that command
 La otra se apaga|The other one turns off
 La pantalla no se apaga mientras el dock siga abierto|The screen stays on while the dock is open
-La transparencia es del vidrio Cristal|Transparency belongs to Crystal glass
 La ventana se encoge hasta su icono|The window shrinks into its icon
 Las vueltas se apuntan aquí|Laps are listed here
 Le queda un {0} de batería.|{0} battery left.
@@ -259,20 +258,18 @@ Lo mismo en las dos|The same on both
 Lo primero que se abre al entrar|The first thing to open when you sign in
 Lo que has copiado|What you have copied
 Luz nocturna|Night light
-Luz y descanso|Light and rest
+Luz y descanso|Light and sleep
 Mantener despierto|Keep awake
 mañana|tomorrow
 Más|More
-Más de 5000 elementos|More than 5000 items
+Más de 5000 elementos|More than 5,000 items
 Más opciones de red…|More network options…
 Más opciones de sonido…|More sound options…
-Más opciones…|More options…
 Máx. {0}  Mín. {1}|H {0}  L {1}
 Maximizar|Maximize
-Mediano|Medium
 Memoria|Memory
 Minimizar|Minimize
-Mirando el cielo…|Looking at the sky…
+Mirando el cielo…|Checking the sky…
 Mitad derecha|Right half
 Mitad izquierda|Left half
 Modo avión|Airplane mode
@@ -305,7 +302,7 @@ No se movió a la papelera|Not moved to the Recycle Bin
 No se pudo|Could not do it
 No se pudo abrir|Could not open it
 No se pudo abrir {0}|Could not open {0}
-No se pudo buscar la letra|Could not look for the lyrics
+No se pudo buscar la letra|Could not search for the lyrics
 No se pudo cambiar la salida|Could not change the output
 No se pudo conectar|Could not connect
 No se pudo copiar|Could not copy
@@ -351,7 +348,6 @@ Parar|Stop
 Pausar|Pause
 Pegar|Paste
 Pendientes|To-dos
-Pequeño|Small
 Permitir|Allow
 Por horas y por días, en la ciudad que elijas|By hour and by day, in the city you choose
 Portapapeles|Clipboard
@@ -362,7 +358,7 @@ Procesador|Processor
 Procesador, memoria, disco y red|Processor, memory, disk and network
 Productividad|Productivity
 Proyectar|Project
-Puede que algún archivo esté en uso.|Some file may be in use.
+Puede que algún archivo esté en uso.|A file may be in use.
 Puedes hacerlo en la configuración de sonido de Windows.|You can do it in Windows sound settings.
 Pulsa + para apuntar algo|Press + to add something
 Pulsa otra vez|Click again
@@ -390,7 +386,7 @@ Responder|Reply
 Restablecer los ajustes|Reset settings
 Restaurar|Restore
 Sacar de la carpeta|Take out of folder
-Salen bajo la barra superior|They show below the menu bar
+Salen bajo la barra superior|They appear below the menu bar
 Salida|Output
 Se acabó el tiempo|Time is up
 Se mueven arrastrándolos por el escritorio. El tiempo viene de open-meteo.com.|Drag them around the desktop to move them. Weather from open-meteo.com.
@@ -416,8 +412,8 @@ Sin salida de audio|No audio output
 Solo cuando algo suena|Only when something is playing
 Solo esta|This one only
 Solo la segunda|Second one only
-Solo salen llamadas y alarmas|Only calls and alarms show
-Solo si sale el de vidrio|Only if the glass one shows
+Solo salen llamadas y alarmas|Only calls and alarms come through
+Solo si sale el de vidrio|Only when the glass one appears
 Soltar para quitar|Drop to remove
 Sonando ahora|Now playing
 Sonido|Sound
@@ -467,7 +463,6 @@ Ver original|View original
 Ver todas las ventanas|View all windows
 Vídeos|Videos
 Vidrio|Glass
-Vidrio: de transparente a opaco|Glass: from clear to solid
 Vista rápida|Quick look
 Volumen|Volume
 Volumen: {0}|Volume: {0}
@@ -505,8 +500,8 @@ Tienes la {0}|You have {0}
 No se pudo buscar. Inténtalo más tarde|Could not check. Try again later
 La versión publicada no es válida|The published version is not valid
 Descargando… {0} %|Downloading… {0} %
-La descarga llegó dañada. No se ha instalado|The download was damaged. Not installed
-La descarga no es la versión anunciada. No se ha instalado|The download is not the announced version. Not installed
+La descarga llegó dañada. No se ha instalado|The download was damaged, so it was not installed
+La descarga no es la versión anunciada. No se ha instalado|The download is not the announced version, so it was not installed
 No se pudo descargar. Inténtalo más tarde|Could not download. Try again later
 Instalando…|Installing…
 No se pudo abrir el instalador|Could not open the installer
@@ -517,3 +512,23 @@ Hay una versión nueva|There is a new version
 Actualizar|Update
 Ahora no|Not now
 Actualizado a la versión {0}|Updated to version {0}
+Color|Color
+Ninguno|None
+Azul|Blue
+Morado|Purple
+Rosa|Pink
+Rojo|Red
+Naranja|Orange
+Verde|Green
+Turquesa|Turquoise
+Desenfoque|Blur
+Refracción|Refraction
+Grosor del borde|Edge thickness
+Brillo del borde|Edge brightness
+Arcoíris del borde|Edge rainbow
+Fuerza del color|Color strength
+Dejar el vidrio como venía|Reset the glass
+El vidrio se elige y se ajusta en Ajustes > Vidrio.|Choose and adjust the glass in Settings > Glass.
+Contando|Running
+Listo|Ready
+No se apaga|Stays on

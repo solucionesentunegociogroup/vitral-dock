@@ -31,7 +31,7 @@ namespace DockPropio
         void Quitar(Uno u) { lista.Remove(u); Revisar(); }
         List<Uno> dibujados = new List<Uno>(); // Lo que se ve: los de la lista y los que se estan yendo.
         void Revisar() { if (lista.Count == 0) { reloj.Stop(); H.Cerrar(); } else H.Despertar(); }
-        public Action<Aviso, int> Pulsa; public Action<Aviso> Aparta, AbreUrgente; public Action Responder;
+        public Action<string> Abrir; public Action<Aviso, int> Pulsa; public Action<Aviso> Aparta, AbreUrgente; public Action Responder;
         public void SinBotones() { if (lista.RemoveAll(delegate(Uno u) { return u.A.Urgente && u.A.Propio == null; }) > 0) Revisar(); foreach (Uno u in lista) if (u.A.Propio == null) { u.A.Botones.Clear(); u.A.Opciones.Clear(); u.A.Responde = false; } if (H != null && H.Abierta) H.Despertar(); }
         static bool Tiene(Aviso a) { return a.Responde || a.Botones.Count > 0; }
         static double Cuerpo(Aviso a) { return a.Urgente ? Math.Max(80, 64 + 17 * a.Lineas.Count) : Math.Max(66, 56 + 17 * a.Lineas.Count); }
@@ -89,7 +89,7 @@ namespace DockPropio
                 Uno u = q; Aviso a = u.A; double A = Mide(a) * e, o = op * Math.Max(0, Math.Min(1, u.Ver.X)), k = (a.Urgente ? 48 : 38) * e, tx = x + 28 * e + k, tw = W - 46 * e - k, baja = (a.Urgente ? 4 : 0) * e; string id = "globo" + a.Id; bool en = H.Encima(id) || H.Encima("cierra" + a.Id) || H.Encima("original"); double B = Cuerpo(a) * e; for (int i = 0; i < 3; i++) en |= H.Encima("accion" + a.Id + "-" + i); for (int i = 0; i < a.Opciones.Count; i++) en |= H.Encima("tiempo" + a.Id + "-" + i);
                 int antesDe = H.Zonas.Count; double sitio = lista.Count == 0 || dibujados.Count == 1 ? 1 : Math.Max(0, Math.Min(1, u.Ver.X)); // Cuanto hueco ocupa ya: los demas se apartan a la vez.
                 if (n++ > 0) H.Fondo(x + 16 * e, y, W - 32 * e, Math.Max(1, e), 1.01, .14 * op, null);
-                H.Boton(id, x + 5 * e, y + 5 * e, W - 10 * e, A - 10 * e, 19 * e, 0, .6 * o, delegate { if (a.Urgente) { AbreUrgente(a); Quitar(u); return; } H.Cerrar(); if (a.AppId != "") Process.Start("explorer.exe", "\"shell:AppsFolder\\" + a.AppId + "\""); });
+                H.Boton(id, x + 5 * e, y + 5 * e, W - 10 * e, A - 10 * e, 19 * e, 0, .6 * o, delegate { if (a.Urgente) { AbreUrgente(a); Quitar(u); return; } H.Cerrar(); if (a.AppId != "") Abrir(a.AppId); });
                 if (a.Urgente) for (int i = 0; i < 2; i++) { double f = (late * .75 + i * .5) % 1, cx = x + 16 * e + k / 2, cy = y + B / 2 + 2 * e; H.Brillo(cx, cy, k * (.62 + .62 * f), Tono(a), .75 * (1 - f) * o); }
                 Textura ic = icono(a); if (ic.Ver != IntPtr.Zero) H.G.Pieza(ic, x + 16 * e, y + B / 2 - k / 2, k, k, 0, o, 1); else { H.Fondo(x + 16 * e, y + B / 2 - k / 2, k, k, 11 * e, .16 * o, null); H.Simbolo("\uEA8F", 18, x + 16 * e + k / 2, y + B / 2, .9 * o); } double fy = y + B - 1 * e; if (Tiempos(a)) { Chapas(a, x + 16 * e, fy, W - 32 * e, o); fy += 36 * e; } if (Tiene(a)) { if (a.Urgente) Grandes(u, x + 14 * e, fy, W - 28 * e, o); else Fila(u, tx, fy, tw, o); }
                 H.Texto(a.App == "" ? "Aviso" : a.App, 11, 200 * e, tx, y + 17 * e + baja, 0, .62 * o); H.Texto(a.Titulo, a.Urgente ? 15.5 : 13.5, tw, tx, y + 36 * e + baja, 0, o); for (int i = 0; i < a.Lineas.Count; i++) H.Texto(a.Lineas[i], 12, tw, tx, y + (55 + 17 * i) * e + baja * 1.4, 0, .8 * o);
@@ -137,8 +137,8 @@ namespace DockPropio
         void PrepararGlobo()
         {
             int s; if (Win.SystemParametersInfo(0x2016, 0, out s, 0) && s > 0) segundosAviso = Math.Min(s, 60);
-            globo = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj.Estilo, aj.Opaco); }, Empujar); globo.ZonaW = 860; globo.ZonaH = 560;
-            emergentes = new Emergentes(escala, avisos.IconoDe, delegate { return ventanitaOculta && ventanitaViva; }, delegate { Devolver(); globo.Cerrar(); }); emergentes.Segundos = segundosAviso - .3; emergentes.Responder = delegate { Devolver(); globo.Cerrar(); }; emergentes.Pulsa = PulsarBoton; emergentes.Aparta = ApartarUrgente; emergentes.AbreUrgente = AbrirUrgente; Programa.Avisar = Decir;
+            globo = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); globo.ZonaW = 860; globo.ZonaH = 560;
+            emergentes = new Emergentes(escala, avisos.IconoDe, delegate { return ventanitaOculta && ventanitaViva; }, delegate { Devolver(); globo.Cerrar(); }); emergentes.Segundos = segundosAviso - .3; emergentes.Responder = delegate { Devolver(); globo.Cerrar(); }; emergentes.Pulsa = PulsarBoton; emergentes.Aparta = ApartarUrgente; emergentes.Abrir = avisos.Abrir = AbrirDeAviso; emergentes.AbreUrgente = AbrirUrgente; Programa.Avisar = Decir;
             avisos.TrasLeer = Emerger; Guardia.Empezar(delegate { return !cerrando && (aj.NoMolestar || aj.AvisosVidrio && aj.OcultarAvisos); }, monitor.Height * .45); cuidar.Interval = 500; cuidar.Tick += delegate { Cuidar(); };
         }
         // Windows muestra cada aviso en una ventanita del proceso ShellExperienceHost: verla salir es la senal. Asi se respeta No molestar.

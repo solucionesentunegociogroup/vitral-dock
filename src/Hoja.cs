@@ -61,6 +61,7 @@ namespace DockPropio
         public virtual bool Continuo { get { return false; } } // El contenido no se oculta mientras el panel cambia de tamano.
         public virtual bool AlInstante { get { return false; } } // Sale de una vez, sin cascada ni deslizarse.
         public virtual bool Flota { get { return false; } } // Aparece suelto en su sitio, en vez de nacer del dock o de la barra.
+        public virtual bool SinOnda { get { return false; } } // Al pulsar no corre una onda por todo el vidrio.
         public virtual double Capsula { get { return 0; } } // Alto de una pieza de vidrio aparte, encima del panel.
         public virtual double AnchoCapsula { get { return Ancho; } }
         public virtual double Separa { get { return 0; } }
@@ -79,10 +80,18 @@ namespace DockPropio
     {
         public Grafico G; public double E; protected Textura blanco;
         protected readonly List<Zona> zonas = new List<Zona>(); protected Zona pulsada; protected string encima = ""; protected PointF raton = new PointF(-1, -1);
-        sealed class Rot { public Textura T; public int W, H; }
+        sealed class Rot { public Textura T; public int W, H, Vez; }
         readonly Dictionary<string, Rot> letras = new Dictionary<string, Rot>();
         protected void Preparar(Grafico g, double e) { G = g; E = e; using (Bitmap b = new Bitmap(4, 4, PixelFormat.Format32bppPArgb)) blanco = G.DesdeImagen(b); }
-        protected void Limpiar() { if (letras.Count > 600) { foreach (Rot r in letras.Values) Grafico.Soltar(ref r.T); letras.Clear(); } }
+        // Los textos que llevan un buen rato sin dibujarse se sueltan. Los que se estan viendo, nunca.
+        // Por tiempo y no por cuadros: un widget dibuja muy pocos y sus cifras cambian sin parar.
+        int limpio; protected virtual int Guardados { get { return 60; } }
+        protected void Limpiar()
+        {
+            int ahora = Environment.TickCount; if (letras.Count <= Guardados || unchecked(ahora - limpio) < 5000) return; limpio = ahora; List<string> viejas = new List<string>(); foreach (KeyValuePair<string, Rot> q in letras) if (unchecked(ahora - q.Value.Vez) > 20000) viejas.Add(q.Key);
+            foreach (string k in viejas) { Rot r = letras[k]; Grafico.Soltar(ref r.T); letras.Remove(k); }
+        }
+        public int Textos { get { return letras.Count; } }
         protected Zona Bajo() { for (int i = zonas.Count - 1; i >= 0; i--) if (zonas[i].R.Contains(raton)) return zonas[i]; return null; }
         public List<Zona> Zonas { get { return zonas; } } public bool ConRaton { get { return raton.X >= 0; } }
         public PointF Raton { get { return raton; } }
@@ -91,24 +100,27 @@ namespace DockPropio
         sealed class Luz { public double V; public int Vez; }
         readonly Dictionary<string, Luz> luces = new Dictionary<string, Luz>(); int vez; double paso_; protected bool Luciendo;
         protected void Compas(double dt) { vez++; paso_ = dt; Luciendo = false; if (luces.Count > 400) luces.Clear(); }
-        double Encender(string id, double meta)
+        double Encender(string id, double meta, double nace)
         {
-            Luz l; if (!luces.TryGetValue(id, out l)) luces[id] = l = new Luz(); if (l.Vez < vez - 1) l.V = encima == id ? 0 : meta; if (l.Vez == vez) return l.V; l.Vez = vez;
+            Luz l; if (!luces.TryGetValue(id, out l)) luces[id] = l = new Luz { Vez = -9 }; if (l.Vez < vez - 1) l.V = encima == id ? nace : meta; if (l.Vez == vez) return l.V; l.Vez = vez;
             l.V += (meta - l.V) * (1 - Math.Exp(-paso_ * (meta > l.V ? 26 : 13))); if (Math.Abs(meta - l.V) < .004) l.V = meta; else Luciendo = true; return l.V;
         }
         Rot Buscar(string s, double tam, double tope, string fuente)
         {
             if (fuente == Letra.Normal) s = Idioma.De(s); string k = fuente[6] + "|" + tam + "|" + (int)tope + "|" + s; Rot r;
             if (!letras.TryGetValue(k, out r)) { r = new Rot(); r.T = Letra.Crear(G, E, s, tam, tope, fuente, out r.W, out r.H); letras[k] = r; }
-            return r;
+            r.Vez = Environment.TickCount; return r;
         }
         public double Medida(string s, double tam, double tope) { return Buscar(s, tam, tope, Letra.Normal).W; }
         // ---------- Piezas de dibujo ----------
         public Zona Boton(string id, double bx, double by, double bw, double bh, double radio, double base_, double op, Action clic)
         {
             Zona z = new Zona(); z.R = new RectangleF((float)bx, (float)by, (float)bw, (float)bh); z.Id = id; z.Clic = clic; zonas.Add(z);
-            double o = base_ + (encima == id ? (pulsada != null && pulsada.Id == id ? .20 : .11) : 0); if (paso_ > 0) o = Encender(id, o); Fondo(bx, by, bw, bh, radio, o * op, null); return z;
+            double o = base_ + (encima == id ? (pulsada != null && pulsada.Id == id ? .16 : .11) : 0); o = Encender(id, o, base_); Fondo(bx, by, bw, bh, radio, o * op, null); return z;
         }
+        // Zona que se pulsa sin dibujarse, para lo que ya ensena por si mismo que esta cogido.
+        public Zona Toque(string id, double bx, double by, double bw, double bh, Action clic) { Zona z = new Zona(); z.R = new RectangleF((float)bx, (float)by, (float)bw, (float)bh); z.Id = id; z.Clic = clic; zonas.Add(z); return z; }
+        public double Alumbra(string id) { return Encender("*" + id, encima == id ? 1 : 0, 0); }
         public void Fondo(double bx, double by, double bw, double bh, double radio, double op, float[] tono) { G.Tono = tono; G.Filo = bh >= 20 && bw >= 20 && radio >= 7; G.Pieza(blanco, bx, by, bw, bh, 2, op, Math.Max(1.01, radio)); G.Tono = null; G.Filo = false; }
         public void Anillo(double cx, double cy, double radio, double grosor, double parte, double op, float[] tono) { G.Trazo(blanco, cx, cy, radio, 5, grosor, parte, 0, op, tono); }
         public void Raya(double cx, double cy, double radio, double grosor, double angulo, double desde, double op, float[] tono) { G.Trazo(blanco, cx, cy, radio, 6, grosor, angulo, desde, op, tono); }
@@ -126,6 +138,7 @@ namespace DockPropio
     // Panel de vidrio. Al abrirse aparece ya en su sitio y con su medida; solo crece si crece su contenido, y sin pasarse.
     sealed class Hoja : Pincel
     {
+        protected override int Guardados { get { return 260; } } // Los paneles se abren y se cierran: sus textos se guardan para que salgan sin tirones.
         readonly Lienzo lienzo = new Lienzo(); public readonly EntradaHoja Entrada = new EntradaHoja();
         readonly bool animar; public bool Simulado, Ocupada;
         readonly Action despertar; readonly Func<Estilo> estilo; public Action AlCerrar;
@@ -251,7 +264,7 @@ namespace DockPropio
             double a = Actual.Ancho, b = Actual.Alto, m = 12 * E, c0 = centro, s0 = suelo; centro = Math.Max(monitor.Left + a / 2 + m, Math.Min(monitor.Right - a / 2 - m, centro + dx)); suelo = Math.Max(monitor.Top + 40 * E, Math.Min(Math.Max(monitor.Top + 40 * E, monitor.Bottom - b - m), suelo + dy));
             x.Fijar(x.X + centro - c0); y.Fijar(y.X + suelo - s0); Medir(); x.Fijar(x.Meta); y.Fijar(y.Meta); Asentar(); ColocarEntrada(); Despertar();
         }
-        public void Pulsar(bool conIzquierdo = true) { izquierdo = conIzquierdo; desde = dedo; pulsada = Bajo(); if (pulsada == null && Abierta && !EnVidrio) { Cerrar(); return; } if (conIzquierdo && pulsada != null && pulsada.Arrastre == null && pulsada.R.Height < 90 * E) { onda = raton; ondaR = 0; ondaF = .62; } moviendo = conIzquierdo && pulsada == null && Abierta && Actual != null && Actual.Flota; if (pulsada != null && pulsada.Arrastre != null) Mover(new Point((int)raton.X + zona.X, (int)raton.Y + zona.Y)); Despertar(); }
+        public void Pulsar(bool conIzquierdo = true) { izquierdo = conIzquierdo; desde = dedo; pulsada = Bajo(); if (pulsada == null && Abierta && !EnVidrio) { Cerrar(); return; } if (conIzquierdo && pulsada != null && pulsada.Arrastre == null && pulsada.R.Height < 90 * E && !Actual.SinOnda) { onda = raton; ondaR = 0; ondaF = .62; } moviendo = conIzquierdo && pulsada == null && Abierta && Actual != null && Actual.Flota; if (pulsada != null && pulsada.Arrastre != null) Mover(new Point((int)raton.X + zona.X, (int)raton.Y + zona.Y)); Despertar(); }
         // Al salir de aqui un arrastre de Windows, el boton se suelta en otro programa.
         public void SoltarBoton() { pulsada = null; izquierdo = moviendo = false; raton = new PointF(-1, -1); Despertar(); }
         public void Centrar(double x, double y) { centro = x; suelo = y; Medir(); ColocarEntrada(); Despertar(); }
@@ -278,7 +291,7 @@ namespace DockPropio
             if (!animar) { foreach (Muelle m in new[] { x, y, w, h }) m.Fijar(m.Meta); ver.Fijar(1); aire.Fijar(aire.Meta); if (Abierta) { ver.Fijar(1); Asentar(); } tiembla = ondaF = 0; }
             if (!Abierta && aire.X < .02) { Terminar(); return; }
             double Y = y.X, gx = bi.X, gy = bt.X, suelta = suelto;
-            Estilo es = estilo(); Escena e = new Escena(); double W = Math.Max(8, bd.X - bi.X), A = Math.Max(8, bb.X - bt.X);
+            Estilo es = estilo(); vivo |= Estilo.Cambiando; Escena e = new Escena(); double W = Math.Max(8, bd.X - bi.X), A = Math.Max(8, bb.X - bt.X);
             e.Opacidad = (float)Math.Max(0, Math.Min(1, aire.X)); e.Dispersion = es.Dispersion;
             e.DockX = (float)gx; e.DockY = (float)gy; e.DockW = (float)W; e.DockH = (float)A;
             double cap = Actual.Capsula, baja_ = cap + Actual.Separa; if (cap > 0)
@@ -289,9 +302,9 @@ namespace DockPropio
             e.Radio = (float)((Math.Min(Actual.Esquina, 40) + 70 * (1 - suelta)) * E); double cuello = Math.Max(0, 1 - suelta * 1.35); e.BultoX = fuente.X; e.BultoY = fuente.Y; e.BultoR = (float)(24 * E * cuello); e.BultoK = (float)(90 * E); e.Tiembla = (float)(4.5 * E * tiembla); e.Fase = (float)fase; // El hilo que la une a donde nacio se estira y se corta.
             e.Falta = Lejos > .5 || tiembla > 0 ? 1 : 0; e.Borde = (float)(es.Borde * E); e.Curvatura = (float)(es.Curvatura * E * (1 + .8 * tiembla)); e.Brillo = es.Brillo; // Al moverse, el borde dobla mas la luz.
             e.OndaX = onda.X; e.OndaY = onda.Y; e.OndaR = (float)ondaR; e.OndaF = (float)(ondaF * ondaF);
-            double lx = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Nombre == "Cristal" ? es.Tinte * .6f - .30f : Math.Min(es.Tinte, -.52f); e.Contraste = 1;
+            double lx = raton.X >= 0 ? raton.X / zona.Width - .5 : 0; e.LuzX = (float)(-.45 + lx); e.LuzY = -.86f; e.Tinte = es.Panel; e.Contraste = 1;
             Rectangle uso = Rectangle.FromLTRB((int)(Math.Min(gx, x.X) - 34 * E), (int)(Math.Min(gy, Y) - 34 * E), (int)(Math.Max(gx + W, x.X + w.X) + 34 * E), (int)(Math.Max(gy + A, Y + h.X) + 34 * E)); if (cuello > 0 || !Abierta) uso = Rectangle.Union(uso, Rectangle.FromLTRB((int)(fuente.X - 60 * E), (int)(fuente.Y - 60 * E), (int)(fuente.X + 60 * E), (int)(fuente.Y + 60 * E)));
-            G.Empezar(e, (float)(Math.Max(es.Desenfoque, 16) * E), uso); ultima = e;
+            G.Empezar(e, (float)(es.Desenfoque(16) * E), uso); ultima = e;
             Zona q = Abierta ? Bajo() : null; encima = pulsada != null ? pulsada.Id : q == null ? "" : q.Id; zonas.Clear();
             double op = Math.Max(0, Math.Min(1, ver.X)) * e.Opacidad;
             if (op > .01) {
@@ -301,7 +314,7 @@ namespace DockPropio
             }
             Zona ahora = Abierta && pulsada == null ? Bajo() : null; if (ahora != null && ahora.Id != encima) vivo = true;
             if (guardar != null) G.Guardar(guardar);
-            G.Presentar(); Cuadros++; Activa = vivo || Luciendo; if (AlMedir != null) AlMedir(this, W, A, op);
+            if (AlMedir != null) AlMedir(this, W, A, op); G.Presentar(); Cuadros++; Activa = vivo || Luciendo;
         }
         void Terminar()
         {

@@ -44,7 +44,7 @@ namespace DockPropio
         public Textura Icono; public float[] Tono; // El color que manda en su icono, o null si es gris.
         public Muelle Luz = new Muelle(0, 260, 33);
         public Muelle Aparece = new Muelle(0, 260, 33), Salto = new Muelle(0, 420, 15), Corre = new Muelle(0, 300, 35), Punto = new Muelle(0, 240, 31);
-        public DateTime Lanzada;
+        public DateTime Lanzada, Movida; public bool Abierta;
         public double Centro, Arriba, Lado;
     }
 
@@ -84,7 +84,7 @@ namespace DockPropio
         [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, out int c, uint d);
         [StructLayout(LayoutKind.Sequential)] public struct MINI { public int Que; public RECT Donde, Fuente; public byte Opacidad; public int Visible, SoloCliente; }
         [DllImport("dwmapi.dll")] public static extern int DwmRegisterThumbnail(IntPtr en, IntPtr de, out IntPtr mini);
-        [DllImport("dwmapi.dll")] public static extern int DwmUnregisterThumbnail(IntPtr mini);
+        [DllImport("dwmapi.dll")] public static extern int DwmUnregisterThumbnail(IntPtr mini); [DllImport("dwmapi.dll")] public static extern int DwmFlush();
         [DllImport("dwmapi.dll")] public static extern int DwmQueryThumbnailSourceSize(IntPtr mini, out Size s);
         [DllImport("dwmapi.dll")] public static extern int DwmUpdateThumbnailProperties(IntPtr mini, ref MINI p);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
@@ -234,7 +234,7 @@ namespace DockPropio
     sealed class Ajustes
     {
         public const int Menor = 32, Mayor = 96; // Tamano de los iconos.
-        public string Estilo = "Cristal", Tema = "oscuro"; public int Icono = 52, Opaco = 35, Aumento = 42, Calor = 50; public const int MasAumento = 80; public bool Noche, NoMolestar, Rapidos = true, Uniformes = true, Ocultar, Reloj = true, Sustituir = true, TeclaWin = true, BarraArriba = true, AltTab = true, AltEspacio = true, Todas = true, AvisosVidrio = true, OcultarAvisos = true, Indicador = true, Bordes = true, Recorte = true, Panorama = true, Genio = true, Portapapeles = true, Vistazo = true, Insignias = true, Destellos = true, Papelera = true, Documentos = true, Rincon = true, Nuevo, Letra, Completo, Gemelos; public string Fondo = "", Idioma = "auto"; public bool Citas = true, Versiones = true, Solas; public string Version = ""; public DateTime Mirado = DateTime.MinValue; public string Ciudad = ""; public double Lat, Lon;
+        public int Desenfoque = 50, Refraccion = 50, Grosor = 50, Brillo = 50, Arcoiris = 50, Fuerza = 50; public string Tono = ""; /* Mandos del vidrio: 50 es como de fabrica. */ public string Estilo = "Cristal", Tema = "oscuro"; public int Icono = 52, Opaco = 35, Aumento = 42, Calor = 50; public const int MasAumento = 80; public bool Noche, NoMolestar, Rapidos = true, Uniformes = true, Ocultar, Reloj = true, Sustituir = true, TeclaWin = true, BarraArriba = true, AltTab = true, AltEspacio = true, Todas = true, AvisosVidrio = true, OcultarAvisos = true, Indicador = true, Bordes = true, Recorte = true, Panorama = true, Genio = true, Portapapeles = true, Vistazo = true, Insignias = true, Destellos = true, Papelera = true, Documentos = true, Rincon = true, Nuevo, Letra, Completo, Gemelos; public string Fondo = "", Idioma = "auto"; public bool Citas = true, Versiones = true, Solas; public string Version = ""; public DateTime Mirado = DateTime.MinValue; public string Ciudad = ""; public double Lat, Lon;
         public List<string> Estante = new List<string>(), Escritorio = new List<string> { "reloj", "calendario", "tiempo", "equipo", "pendientes", "musica" }; public Dictionary<string, string> Sitios = new Dictionary<string, string>();
         public List<string> Ancladas = new List<string>();
         readonly string carpeta, archivo;
@@ -243,7 +243,7 @@ namespace DockPropio
             carpeta = Path.Combine(dir, "anclados"); archivo = Path.Combine(dir, "ajustes.ini");
             Directory.CreateDirectory(carpeta);
             if (!File.Exists(archivo)) { Nuevo = true; Sembrar(); Guardar(); return; }
-            bool nuevos = true; foreach (string l in File.ReadAllLines(archivo))
+            bool nuevos = true, mandos = false; foreach (string l in File.ReadAllLines(archivo))
             {
                 int i = l.IndexOf('='); if (i < 1) continue;
                 string k = l.Substring(0, i), v = l.Substring(i + 1); int n;
@@ -251,6 +251,7 @@ namespace DockPropio
                 else if (k == "tema") Tema = v == "claro" || v == "auto" ? v : "oscuro";
                 else if (k == "icono" && int.TryParse(v, out n)) Icono = Math.Max(Menor, Math.Min(Mayor, n));
                 else if (k == "opaco" && int.TryParse(v, out n)) Opaco = Math.Max(0, Math.Min(100, n));
+                else if (k == "desenfoque") { mandos = true; Mando(v, ref Desenfoque); } else if (k == "refraccion") Mando(v, ref Refraccion); else if (k == "grosor") Mando(v, ref Grosor); else if (k == "brillo") Mando(v, ref Brillo); else if (k == "arcoiris") Mando(v, ref Arcoiris); else if (k == "fuerza") Mando(v, ref Fuerza); else if (k == "tono") Tono = v;
                 else if (k == "aumento" && int.TryParse(v, out n)) Aumento = Math.Max(0, Math.Min(MasAumento, n));
                 else if (k == "calor" && int.TryParse(v, out n)) Calor = Math.Max(0, Math.Min(100, n));
                 else if (k == "noche") Noche = v == "si";
@@ -291,8 +292,10 @@ namespace DockPropio
                 else if (k == "estante") Estante.Add(v);
                 else if (k == "ancla") Ancladas.Add(v);
             }
+            if (!mandos && Estilo != "Cristal") Opaco = 35; // Antes la transparencia solo valia para Cristal: los demas se quedan como estaban.
             if (nuevos) foreach (string s in new[] { "calendario", "pendientes" }) if (!Escritorio.Contains(s)) Escritorio.Add(s); // Quien viene de una version anterior ve una vez los que han llegado despues.
         }
+        static void Mando(string s, ref int m) { int n; if (int.TryParse(s, out n)) m = Math.Max(0, Math.Min(100, n)); }
         static bool Numero(string s, out double v) { return double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v); }
         // La primera vez copia los accesos directos de la barra de tareas, sin tocar los originales.
         void Sembrar()
@@ -328,7 +331,7 @@ namespace DockPropio
         public void Guardar()
         {
             List<string> l = new List<string>();
-            l.Add("estilo=" + Estilo); l.Add("tema=" + Tema); l.Add("opaco=" + Opaco); l.Add("aumento=" + Aumento); l.Add("calor=" + Calor); l.Add("noche=" + (Noche ? "si" : "no")); l.Add("nomolestar=" + (NoMolestar ? "si" : "no")); l.Add("rapidos=" + (Rapidos ? "si" : "no")); l.Add("barraarriba=" + (BarraArriba ? "si" : "no")); l.Add("avisosvidrio=" + (AvisosVidrio ? "si" : "no")); l.Add("indicador=" + (Indicador ? "si" : "no")); l.Add("bordes=" + (Bordes ? "si" : "no")); l.Add("recorte=" + (Recorte ? "si" : "no")); l.Add("panorama=" + (Panorama ? "si" : "no")); l.Add("genio=" + (Genio ? "si" : "no")); l.Add("ocultaravisos=" + (OcultarAvisos ? "si" : "no")); l.Add("alttab=" + (AltTab ? "si" : "no")); l.Add("altespacio=" + (AltEspacio ? "si" : "no")); l.Add("todas=" + (Todas ? "si" : "no")); l.Add("teclawin=" + (TeclaWin ? "si" : "no")); l.Add("uniformes=" + (Uniformes ? "si" : "no")); l.Add("icono=" + Icono); l.Add("ocultar=" + (Ocultar ? "si" : "no")); l.Add("sustituir=" + (Sustituir ? "si" : "no")); l.Add("reloj=" + (Reloj ? "si" : "no"));
+            l.Add("estilo=" + Estilo); l.Add("tema=" + Tema); l.Add("opaco=" + Opaco); l.Add("desenfoque=" + Desenfoque); l.Add("refraccion=" + Refraccion); l.Add("grosor=" + Grosor); l.Add("brillo=" + Brillo); l.Add("arcoiris=" + Arcoiris); l.Add("tono=" + Tono); l.Add("fuerza=" + Fuerza); l.Add("aumento=" + Aumento); l.Add("calor=" + Calor); l.Add("noche=" + (Noche ? "si" : "no")); l.Add("nomolestar=" + (NoMolestar ? "si" : "no")); l.Add("rapidos=" + (Rapidos ? "si" : "no")); l.Add("barraarriba=" + (BarraArriba ? "si" : "no")); l.Add("avisosvidrio=" + (AvisosVidrio ? "si" : "no")); l.Add("indicador=" + (Indicador ? "si" : "no")); l.Add("bordes=" + (Bordes ? "si" : "no")); l.Add("recorte=" + (Recorte ? "si" : "no")); l.Add("panorama=" + (Panorama ? "si" : "no")); l.Add("genio=" + (Genio ? "si" : "no")); l.Add("ocultaravisos=" + (OcultarAvisos ? "si" : "no")); l.Add("alttab=" + (AltTab ? "si" : "no")); l.Add("altespacio=" + (AltEspacio ? "si" : "no")); l.Add("todas=" + (Todas ? "si" : "no")); l.Add("teclawin=" + (TeclaWin ? "si" : "no")); l.Add("uniformes=" + (Uniformes ? "si" : "no")); l.Add("icono=" + Icono); l.Add("ocultar=" + (Ocultar ? "si" : "no")); l.Add("sustituir=" + (Sustituir ? "si" : "no")); l.Add("reloj=" + (Reloj ? "si" : "no"));
             l.Add("portapapeles=" + (Portapapeles ? "si" : "no")); l.Add("vistazo=" + (Vistazo ? "si" : "no")); l.Add("insignias=" + (Insignias ? "si" : "no")); l.Add("escritorio=" + string.Join(",", Escritorio.ToArray())); l.Add("widgets=2"); l.Add("destellos=" + (Destellos ? "si" : "no")); l.Add("papelera=" + (Papelera ? "si" : "no")); l.Add("documentos=" + (Documentos ? "si" : "no")); l.Add("fondo=" + Fondo); l.Add("idioma=" + Idioma); l.Add("citas=" + (Citas ? "si" : "no")); l.Add("versiones=" + (Versiones ? "si" : "no")); l.Add("solas=" + (Solas ? "si" : "no")); l.Add("version=" + Version); l.Add("mirado=" + Mirado.Ticks); l.Add("rincon=" + (Rincon ? "si" : "no")); l.Add("letra=" + (Letra ? "si" : "no")); l.Add("completo=" + (Completo ? "si" : "no")); l.Add("gemelos=" + (Gemelos ? "si" : "no"));
             foreach (KeyValuePair<string, string> s in Sitios) l.Add("sitio=" + s.Key + ";" + s.Value);
             if (Ciudad != "") l.Add("ciudad=" + Ciudad.Replace('|', ' ') + "|" + Lat.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + Lon.ToString(System.Globalization.CultureInfo.InvariantCulture));

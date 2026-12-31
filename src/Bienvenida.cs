@@ -10,7 +10,7 @@ namespace DockPropio
     // Sale una vez, la primera. Todo lo que ofrece esta tambien en Ajustes.
     sealed class Bienvenida : Contenido
     {
-        readonly double e; readonly Ajustes aj; readonly Textura logo; int pag; readonly Muelle pasa = new Muelle(1, 200, 29); static readonly float[] Acento = { .04f, .48f, 1f }; public Action<string> Tema, Vidrio, Lengua; public Func<bool> Inicia; public Action CambiarInicio; public Action<string> Cambiar; const int Paginas = 4;
+        readonly double e; readonly Ajustes aj; readonly Textura logo; int pag; readonly Muelle pasa = new Muelle(1, 200, 29); static readonly float[] Acento = { .04f, .48f, 1f }; public Action<string> Tema, Lengua; public Func<bool> Inicia; public Action CambiarInicio; public Action<string> Cambiar; const int Paginas = 4;
         public Bienvenida(double escala, Ajustes aj, Textura logo) { e = escala; this.aj = aj; this.logo = logo; }
         public override double Ancho { get { return 620 * e; } } public override double Alto { get { return 430 * e; } } public override bool Flota { get { return true; } } public int Pagina { get { return pag; } }
         public override void AlAbrir() { pag = 0; pasa.Fijar(1); } public override bool Paso(double dt) { return pasa.Paso(dt); }
@@ -25,8 +25,8 @@ namespace DockPropio
             if (pag == 0) { double l = 96 * e; H.G.Pieza(logo, cx - l / 2, y + 40 * e, l, l, 0, p, 1); H.Texto("Te damos la bienvenida a " + Programa.Nombre, 23, 560 * e, cx, y + 176 * e, .5, p); H.Texto("Un dock de vidrio que ocupa el sitio de la barra de tareas.", 14, 540 * e, cx, y + 212 * e, .5, .75 * p); H.Texto("Si lo cierras, la barra de Windows vuelve tal como estaba.", 14, 540 * e, cx, y + 236 * e, .5, .75 * p); double iw = 120 * e; Elegir("b-es", "Español", !Idioma.Ingles, cx - iw - 5 * e, y + 304 * e, iw, p, delegate { Lengua("es"); }); Elegir("b-en", "English", Idioma.Ingles, cx + 5 * e, y + 304 * e, iw, p, delegate { Lengua("en"); }); }
             if (pag == 1)
             {
-                Titulo("Elige su aspecto", "Cambia al momento. Luego puedes afinarlo en Ajustes.", x, y, p); string[] t = { "oscuro", "claro", "auto" }, n = { "Oscuro", "Claro", "Automático" }, v = { "Cristal", "Líquido", "Esmerilado", "Prisma", "Ahumado" }; double w = (500 - 20) / 3.0 * e; H.Texto("Tema", 12, 200 * e, ix + 4 * e, y + 122 * e, 0, .7 * p);
-                for (int i = 0; i < 3; i++) { string q = t[i]; Elegir("b-" + q, n[i], aj.Tema == q, ix + i * (w + 10 * e), y + 138 * e, w, p, delegate { Tema(q); }); } H.Texto("Vidrio", 12, 200 * e, ix + 4 * e, y + 212 * e, 0, .7 * p); for (int i = 0; i < 5; i++) { string q = v[i]; Elegir("b-" + q, q, aj.Estilo == q, ix + i % 3 * (w + 10 * e), y + (228 + i / 3 * 54) * e, w, p, delegate { Vidrio(q); }); }
+                Titulo("Elige su aspecto", "Cambia al momento. Luego puedes afinarlo en Ajustes.", x, y, p); string[] t = { "oscuro", "claro", "auto" }, n = { "Oscuro", "Claro", "Automático" }; double w = (500 - 20) / 3.0 * e; H.Texto("Tema", 12, 200 * e, ix + 4 * e, y + 122 * e, 0, .7 * p);
+                for (int i = 0; i < 3; i++) { string q = t[i]; Elegir("b-" + q, n[i], aj.Tema == q, ix + i * (w + 10 * e), y + 138 * e, w, p, delegate { Tema(q); }); } H.Texto("El vidrio se elige y se ajusta en Ajustes > Vidrio.", 12.5, 500 * e, cx, y + 214 * e, .5, .7 * p);
             }
             if (pag == 2)
             {
@@ -52,7 +52,7 @@ namespace DockPropio
             if (bienvenida == null)
             {
                 Textura t; using (Stream s = typeof(Dock).Assembly.GetManifestResourceStream("vitral.ico")) { byte[] q = new byte[s.Length]; s.Read(q, 0, q.Length); using (Bitmap b = new Bitmap(new MemoryStream(q, BitConverter.ToInt32(q, 18), BitConverter.ToInt32(q, 14)))) t = g.DesdeImagen(b); }
-                bienvenida = new Bienvenida(escala, aj, t); bienvenida.Tema = PonerTema; bienvenida.Lengua = PonerIdioma; bienvenida.Vidrio = PonerVidrio; bienvenida.Inicia = delegate { return ConWindows; }; bienvenida.CambiarInicio = delegate { ConWindows = !ConWindows; }; bienvenida.Cambiar = preferencias.Alternar;
+                bienvenida = new Bienvenida(escala, aj, t); bienvenida.Tema = PonerTema; bienvenida.Lengua = PonerIdioma; bienvenida.Inicia = delegate { return ConWindows; }; bienvenida.CambiarInicio = delegate { ConWindows = !ConWindows; }; bienvenida.Cambiar = preferencias.Alternar;
             }
             Flotar(bienvenida);
         }

@@ -73,7 +73,7 @@ namespace DockPropio
         public Rectangle DestinoDe { get { return destino; } }
         void PrepararGuia()
         {
-            guia = new Guia(g, escala, animar, delegate { return Estilo.De(aj.Estilo, aj.Opaco); }, Empujar); PonerBordes(aj.Bordes);
+            guia = new Guia(g, escala, animar, delegate { return Estilo.De(aj); }, Empujar); PonerBordes(aj.Bordes);
             // Si no llega el aviso de que se solto, a la media ventana de tiempo se cancela.
             sigue.Interval = 15; sigue.Tick += delegate { suelto = Boton ? 0 : suelto + 1; if (suelto > 60) Acabar(Cursor.Position, false); else Seguir(Cursor.Position); };
         }

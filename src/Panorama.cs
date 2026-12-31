@@ -178,7 +178,7 @@ namespace DockPropio
     sealed partial class Dock
     {
         Panorama panorama; public Panorama PanoramaDe { get { return panorama; } }
-        void PrepararPanorama() { panorama = new Panorama(g, escala, animar, Simulado, delegate { return Estilo.De(aj.Estilo, aj.Opaco); }, IconoDeVentana, Empujar); }
+        void PrepararPanorama() { panorama = new Panorama(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, IconoDeVentana, Empujar); }
         public void VerTodas()
         {
             if (panorama.Abierta) { panorama.Cerrar(IntPtr.Zero); return; } if (cerrando || completa || lamina != null) return;

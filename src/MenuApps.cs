@@ -13,7 +13,7 @@ using System.Windows.Forms;
 
 namespace DockPropio
 {
-    sealed class Programita { public string Nombre, Id, Clave, Ruta = "", Grupo = ""; public bool Papel, DeWindows, Nueva; public float[] Tono; public Textura Icono; public int Usos; }
+    sealed class Programita { public string Nombre, Id, Clave, Ruta = "", Grupo = ""; public bool Papel, DeWindows, Nueva; public int Hecho; public float[] Tono; public Textura Icono; public int Usos; }
 
     // Reparte las aplicaciones por categorias segun donde estan instaladas y como se llaman. Lo que no se reconoce va a Otras.
     static class Clases
@@ -101,7 +101,7 @@ namespace DockPropio
         public void Cargar()
         {
             if (cargando || (DateTime.UtcNow - cargada).TotalSeconds < 60) return;
-            cargando = true; Dictionary<string, Programita> antes = new Dictionary<string, Programita>(); foreach (Programita p in todas) antes[p.Id] = p;
+            cargando = true; int v = version; Dictionary<string, Programita> antes = new Dictionary<string, Programita>(); foreach (Programita p in todas) antes[p.Id] = p;
             Thread t = new Thread(delegate()
             {
                 List<Programita> l = new List<Programita>();
@@ -119,16 +119,16 @@ namespace DockPropio
                     hilo.BeginInvoke((Action)delegate { Llegan(l); });
                     foreach (Programita q in l)
                     {
-                        if (q.Icono.Ver != IntPtr.Zero) continue;
+                        if (version != v) break; if (q.Icono.Ver != IntPtr.Zero && q.Hecho == v) continue;
                         Programita p = q; Bitmap grande = Win.Icono(@"shell:AppsFolder\" + p.Id); if (grande == null) continue;
                         Bitmap b = new Bitmap(128, 128, PixelFormat.Format32bppPArgb);
                         using (grande) using (Bitmap placa = Placa.Hacer(grande)) using (Graphics gr = Graphics.FromImage(b)) { p.Tono = Placa.Tono(grande); gr.InterpolationMode = InterpolationMode.HighQualityBicubic; gr.PixelOffsetMode = PixelOffsetMode.HighQuality; gr.DrawImage(placa, new Rectangle(0, 0, 128, 128)); }
-                        hilo.BeginInvoke((Action)delegate { using (b) p.Icono = g.DesdeImagen(b); if (H != null && H.Actual == this) H.Despertar(); });
+                        hilo.BeginInvoke((Action)delegate { using (b) { if (p.Icono.Ver != IntPtr.Zero) viejos.Add(p.Icono); p.Icono = g.DesdeImagen(b); p.Hecho = v; } if (H != null && H.Actual == this) H.Despertar(); });
                     }
                 }
                 catch (InvalidOperationException) { return; } // El dock se cerro mientras se leia.
                 catch (Exception) { }
-                try { hilo.BeginInvoke((Action)delegate { cargando = false; cargada = DateTime.UtcNow; }); } catch (InvalidOperationException) { }
+                try { hilo.BeginInvoke((Action)delegate { cargando = false; cargada = DateTime.UtcNow; if (version != v) { cargada = DateTime.MinValue; Cargar(); } }); } catch (InvalidOperationException) { }
             });
             t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Priority = ThreadPriority.BelowNormal; t.Start();
         }
@@ -142,7 +142,10 @@ namespace DockPropio
             }
             todas = l; if (cambio) Guardar(); Filtrar(false);
         }
-        public void Olvidar() { foreach (Programita p in todas) Grafico.Soltar(ref p.Icono); cargada = DateTime.MinValue; Cargar(); }
+        // Han cambiado de forma: se rehacen todos, pero cada uno sigue a la vista hasta que llega el nuevo.
+        volatile int version; readonly List<Textura> viejos = new List<Textura>();
+        public void Olvidar() { foreach (Textura q in viejos) { Textura t = q; Grafico.Soltar(ref t); } viejos.Clear(); version++; cargada = DateTime.MinValue; Cargar(); }
+        public int AlDia { get { int n = 0; foreach (Programita p in todas) if (p.Icono.Ver != IntPtr.Zero && p.Hecho == version) n++; return n; } }
         public override void AlAbrir() { cat = "Todas"; marcada = senala = false; busca = ""; menu = null; chapas.Fijar(0); Cargar(); Filtrar(true); entra.Fijar(1); }
         public override void AlCerrar() { menu = null; }
 
@@ -180,6 +183,7 @@ namespace DockPropio
         void Senalar(bool ya) { if (elegida >= con.Count) return; Celda c = con[elegida]; if (ya) { selX.Fijar(c.X); selY.Fijar(c.Y); } selX.Meta = c.X; selY.Meta = c.Y; }
         public void Elegir(string c) { cat = c; busca = ""; senala = false; Filtrar(true); }
 
+        public Programita PorId(string id) { return todas.Find(delegate(Programita p) { return string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase); }); }
         public Textura IconoDe(string id) { foreach (Programita p in todas) if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p.Icono; return new Textura(); }
         // Por el principio del nombre, de una palabra, por sus iniciales o por dentro. Si no hay nada, se perdona una letra mal.
         public List<Programita> Encontrar(string que, int tope)
@@ -250,8 +254,9 @@ namespace DockPropio
         {
             try { Process.Start("explorer.exe", "\"shell:AppsFolder\\" + p.Id + "\""); }
             catch (Exception x) { Programa.Avisar("No se pudo abrir " + p.Nombre, x.Message); return; }
-            Contar(p);
+            Contar(p); if (AlLanzar != null) AlLanzar(p);
         }
+        public Action<Programita> AlLanzar;
         void Contar(Programita p)
         {
             int n; usos[p.Id] = p.Usos = (usos.TryGetValue(p.Id, out n) ? n : 0) + 1; p.Nueva = false; dia[p.Id] = Hoy;
@@ -271,7 +276,7 @@ namespace DockPropio
         {
             List<ToolStripItem> l = new List<ToolStripItem>(); bool abierta = VentanaDe(p) != IntPtr.Zero, exe = p.Ruta.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && File.Exists(p.Ruta); int i = favoritas.IndexOf(p.Id);
             l.Add(Op(abierta ? "Ir a su ventana" : "Abrir", delegate { Abrir(p); })); if (abierta) l.Add(Op("Abrir otra ventana", delegate { H.Cerrar(); Lanzar(p); }));
-            if (exe) l.Add(Op("Abrir como administrador", delegate { H.Cerrar(); try { ProcessStartInfo s = new ProcessStartInfo(p.Ruta); s.Verb = "runas"; s.UseShellExecute = true; Process.Start(s); Contar(p); } catch (System.ComponentModel.Win32Exception) { } })); // Se dijo que no.
+            if (exe) l.Add(Op("Abrir como administrador", delegate { H.Cerrar(); try { ProcessStartInfo s = new ProcessStartInfo(p.Ruta); s.Verb = "runas"; s.UseShellExecute = true; Process.Start(s); Contar(p); if (AlLanzar != null) AlLanzar(p); } catch (System.ComponentModel.Win32Exception) { } })); // Se dijo que no.
             l.Add(new ToolStripSeparator()); l.Add(Op(i >= 0 ? "Quitar de la primera fila" : "Fijar en la primera fila", delegate { Favorita(p); })); if (i > 0) l.Add(Op("Mover a la izquierda", delegate { Adelantar(p, -1); })); if (i >= 0 && i < favoritas.Count - 1) l.Add(Op("Mover a la derecha", delegate { Adelantar(p, 1); }));
             if (!EnDock(p)) l.Add(Op("Dejar en el dock", delegate { anclar(p); }));
             ToolStripMenuItem c = Op("Categoría", null); List<string> n = new List<string>(Clases.Nombres); foreach (string s in puesta.Values) if (!n.Contains(s)) n.Add(s); n.Remove("Todas");

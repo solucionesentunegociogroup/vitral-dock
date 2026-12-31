@@ -35,7 +35,7 @@ namespace DockPropio
         public Indicador IndicadorDe { get { return indicador; } }
         void PrepararIndicador()
         {
-            indica = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj.Estilo, aj.Opaco); }, Empujar); indica.ZonaW = 380; indica.ZonaH = 170; indicador = new Indicador(escala);
+            indica = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); indica.ZonaW = 380; indica.ZonaH = 170; indicador = new Indicador(escala);
             indicador.Poner = delegate(int v) { if (indicador.Luz) { luzSuma = v - luz; AplicarLuz(); } else { Sonido.Poner(v); Sonido.Callar(false); Sonar(); } }; indicador.Callar = delegate { Nivel(12); };
             apaga.Interval = 1700; apaga.Tick += delegate { if (indica.ConRaton) return; apaga.Stop(); indica.Cerrar(); };
         }

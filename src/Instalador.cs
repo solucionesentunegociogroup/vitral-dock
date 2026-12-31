@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Instalador de Vitral Dock")]
 [assembly: AssemblyProduct("Vitral Dock")]
-[assembly: AssemblyVersion("0.21.0.0")]
+[assembly: AssemblyVersion("0.22.0.0")]
 
 namespace VitralInstalador
 {

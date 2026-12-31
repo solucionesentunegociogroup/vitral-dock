@@ -20,6 +20,9 @@ namespace DockPropio
         {
             try { System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); HeapSetInformation(IntPtr.Zero, 3, new[] { 1, 0 }, (IntPtr)8); K32EmptyWorkingSet(GetCurrentProcess()); } catch (Exception) { }
         }
+        // Lo pedido de verdad a los montones de Windows, y lo que Windows tiene apartado para ellos, en MB.
+        [DllImport("kernel32.dll")] static extern int GetProcessHeaps(int n, IntPtr[] h); [DllImport("kernel32.dll")] static extern bool HeapSummary(IntPtr h, int f, long[] d);
+        public static void Montones(out double pedida, out double apartada) { pedida = apartada = 0; IntPtr[] h = new IntPtr[256]; int n = Math.Min(256, GetProcessHeaps(256, h)); for (int i = 0; i < n; i++) { long[] d = new long[5]; d[0] = 40; if (HeapSummary(h[i], 0, d)) { pedida += d[1] / 1048576.0; apartada += d[2] / 1048576.0; } } }
         // Lo que ensena el Administrador de tareas y lo reservado en total, en MB.
         public static void Leer(out double suya, out double reservada) { long[] d = new long[12]; d[0] = 96; K32GetProcessMemoryInfo(GetCurrentProcess(), d, 96); reservada = d[9] / 1048576.0; suya = d[10] / 1048576.0; }
     }

@@ -149,7 +149,7 @@ namespace DockPropio
         void AbrirCarpeta(App c, bool escribir)
         {
             Cajon k = new Cajon(c, escala); k.Escribe = escribir; k.Guardar = delegate { GuardarOrden(); textoDe = null; }; k.Ausente = delegate(App a) { return a == traida; }; k.Saca = delegate(App a) { return Traer(a, c); };
-            k.Abrir = delegate(App a) { hoja.Cerrar(); App viva = apps.Find(delegate(App q) { return q.Ventanas.Count > 0 && Coincide(q, a.Exe, a.Aumid); }); if (viva != null) Win.Activar(viva.Ventanas[0]); else { Lanzar(a); Impulso(c); } };
+            k.Abrir = delegate(App a) { hoja.Cerrar(); App viva = apps.Find(delegate(App q) { return q.Ventanas.Count > 0 && Coincide(q, a.Exe, a.Aumid); }); if (viva != null) Win.Activar(viva.Ventanas[0]); else Lanzar(a); };
             k.Derecho = delegate(App a)
             {
                 ContextMenuStrip m = new ContextMenuStrip(); m.Items.Add(Op("Abrir", false, delegate { k.Abrir(a); })); m.Items.Add(Op("Sacar de la carpeta", false, delegate { int i = apps.IndexOf(c); Vaciar(c, a); a.Aparece.Fijar(0); apps.Insert(Math.Min(i + 1, apps.Count), a); GuardarOrden(); Refrescar(); }));

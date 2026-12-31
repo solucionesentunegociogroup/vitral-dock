@@ -9,6 +9,7 @@ cbuffer Escena : register(b0) {
   float4 uExtra;    // radio de la etiqueta, su fuerza, 1 = tema claro, degradado desde arriba
   float4 uMas;      // cuanto se ha desvanecido la etiqueta (0 = se ve entera), -, 1 = lo de dentro se recorta con el vidrio, -
   float4 uGota;     // cuanto ondula el borde, por donde va la onda, largo del cuello entre gotas, -
+  float4 uFilo;     // ancho del filo brillante (1 = de fabrica), -, -, -
 };
 cbuffer Pieza : register(b1) {
   float4 uCaja;     // x, y, ancho, alto
@@ -117,6 +118,7 @@ float4 PsVidrio(Punto i) : SV_Target {
   c = uExtra.z > .5 ? lerp(c, float3(.95, .96, .98), uLuz.w * .7 * (1 - smoothstep(.40, .74, media))) : lerp(c, float3(.05, .06, .08), uLuz.w * .7 * smoothstep(.26, .6, media));
   c = lerp(c, (uLuz.z > 0 ? 1 : .03).xxx, abs(uLuz.z));
   c = lerp(c, (uExtra.z > .5 ? 1 : .02).xxx, uExtra.w * (1 - saturate((p.y - uDock.y) / uDock.w)));
+  float3 tono = float3(uMas.y, uMas.w, uGota.w); c = max(c + tono * .25 + c * tono, 0); // Color elegido en Ajustes; cero lo deja igual.
   if (uEtiqueta.z > 1) {
     float e = saturate(.5 - Caja(p, uEtiqueta, uExtra.x).x / 5);
     c = lerp(c, uExtra.z > .5 ? float3(.96, .97, .98) : float3(.04, .05, .06), uExtra.y * e);
@@ -128,10 +130,10 @@ float4 PsVidrio(Punto i) : SV_Target {
 
   float frente = dot(g, normalize(uLuz.xy));
   float foco = pow(max(frente, 0), 2) + .5 * pow(max(-frente, 0), 3);
-  float hilo = smoothstep(1.9, .2, abs(f.x + 1));
+  float hilo = smoothstep(uFilo.x + .9, uFilo.x - .8, abs(f.x + uFilo.x));
   c += uForma.w * (hilo * (.14 + .66 * foco) + .13 * foco * exp(f.x / 6));
   // El filo descompone un poco la luz, segun hacia donde mira.
-  float giro = atan2(g.y, g.x); c += hilo * .13 * uForma.w * (.5 + .5 * cos(giro * 2 + float3(0, 2.1, 4.2)));
+  float giro = atan2(g.y, g.x); c += hilo * (.13 * saturate(uTam.w / .02) + 6 * max(uTam.w - .15, 0)) * uForma.w * (.5 + .5 * cos(giro * 2 + float3(0, 2.1, 4.2)));
   if (uExtra.w > 0) { float2 k = (p - uDock.xy) / uDock.zw; c += .11 * pow(saturate(1 - length(k * float2(.95, 1.25))), 1.6) + .05 * pow(saturate(1 - length((1 - k) * float2(1.1, 1.5))), 2); } // Luz que entra por una esquina y sale por la otra.
   c *= 1 - .10 * uForma.w * exp(f.x / 14) * (1 - foco);
 

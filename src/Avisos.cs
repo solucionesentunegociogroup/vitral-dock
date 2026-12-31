@@ -15,6 +15,7 @@ namespace DockPropio
     // Calendario y notificaciones. Las notificaciones se leen de Windows y solo estan en memoria: no se guardan ni se envian.
     sealed class Avisos : Contenido
     {
+        public Action<string> Abrir;
         readonly double e; readonly Action cambio; readonly Func<string, Textura> icono; readonly Timer cada = new Timer();
         static readonly float[] Acento = { .04f, .48f, 1f };
         UserNotificationListener oyente; bool leyendo, otraVez; public Action TrasLeer; List<Aviso> avisos = new List<Aviso>(); DateTimeOffset visto = DateTimeOffset.Now; DateTime confirma; double alto, corte;
@@ -163,7 +164,7 @@ namespace DockPropio
                 Aviso a = q; double A = a.Alto; if (ay + A < top || ay > fin) { ay += A + 8 * e; continue; }
                 string id = "aviso" + a.Id; double zy = Math.Max(ay, top), zh = Math.Min(ay + A, fin) - zy; bool en = H.Encima(id) || H.Encima("x" + a.Id);
                 H.Fondo(x + m, ay, W, A, 18 * e, (en ? .17 : .11) * op, null);
-                if (zh > 2) H.Boton(id, x + m, zy, W, zh, 18 * e, 0, 0, delegate { if (a.AppId == "") return; H.Cerrar(); Process.Start("explorer.exe", "\"shell:AppsFolder\\" + a.AppId + "\""); });
+                if (zh > 2) H.Boton(id, x + m, zy, W, zh, 18 * e, 0, 0, delegate { if (a.AppId == "") return; H.Cerrar(); Abrir(a.AppId); });
                 Textura ic = icono(a.AppId); double k = 18 * e, tx = x + m + 14 * e; if (ic.Ver != IntPtr.Zero) H.G.Pieza(ic, tx, ay + 11 * e, k, k, 0, op, 1); else H.Simbolo("\uEA8F", 13, tx + k / 2, ay + 20 * e, .8 * op);
                 H.Texto(a.App == "" ? "Aplicación" : a.App, 11.5, 190 * e, tx + 24 * e, ay + 20 * e, 0, .65 * op);
                 if (en) { double z = 24 * e, zx = x + m + W - z - 8 * e; if (ay + 8 * e > top && ay + 8 * e + z < fin) H.Boton("x" + a.Id, zx, ay + 8 * e, z, z, z / 2, .10, op, delegate { Quitar(a); }); H.Simbolo("\uE711", 10, zx + z / 2, ay + 20 * e, op); }

@@ -75,14 +75,14 @@ namespace DockPropio
         {
             double t = reloj.Elapsed.TotalSeconds, dt = compas.Paso(t, t - antes < .1); antes = t;
             if (!Visible || !G.FondoListo) { Activa = false; return; }
-            Limpiar(); Compas(animar ? dt : 1); if (!animar) baja.Fijar(1); Estilo es = Estilo(); bool cristal = es.Nombre == "Cristal"; int o = Opaco();
+            Limpiar(); Compas(animar ? dt : 1); if (!animar) baja.Fijar(1); Estilo es = Estilo();
             // En la pildora manda el aviso corto; luego, la musica. La cuenta atras va en la suya, al lado, o sola en el centro.
             bool avisa = Vivo.Destello; string tema = avisa ? Vivo.Dicho : Musica.Hay ? Musica.Titulo : "", cuenta = Vivo.Cuenta ? Vivo.Tiempo : ""; double tw = tema == "" ? 0 : Medida(tema, 12.5, 230 * E); pw.Meta = tema == "" ? 0 : tw + (!avisa ? 66 : Vivo.Nivel >= 0 ? 92 : 42) * E;
             cw.Meta = cuenta == "" ? 0 : Medida(cuenta.Length > 5 ? "00:00:00" : cuenta.Length > 4 ? "00:00" : "0:00", 12.5, 200 * E) + 38 * E; if (tema != dichoAntes) { if (dichoAntes != null) { pasa.Fijar(0); pasa.Meta = 1; } dichoAntes = tema; } if (!animar) { pw.Fijar(pw.Meta); cw.Fijar(cw.Meta); pasa.Fijar(1); }
             bool vivo = baja.Paso(dt) | pw.Paso(dt) | cw.Paso(dt) | pasa.Paso(dt) | nom.Paso(dt); double caida = (baja.X - 1) * (Alto + 8 * E), my = Alto / 2 + caida, op = Math.Max(0, Math.Min(1, baja.X));
             Escena e = new Escena(); e.Opacidad = (float)op; e.DockX = (float)(-80 * E); e.DockY = (float)(caida - 80 * E); e.DockW = (float)(Zona.Width + 160 * E); e.DockH = (float)(80 * E + Alto);
-            e.Radio = 4; e.Borde = (float)(7 * E); e.Curvatura = (float)(6 * E); e.Brillo = .5f; e.E3 = .06f; e.LuzX = -.45f; e.LuzY = -.86f; e.Dispersion = 0; e.Tinte = cristal ? es.Tinte - .08f : Math.Min(es.Tinte, -.25f); e.Contraste = cristal ? .6f + .004f * o : 1;
-            G.Empezar(e, (float)(Math.Max(es.Desenfoque, 10) * E), new Rectangle(0, 0, Zona.Width, Zona.Height));
+            e.Radio = 4; e.Borde = (float)(7 * E * es.Grosor); e.Curvatura = (float)(6 * E * es.Dobla); e.Brillo = .5f * es.Luz; e.E3 = .06f; e.LuzX = -.45f; e.LuzY = -.86f; e.Dispersion = Math.Min(.02f, es.Dispersion); e.Tinte = es.Barra; e.Contraste = es.BarraContraste;
+            G.Empezar(e, (float)(es.Desenfoque(10) * E), new Rectangle(0, 0, Zona.Width, Zona.Height));
             Zona q = Bajo(); encima = pulsada != null ? pulsada.Id : q == null ? "" : q.Id; zonas.Clear(); abierto = Abierto();
 
             double x = Opcion("logo", 10 * E, 34 * E, my, op); G.Pieza(logo, 18 * E, my - 9 * E, 18 * E, 18 * E, 0, op, 1);
@@ -146,7 +146,7 @@ namespace DockPropio
         }
         Superior NuevaSuperior(double esc)
         {
-            Superior n = new Superior(g, esc, animar, Empujar); n.Simulado = Simulado; n.Estilo = delegate { return Estilo.De(aj.Estilo, aj.Opaco); }; n.Opaco = delegate { return aj.Opaco; };
+            Superior n = new Superior(g, esc, animar, Empujar); n.Simulado = Simulado; n.Estilo = delegate { return Estilo.De(aj); }; n.Opaco = delegate { return aj.Opaco; };
             n.Reloj = delegate { return aj.Reloj; }; n.Nombre = NombreArriba; n.Musica = musica; n.Vivo = vivo; n.Nuevas = delegate { return avisos.Nuevas; };
             n.Abierto = delegate { return HojaAbierta && hoja.Actual == deArriba && barraDe == n ? ultimoMenu : ""; }; n.Modos = ModosPuestos; n.Al = delegate(string id, double x) { PulsaArriba(n, id, x); };
             n.Entrada.MouseWheel += delegate(object s, MouseEventArgs e) { Rueda(e.Delta); };

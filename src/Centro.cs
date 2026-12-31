@@ -64,7 +64,7 @@ namespace DockPropio
         static readonly float[] Acento = { .04f, .48f, 1f };
         public Centro(double escala, Control hilo, Func<IntPtr> monitor, Action cambio) { e = escala; this.hilo = hilo; this.monitor = monitor; this.cambio = cambio; Mandar = Enviar; }
         public override double Ancho { get { return 372 * e; } }
-        public override double Alto { get { return (16 + 74 + 84 + 66 + (Luz >= 0 ? 76 : 0) + (Opaco() >= 0 ? 76 : 0) + 16) * e; } }
+        public override double Alto { get { return (16 + 74 + 84 + 66 + (Luz >= 0 ? 76 : 0) + 16) * e; } }
         public override void AlAbrir()
         {
             Actualizar(); Radios(); Sonidos.Leer(); Redes.Leer(false);
@@ -117,7 +117,7 @@ namespace DockPropio
         public override void Rueda(int d) { PonerVolumen(Math.Max(0, Math.Min(100, Volumen + Math.Sign(d) * 2))); }
         void PonerVolumen(int v) { if (Volumen < 0 || v == Volumen) return; Sonido.Poner(v); if (Mudo) Sonido.Callar(false); Actualizar(); cambio(); }
 
-        public Contenido Reloj; public Redes Redes; public Mezclador Sonidos; public List<Aparato> Aparatos; public Func<int> Opaco; public Action<int> PonerOpaco; public Action Recortar, Proyectar;
+        public Contenido Reloj; public Redes Redes; public Mezclador Sonidos; public List<Aparato> Aparatos; public Action Recortar, Proyectar;
 
         void Ficha(string id, string simbolo, string nombre, Radio r, string pagina, double x, double y, double w, double op, string dice = null)
         {
@@ -134,8 +134,8 @@ namespace DockPropio
             double a = 66 * e, tx = x + 44 * e, tw = w - 88 * e, cy = y + 45 * e, k = 18 * e, px = tx + tw * v / 100.0;
             p.Fondo(x, y, w, a, 24 * e, .11 * op, null); p.Texto(titulo, 12, 200 * e, x + 16 * e, y + 17 * e, 0, .85 * op); p.Texto(valor ?? v + " %", 11.5, 80 * e, x + w - 16 * e, y + 17 * e, 1, .6 * op);
             p.Fondo(tx, cy - 3 * e, tw, 6 * e, 3 * e, .22 * op, null); p.Fondo(tx, cy - 3 * e, Math.Max(6 * e, px - tx), 6 * e, 3 * e, .95 * op, Acento);
-            Zona z = p.Boton(id, tx, cy - 15 * e, tw, 30 * e, 1, 0, 0, null); z.Arrastre = delegate(double t) { poner((int)Math.Round(t * 100)); };
-            double r = k; p.Fondo(px - r / 2 - e, cy - r / 2, r + 2 * e, r + 2 * e, r / 2 + e, (p.Encima(id) ? .42 : .20) * op, new float[] { .01f, .01f, .01f }); p.Fondo(px - r / 2, cy - r / 2, r, r, r / 2, op, Grafico.Blanco);
+            Zona z = p.Toque(id, tx, cy - 15 * e, tw, 30 * e, null); z.Arrastre = delegate(double t) { poner((int)Math.Round(t * 100)); };
+            double r = k; p.Fondo(px - r / 2 - e, cy - r / 2, r + 2 * e, r + 2 * e, r / 2 + e, (.20 + .22 * p.Alumbra(id)) * op, new float[] { .01f, .01f, .01f }); p.Fondo(px - r / 2, cy - r / 2, r, r, r / 2, op, Grafico.Blanco);
             if (icono != null) p.Boton(id + "-icono", x + 8 * e, cy - 14 * e, 28 * e, 28 * e, 14 * e, 0, op, icono);
             p.Simbolo(menos, 14, x + 22 * e, cy, .85 * op); p.Simbolo(mas, 16, x + w - 22 * e, cy, .85 * op);
         }
@@ -164,7 +164,7 @@ namespace DockPropio
             PintarSonido(H, x, y, W, op, true);
             y += 76 * e;
             if (Luz >= 0) { Mando(H, e, "brillo", "Pantalla", "\uEC8A", "\uE706", Luz, x, y, W, op, delegate(int v) { if (v == Luz) return; Luz = v; Brillo.Poner(monitor(), v); H.Despertar(); }, null); y += 76 * e; }
-            int o = Opaco(); if (o >= 0) Mando(H, e, "vidrio", "Vidrio: de transparente a opaco", "\uEB42", "\uE91F", o, x, y, W, op, PonerOpaco, null);
+            
         }
     }
 }

@@ -78,7 +78,7 @@ namespace DockPropio
         }
         void Repintar() { Despertar(); Arribas(); if (HojaAbierta) hoja.Despertar(); }
         void CambiarNoche() { aj.Noche = !aj.Noche; aj.Guardar(); Noche.Poner(aj.Noche, aj.Calor); Repintar(); }
-        void PonerCalor(int v) { if (v == aj.Calor) return; aj.Calor = v; Noche.Poner(aj.Noche, v); encaja.Stop(); encaja.Start(); Repintar(); }
+        void PonerCalor(int v) { if (v == aj.Calor) return; aj.Calor = v; Noche.Poner(aj.Noche, v); Apuntar(); Repintar(); }
         void CambiarMolestar() { aj.NoMolestar = !aj.NoMolestar; aj.Guardar(); if (aj.NoMolestar) CerrarGlobo(); Repintar(); }
         // Solo mientras el dock esta abierto: Windows lo olvida al cerrarse.
         void CambiarDespierto() { despierto = !despierto; AntesDespierto = SetThreadExecutionState(despierto ? 0x80000003 : 0x80000000); Repintar(); }

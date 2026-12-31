@@ -72,7 +72,7 @@ namespace DockPropio
         public float LuzX, LuzY, Tinte, Contraste;
         public float OndaX, OndaY, OndaR, OndaF;
         public float EtRadio, E1, E2, E3;
-        public float EtFuera, M1, Falta, M3; public float Tiembla, Fase, Cuello, M4; // La superficie ondula como un liquido; Cuello: cuanto se estira la union entre dos gotas. Falta: 1 si lo de dentro se recorta con la forma del vidrio.
+        public float EtFuera, M1, Falta, M3; public float Tiembla, Fase, Cuello, M4, Filo, F1, F2, F3; // La superficie ondula como un liquido; Cuello: cuanto se estira la union entre dos gotas. Falta: 1 si lo de dentro se recorta con la forma del vidrio.
     }
 
     unsafe sealed class Grafico
@@ -90,7 +90,7 @@ namespace DockPropio
         public IDirect3DDevice Dispositivo;
         public bool FondoListo, Filo; public float[] Tono;
         // Tema claro: lo blanco pasa a tinta oscura, salvo la letra que cae sobre un boton de color.
-        public static bool Claro; public static readonly float[] Blanco = { 1, 1, 1 }, Pozo = { .02f, .02f, .03f }; static readonly float[] Tinta = { .07f, .08f, .11f }, Palido = { .98f, .98f, 1f };
+        public static readonly float[] Tenido = new float[3]; public static float Ancho_ = 1; public static bool Claro; public static readonly float[] Blanco = { 1, 1, 1 }, Pozo = { .02f, .02f, .03f }; static readonly float[] Tinta = { .07f, .08f, .11f }, Palido = { .98f, .98f, 1f };
         readonly List<KeyValuePair<RectangleF, bool>> placas = new List<KeyValuePair<RectangleF, bool>>();
         float[] TintaEn(double cx, double cy) { for (int i = placas.Count - 1; i >= 0; i--) if (placas[i].Key.Contains((float)cx, (float)cy)) return placas[i].Value ? Blanco : Tinta; return Tinta; }
         bool fondoSucio;
@@ -223,9 +223,18 @@ namespace DockPropio
             b = Crear((w + 1) / 2, (h + 1) / 2, true, false);
         }
 
+        // Lo que habia detras sigue valiendo: se corre a su nuevo sitio y el vidrio no se queda vacio mientras llega otra captura.
+        Textura hueca;
+        public void Mudar(int w, int h, int dx, int dy)
+        {
+            if (!FondoListo) { Redimensionar(w, h); return; } if (w == Ancho && h == Alto && dx == 0 && dy == 0) return; Textura vieja = nitida; int va = Ancho, vh = Alto; bool igual = w == Ancho && h == Alto;
+            if (igual) { nitida = hueca.Tex == IntPtr.Zero ? Crear(w, h, true, false) : hueca; hueca = vieja; } else { nitida = new Textura(); Redimensionar(w, h); }
+            int* c = stackalloc int[6]; c[0] = Math.Max(0, dx); c[1] = Math.Max(0, dy); c[2] = 0; c[3] = Math.Min(va, w + dx); c[4] = Math.Min(vh, h + dy); c[5] = 1;
+            if (c[3] > c[0] && c[4] > c[1]) Com.L(ctx, 46, (long)nitida.Tex, 0, c[0] - dx, c[1] - dy, 0, (long)vieja.Tex, 0, (long)c); if (!igual) Soltar(ref vieja); fondoSucio = FondoListo = true;
+        }
         public void Redimensionar(int w, int h)
         {
-            if (w == Ancho && h == Alto) return;
+            if (w == Ancho && h == Alto) return; Soltar(ref hueca);
             Com.L(ctx, 110);
             Com.Soltar(ref rtv); Com.Soltar(ref fondoBuf);
             Soltar(ref nitida); Soltar(ref a); Soltar(ref b); Soltar(ref lector); firma = null; pedida = false;
@@ -287,6 +296,7 @@ namespace DockPropio
             Com.L(ctx, 13, 3, 0);
         }
 
+        static void Tenir(ref Escena e) { float k = Claro ? .5f : 1; e.M1 = Tenido[0] * k; e.M3 = Tenido[1] * k; e.M4 = Tenido[2] * k; e.Filo = Ancho_; } // El color que se le da al vidrio.
         public void Empezar(Escena e, float sigma, Rectangle uso)
         {
             IntPtr* cbs = stackalloc IntPtr[2]; cbs[0] = cbEscena; cbs[1] = cbPieza;
@@ -306,7 +316,7 @@ namespace DockPropio
                 Com.L(ctx, 54, (long)b.Ver);
                 fondoSucio = false; sigmaHecha = sigma;
             }
-            e.Ancho = Ancho; e.Alto = Alto; placas.Clear();
+            e.Ancho = Ancho; e.Alto = Alto; Tenir(ref e); placas.Clear();
             if (Claro) { e.E2 = 1; e.Tinte = e.Tinte < 0 ? Math.Min(.88f, .16f - 1.1f * e.Tinte) : Math.Max(.18f, e.Tinte); }
             Subir(cbEscena, &e);
             float* cero = stackalloc float[4]; cero[0] = cero[1] = cero[2] = cero[3] = 0;
@@ -328,7 +338,7 @@ namespace DockPropio
         public void Otra(Escena e, Rectangle uso)
         {
             if (!FondoListo) return; uso.Intersect(usoActual); if (uso.IsEmpty) return;
-            e.Ancho = Ancho; e.Alto = Alto; if (Claro) { e.E2 = 1; e.Tinte = e.Tinte < 0 ? Math.Min(.88f, .16f - 1.1f * e.Tinte) : Math.Max(.18f, e.Tinte); }
+            e.Ancho = Ancho; e.Alto = Alto; Tenir(ref e); if (Claro) { e.E2 = 1; e.Tinte = e.Tinte < 0 ? Math.Min(.88f, .16f - 1.1f * e.Tinte) : Math.Max(.18f, e.Tinte); }
             Subir(cbEscena, &e); Limitar(uso, 1); Texturas(nitida.Ver, b.Ver); Com.L(ctx, 24, 4); Com.L(ctx, 11, (long)vsPantalla, 0, 0); Com.L(ctx, 9, (long)psVidrio, 0, 0); Com.L(ctx, 13, 3, 0);
             Com.L(ctx, 24, 5); Com.L(ctx, 11, (long)vsPieza, 0, 0); Com.L(ctx, 9, (long)psPieza, 0, 0); Limitar(usoActual, 1);
         }
@@ -385,6 +395,12 @@ namespace DockPropio
                 bmp.Save(ruta, ImageFormat.Png);
             }
         }
+        // Para las pruebas: una parte de lo dibujado.
+        Textura trozo; public byte[] Trozo(Rectangle z)
+        {
+            if (trozo.Tex == IntPtr.Zero || trozo.Ancho != z.Width || trozo.Alto != z.Height) { Soltar(ref trozo); trozo = Crear(z.Width, z.Height, false, true); } int* c = stackalloc int[6]; c[0] = z.X; c[1] = z.Y; c[2] = 0; c[3] = z.Right; c[4] = z.Bottom; c[5] = 1; Com.L(ctx, 46, (long)trozo.Tex, 0, 0, 0, 0, (long)fondoBuf, 0, (long)c);
+            long* m = stackalloc long[2]; Com.Ok(Com.L(ctx, 14, (long)trozo.Tex, 0, 1, 0, (long)m)); byte[] r = new byte[z.Width * z.Height * 4]; int paso = (int)(m[1] & 0xffffffff); for (int y = 0; y < z.Height; y++) Marshal.Copy((IntPtr)(m[0] + (long)y * paso), r, y * z.Width * 4, z.Width * 4); Com.L(ctx, 15, (long)trozo.Tex, 0); return r;
+        }
         byte[] Leer(IntPtr tex)
         {
             Textura t = Crear(Ancho, Alto, false, true);
@@ -417,7 +433,7 @@ namespace DockPropio
         readonly GraphicsCaptureSession sesion;
         readonly Action aviso;
         readonly TypedEventHandler<Direct3D11CaptureFramePool, object> alLlegar;
-        public int Recibidas, Utiles; readonly int normal; bool lenta; int quieta = Environment.TickCount; readonly List<Destino> dudas = new List<Destino>(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer();
+        public int Recibidas, Utiles; readonly int normal; bool lenta, primera = true; int quieta = Environment.TickCount; readonly List<Destino> dudas = new List<Destino>(); readonly System.Windows.Forms.Timer mira = new System.Windows.Forms.Timer();
 
         public Captura(Grafico g, IntPtr monitor, int ms, Action aviso)
         {
@@ -451,7 +467,7 @@ namespace DockPropio
         public void Recoger(params Destino[] ds)
         {
             Direct3D11CaptureFrame ultimo = null, c; bool[] copiar = new bool[ds.Length];
-            bool[] nuevo = new bool[ds.Length]; for (int i = 0; i < ds.Length; i++) nuevo[i] = ds[i].Util = copiar[i] = !ds[i].G.FondoListo;
+            bool[] nuevo = new bool[ds.Length]; for (int i = 0; i < ds.Length; i++) nuevo[i] = ds[i].Util = copiar[i] = !ds[i].G.FondoListo || primera;
             while ((c = cola.TryGetNextFrame()) != null)
             {
                 Recibidas++;
@@ -467,7 +483,7 @@ namespace DockPropio
                 if (ultimo != null) ultimo.Dispose();
                 ultimo = c;
             }
-            if (ultimo == null) return;
+            if (ultimo == null) return; primera = false;
             IntPtr t = IntPtr.Zero; Guid iid = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
             for (int i = 0; i < ds.Length; i++)
             {

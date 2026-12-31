@@ -23,7 +23,7 @@ namespace Vitral
             try
             {
                 dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")); s.Connect(); dynamic d = s.NewTask(0);
-                d.RegistrationInfo.Description = "Abre Vitral Dock al iniciar sesion."; d.Settings.Priority = 4; d.Settings.DisallowStartIfOnBatteries = false; d.Settings.StopIfGoingOnBatteries = false; d.Settings.ExecutionTimeLimit = "PT0S"; d.Settings.MultipleInstances = 2;
+                d.RegistrationInfo.Description = "Abre Vitral Dock al iniciar sesión."; d.Settings.Priority = 4; d.Settings.DisallowStartIfOnBatteries = false; d.Settings.StopIfGoingOnBatteries = false; d.Settings.ExecutionTimeLimit = "PT0S"; d.Settings.MultipleInstances = 2;
                 dynamic t = d.Triggers.Create(9); t.UserId = System.Security.Principal.WindowsIdentity.GetCurrent().Name; dynamic a = d.Actions.Create(0); a.Path = exe; a.Arguments = "--inicio"; a.WorkingDirectory = System.IO.Path.GetDirectoryName(exe); d.Principal.LogonType = 3; d.Principal.RunLevel = 0;
                 s.GetFolder("\\").RegisterTaskDefinition(clave, d, 6, null, null, 3); DeLista(clave);
             }

@@ -152,9 +152,9 @@ namespace DockPropio
         bool HojaAbierta { get { return hoja != null && hoja.Abierta; } }
         void PrepararHojas(string dir)
         {
-            hoja = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj.Estilo, aj.Opaco); }, Empujar); hoja.ZonaH = 740; hoja.DeDonde = delegate { return new Point(sobre ? raton.X : zona.X + (int)(izquierda + ancho / 2), (int)(Base - AltoDock / 2)); }; hoja.AlSacar = Llevar; hoja.AlSoltar = Dejar;
+            hoja = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); hoja.ZonaH = 740; hoja.DeDonde = delegate { return new Point(sobre ? raton.X : zona.X + (int)(izquierda + ancho / 2), (int)(Base - AltoDock / 2)); }; hoja.AlSacar = Llevar; hoja.AlSoltar = Dejar;
             hoja.AlCerrar = delegate { PedirDescanso(); aj.Guardar(); if (superior != null) superior.Despertar(); foreach (Superior s in otras) s.Despertar(); sistema.Interval = 3000; if (aj.Ocultar) { lento.Stop(); lento.Start(); } };
-            menuApps = new MenuApps(g, escala, entrada, dir, AnclarDesdeMenu); menuApps.Ajustes = AbrirAjustes; menuApps.Llevar = Traer;
+            menuApps = new MenuApps(g, escala, entrada, dir, AnclarDesdeMenu); menuApps.Ajustes = AbrirAjustes; menuApps.Llevar = Traer; menuApps.AlLanzar = delegate(Programita p) { if (!p.Papel) Arranca(@"shell:AppsFolder\" + p.Id, p.Ruta, p.Id, p.Nombre); };
             Func<Programita, App> suya = delegate(Programita p) { return apps.Find(delegate(App a) { return a.Accion == null && a.Dentro == null && a.Grupo == null && !a.Saliendo && Coincide(a, p.Ruta, p.Id); }); };
             menuApps.EnDock = delegate(Programita p) { return suya(p) != null; }; menuApps.VentanaDe = delegate(Programita p) { App a = suya(p); return a == null || a.Ventanas.Count == 0 ? IntPtr.Zero : a.Ventanas[0]; };
             menuApps.Pedir = delegate(string t, Action<string> vale) { Flotar(new Escribir(escala, t, "Nombre", "", delegate(string n) { vale(n); AbrirMenu(); })); };
@@ -162,8 +162,6 @@ namespace DockPropio
             centroControl = new Centro(escala, entrada, delegate { return MonitorDe; }, Sistema);
             centroControl.LeerLuz(); centroControl.Recortar = delegate { if (aj.Recorte) Recortar(); else Barra.Teclas(0x5B, 0x10, 0x53); };
             centroControl.Proyectar = delegate { if (aj.Recorte) Proyectar(); else Barra.Teclas(0x5B, 0x50); };
-            centroControl.Opaco = delegate { return aj.Estilo == "Cristal" ? aj.Opaco : -1; };
-            centroControl.PonerOpaco = delegate(int v) { aj.Opaco = v; Despertar(); Arribas(); hoja.Despertar(); };
             System.Windows.Forms.Timer luego = new System.Windows.Forms.Timer(); luego.Interval = 2500; luego.Tick += delegate { luego.Dispose(); menuApps.Cargar(); }; luego.Start(); PrepararVarios(); PrepararTecla(); PrepararSuperior(); PrepararWidgets(); ArmarGemelos(); AplicarFondo();
         }
         // A pantalla completa la tecla hace lo de siempre, para no estorbar en los juegos.

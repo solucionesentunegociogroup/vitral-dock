@@ -152,7 +152,7 @@ namespace DockPropio
         public MandosRecorte RecorteDe { get { return recorte; } }
         void PrepararRecorte()
         {
-            mandos = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj.Estilo, aj.Opaco); }, Empujar); mandos.ZonaW = 860; mandos.ZonaH = 180; recorte = new MandosRecorte(escala);
+            mandos = new Hoja(g, escala, animar, Simulado, delegate { return Estilo.De(aj); }, Empujar); mandos.ZonaW = 860; mandos.ZonaH = 180; recorte = new MandosRecorte(escala);
             recorte.Elegir = delegate(int m) { if (lamina != null) lamina.PonerModo(m); }; recorte.Copiar = delegate { Resolver(false); }; recorte.Guardar = delegate { Resolver(true); }; recorte.Cerrar = DejarRecorte;
             recorte.Carpeta = delegate { string r = recorte.Ruta; mandos.Cerrar(); try { Process.Start("explorer.exe", "/select,\"" + r + "\""); } catch (Win32Exception) { } };
             hecho.Interval = 3200; hecho.Tick += delegate { if (mandos.ConRaton) return; hecho.Stop(); if (lamina == null) mandos.Cerrar(); };
