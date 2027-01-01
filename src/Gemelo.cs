@@ -62,7 +62,7 @@ namespace DockPropio
                 if (a.Ventanas.Count > 0) { bool usa = a.Ventanas.Contains(f); double pw = (usa ? 13 : 4) * E; Fondo(cx - pw / 2, piso + 4.5 * E, pw, 4 * E, 2 * E, .9 * o, a.Aviso ? Tinte.Naranja : null); }
                 if (a.Numero > 0) { string q = a.Numero > 99 ? "99+" : a.Numero.ToString(); double al = 20 * E, an = Math.Max(al, Medida(q, 12, 200) + 9 * E); Fondo(cx + l * .53 - an, cy - l * .55, an, al, al / 2, o, Tinte.Rojo); Texto(q, 12, 200, cx + l * .53 - an / 2, cy - l * .55 + al / 2, .5, o); }
             }
-            if (en != null && v > .3) Texto(en.Nombre, 13, 1000, bulto.X, ey + eh / 2, .5, Math.Max(0, v * 2.5 - 1.5) * op); if (guardar != null) G.Guardar(guardar); G.Presentar(); Cuadros++; Activa = vivo;
+            if (en != null && v > .3) Texto(en.Nombre, 13, 1000, bulto.X, ey + eh / 2, .5, Math.Max(0, v * 2.5 - 1.5) * op); if (guardar != null) G.Guardar(guardar); G.Presentar(); Cuadros++; Activa = vivo || Grafico.Virando;
         }
         double ultimoW;
     }

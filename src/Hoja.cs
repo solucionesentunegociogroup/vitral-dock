@@ -133,7 +133,7 @@ namespace DockPropio
         public void Anillo(double cx, double cy, double radio, double grosor, double parte, double op, float[] tono) { G.Trazo(blanco, cx, cy, radio, 5, grosor, parte, 0, op, tono); }
         public void Raya(double cx, double cy, double radio, double grosor, double angulo, double desde, double op, float[] tono) { G.Trazo(blanco, cx, cy, radio, 6, grosor, angulo, desde, op, tono); }
         // Luz suave y redonda, por ejemplo la que sigue al raton.
-        public void Brillo(double cx, double cy, double r, float[] tono, double op) { G.Tono = tono; G.Pieza(blanco, cx - r, cy - r, r * 2, r * 2, 4, op, Grafico.Claro ? 1 : .15); G.Tono = null; }
+        public void Brillo(double cx, double cy, double r, float[] tono, double op) { G.Tono = tono; G.Pieza(blanco, cx - r, cy - r, r * 2, r * 2, 4, op, Grafico.Segun(.15, 1)); G.Tono = null; }
         // lado: 0 izquierda, .5 centro, 1 derecha. Devuelve el ancho dibujado.
         public double Texto(string s, double tam, double tope, double tx, double ty, double lado, double op, string fuente = Letra.Normal, double brillo = 1)
         {
@@ -342,7 +342,7 @@ namespace DockPropio
             }
             Zona ahora = Abierta && pulsada == null ? Bajo() : null; if (ahora != null && ahora.Id != encima) vivo = true;
             if (guardar != null) G.Guardar(guardar);
-            if (AlMedir != null) AlMedir(this, W, A, op); G.Presentar(); Cuadros++; Activa = vivo || Luciendo;
+            if (AlMedir != null) AlMedir(this, W, A, op); G.Presentar(); Cuadros++; Activa = vivo || Luciendo || Grafico.Virando;
         }
         void Terminar()
         {

@@ -13,7 +13,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.26.5.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.7.0")]
 
 namespace DockPropio
 {
@@ -99,7 +99,7 @@ namespace DockPropio
             lento.Interval = 450; lento.Tick += delegate { lento.Stop(); Plegar(); };
             abre.Interval = 380; abre.Tick += delegate { abre.Stop(); if (ultimaSenalada != null && ultimaSenalada.Ventanas.Count > 0) Abrir(ultimaSenalada); };
             minuto.Tick += delegate { Hora(); Despertar(); };
-SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if (e.Reason == SessionSwitchReason.SessionLock) Fondo.Bloqueada = true; else if (e.Reason == SessionSwitchReason.SessionUnlock) Fondo.Bloqueada = false; }; SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); if (fondo != null) { fondo.Quitar(); fondo = null; AplicarFondo(); } };
+SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); };
             Application.Idle += delegate { Girar(); };
             lienzo.Show(); minis.Show(); entrada.Show();
             ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); PrepararHojas(dir); armado = true; Reiniciar(); Despertar();
@@ -447,7 +447,7 @@ SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if 
         // La despedida tiene un limite: si la pantalla va lentisima se cierra sin acabar la animacion, y si ni asi, se corta; el vigilante devuelve la barra de Windows.
         System.Windows.Forms.Timer tope_; System.Threading.Timer corte_;
         void Limitar() { if (tope_ != null) return; tope_ = new System.Windows.Forms.Timer(); tope_.Interval = 2500; tope_.Tick += delegate { tope_.Stop(); Application.Exit(); }; tope_.Start(); corte_ = new System.Threading.Timer(delegate { Environment.Exit(0); }, null, 8000, -1); }
-        public void Despedir() { Limitar(); DejarRecorte(); if (panorama != null) panorama.Cerrar(IntPtr.Zero); if (genio != null) genio.Acabar(); cerrando = true; rincon.Hide(); AplicarFondo(); foreach (Gemelo q in gemelos) q.Mostrar(false, q.Monitor); segundo.Stop(); foreach (Widget w in widgets) w.Mostrar(false); if (superior != null) superior.Mostrar(false, monitor); foreach (Superior s in otras) s.Mostrar(false, s.Monitor); menuAbierto = false; CerrarPanel(); if (HojaAbierta) hoja.Cerrar(); CerrarGlobo(); if (indica != null) indica.Cerrar(); if (!animar) Application.Exit(); Despertar(); }
+        public void Despedir() { Limitar(); DejarRecorte(); if (panorama != null) panorama.Cerrar(IntPtr.Zero); if (genio != null) genio.Acabar(); cerrando = true; rincon.Hide(); foreach (Gemelo q in gemelos) q.Mostrar(false, q.Monitor); segundo.Stop(); foreach (Widget w in widgets) w.Mostrar(false); if (superior != null) superior.Mostrar(false, monitor); foreach (Superior s in otras) s.Mostrar(false, s.Monitor); menuAbierto = false; CerrarPanel(); if (HojaAbierta) hoja.Cerrar(); CerrarGlobo(); if (indica != null) indica.Cerrar(); if (!animar) Application.Exit(); Despertar(); }
 
         void Hora()
         {
@@ -577,7 +577,7 @@ SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if 
             if (!g.Presentar()) { Application.Restart(); Environment.Exit(1); }
             Cuadros++; if (AlMedir != null) AlMedir();
             if (!vivo && oculto.X == 1 && captura != null && !BarraVisible && !ConWidgets) { captura.Dispose(); captura = null; }
-            activo = vivo;
+            activo = vivo || Grafico.Virando;
             if (cerrando && cuerpo.X < .04) { cerrando = false; Application.Exit(); }
         }
         static readonly float[] Sombrita = { .02f, .02f, .03f };
@@ -587,7 +587,7 @@ SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if 
             double l = a.Lado, y = suelo - l - Math.Max(0, a.Salto.X) - a.Alza.X - (a.EnSitio ? Math.Max(0, Icono - l) / 2 : 0), o = op * Math.Max(0, Math.Min(1, a.Aparece.X)); // Al irse se encoge hacia su centro.
             double j = Math.Max(0, Math.Min(1, a.Junta.X)), t = a.Dentro == null ? l * (1 - .30 * j) : l * (1 + .10 * j), cy = y + l / 2; if (a == arrastrada && armada != null) { t *= .62; cx += l * .22; cy -= l * .24; } // Deja ver sobre cual se va a soltar.
             // Al senalar un icono se enciende su color detras y en el vidrio de debajo. El icono no cambia.
-            double luz = Math.Max(0, Math.Min(1, a.Luz.X)); double fu = a.Tono == null ? .4 * luz : luz; float[] tono = a.Tono ?? Neutro; g.Tono = tono; if (luz > .01) { double r = l * 1.02; g.Pieza(a.Icono, cx - r, cy - r, 2 * r, 2 * r, 4, .62 * fu * o, Grafico.Claro ? .5 : .15); r = l * .62; g.Pieza(a.Icono, cx - r, suelo + 2 * escala - r * .42, 2 * r, r * .84, 4, .8 * fu * o, .2); } g.Tono = null;
+            double luz = Math.Max(0, Math.Min(1, a.Luz.X)); double fu = a.Tono == null ? .4 * luz : luz; float[] tono = a.Tono ?? Neutro; g.Tono = tono; if (luz > .01) { double r = l * 1.02; g.Pieza(a.Icono, cx - r, cy - r, 2 * r, 2 * r, 4, .62 * fu * o, Grafico.Segun(.15, .5)); r = l * .62; g.Pieza(a.Icono, cx - r, suelo + 2 * escala - r * .42, 2 * r, r * .84, 4, .8 * fu * o, .2); } g.Tono = null;
             if (j > .01 && a.Dentro == null) { double m = l * 1.14; g.Pieza(PlacaVacia, cx - m / 2, cy - m / 2, m, m, 0, o * j, 1); }
             g.Pieza(a.Icono, cx - t * .625, cy - t * .58, t * 1.25, t * 1.25, 1, .34 * o, Placa.Activa && !a.Libre ? 2 : 1);
             g.Pieza(a.Icono, cx - t / 2, cy - t / 2, t, t, 0, o, a == pulsada ? .8 : 1 + .07 * luz); if (a.Dentro != null) PintarDentro(a, cx, cy, t, o);
@@ -596,7 +596,7 @@ SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if 
             else g.Tono = new[] { .45f + .55f * tono[0], .45f + .55f * tono[1], .45f + .55f * tono[2] };
             // Una luz por ventana, hasta tres; la de la aplicacion que se esta usando es alargada.
             int otras = a.Dentro != null ? 0 : Math.Min(2, a.Ventanas.Count - 1); double paso = 6.5 * escala, dx = a.Centro - (pw + Math.Max(0, otras) * paso) / 2;
-            if (p > .02 && !Grafico.Claro) { float[] era = g.Tono; g.Tono = Sombrita; g.Pieza(a.Icono, dx - 2 * escala, suelo + 2.5 * escala, pw + Math.Max(0, otras) * paso + 4 * escala, 8 * escala, 2, Math.Min(1, p) * .30 * o, 1); g.Tono = era; } // Sobre un fondo claro, sin velo, las luces se perdian.
+            if (p > .02 && Grafico.Claridad < 1) { float[] era = g.Tono; g.Tono = Sombrita; g.Pieza(a.Icono, dx - 2 * escala, suelo + 2.5 * escala, pw + Math.Max(0, otras) * paso + 4 * escala, 8 * escala, 2, Math.Min(1, p) * Grafico.Segun(.30, 0) * o, 1); g.Tono = era; } // Sobre un fondo claro, sin velo, las luces se perdian.
             if (p > .02) { g.Pieza(a.Icono, dx, suelo + 4.5 * escala, pw, 4 * escala, 2, Math.Min(1, p) * .95 * o, 1); for (int i = 0; i < otras; i++) g.Pieza(a.Icono, dx + pw + (i + .5) * paso - 1.25 * escala, suelo + 4.5 * escala, 4 * escala, 4 * escala, 2, Math.Min(1, p) * .6 * o, 1); }
             g.Tono = null; PintarInsignias(a, cx, cy, t, o);
         }
@@ -724,7 +724,7 @@ SystemEvents.SessionSwitch += delegate(object o, SessionSwitchEventArgs e) { if 
                 if (args.Length == 2 && args[0] == "--memoria") PruebaMemoria(d, args[1]);
                 if (args.Length == 2 && args[0] == "--actualiza") PruebaActualiza(d, args[1]);
                 if (args.Length == 2 && args[0] == "--ingles") PruebaIngles(d, args[1]);
-                if (args.Length == 2 && args[0] == "--fondos") PruebaFondos(d, args[1]); if (args.Length == 2 && args[0] == "--pintores") PruebaPintores(d, args[1]); if (args.Length == 2 && args[0] == "--fondo") PruebaFondo(d, args[1]); if (args.Length == 2 && args[0] == "--sonidos") PruebaSonidos(d, args[1]);
+                if (args.Length == 2 && args[0] == "--pase") PruebaPase(d, args[1]); if (args.Length == 2 && args[0] == "--sonidos") PruebaSonidos(d, args[1]);
                 if (args.Length == 2 && args[0] == "--gemelo") PruebaGemelo(d, args[1]);
                 if (args.Length == 2 && args[0] == "--bienvenida") PruebaBienvenida(d, args[1]);
                 if (args.Length == 2 && args[0] == "--redes") PruebaRedes(d, args[1]);

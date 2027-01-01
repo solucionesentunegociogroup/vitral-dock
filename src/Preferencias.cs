@@ -18,15 +18,15 @@ namespace DockPropio
         sealed class Seccion { public string Id, Nombre, Icono; public float[] Color; public Seccion(string id, string n, string i, float r, float g, float b) { Id = id; Nombre = n; Icono = i; Color = new[] { r, g, b }; } }
         static readonly Seccion[] Secciones =
         {
-            new Seccion("aspecto", "Aspecto", "\uE790", .56f, .36f, .95f), new Seccion("vidrio", "Vidrio", "\uEB42", .22f, .62f, .95f), new Seccion("dock", "Dock", "\uE90E", .10f, .48f, .96f), new Seccion("superior", "Barra superior", "\uE7F4", .13f, .60f, .72f), new Seccion("escritorio", "Escritorio", "\uE80A", .80f, .30f, .62f), new Seccion("fondo", "Personalización", "\uE771", .20f, .55f, .60f), new Seccion("avisos", "Avisos", "\uEA8F", .90f, .28f, .30f),
+            new Seccion("aspecto", "Aspecto", "\uE790", .56f, .36f, .95f), new Seccion("vidrio", "Vidrio", "\uEB42", .22f, .62f, .95f), new Seccion("dock", "Dock", "\uE90E", .10f, .48f, .96f), new Seccion("superior", "Barra superior", "\uE7F4", .13f, .60f, .72f), new Seccion("escritorio", "Escritorio", "\uE80A", .80f, .30f, .62f), new Seccion("sonidos", "Sonidos", "\uE767", .20f, .55f, .60f), new Seccion("avisos", "Avisos", "\uEA8F", .90f, .28f, .30f),
             new Seccion("ventanas", "Ventanas y pantalla", "\uE7C4", .16f, .62f, .38f), new Seccion("teclado", "Teclado", "\uE765", .42f, .45f, .52f), new Seccion("noche", "Luz y descanso", "\uE708", .92f, .52f, .12f), new Seccion("general", "General", "\uE713", .34f, .37f, .44f)
         };
         static readonly float[] Acento = { .04f, .48f, 1f }, Rojo = { .92f, .30f, .28f };
         public const double Carril = 440; const double W = 800, A = 540, Lado = 224, Der = W - Lado - 48, Fila = 56, Renglon = 38;
         readonly double e; readonly Ajustes aj; readonly List<Interruptor> todos; readonly Action<string> vidrio; readonly Action<int> tamano, opaco, aumento, calor; readonly Muelle marca = new Muelle(0, 380, 39), pasa = new Muelle(1, 200, 29), rueda = new Muelle(0, 260, 33); double sobra; string quiere; const double Cabe = A - 68 - 16; int sec; DateTime seguro;
-        public Action Vidrio; public Action<int> Radio; readonly Muelle elige = new Muelle(0, 380, 39), habla = new Muelle(0, 380, 39), tono = new Muelle(0, 380, 39), fondoX = new Muelle(0, 380, 39), fondoY = new Muelle(0, 380, 39); // Donde esta el recuadro de lo elegido en cada selector: se desliza, no salta.
+        public Action Vidrio; public Action<int> Radio; readonly Muelle elige = new Muelle(0, 380, 39), habla = new Muelle(0, 380, 39), tono = new Muelle(0, 380, 39); // Donde esta el recuadro de lo elegido en cada selector: se desliza, no salta.
         static readonly string[] Lenguas = { "auto", "es", "en" };
-        void Apuntar() { tema.Meta = Array.IndexOf(Temas, aj.Tema); elige.Meta = Math.Max(0, Array.IndexOf(Estilo.Todos, aj.Estilo)); habla.Meta = Math.Max(0, Array.IndexOf(Lenguas, aj.Idioma)); tono.Meta = Math.Max(0, Array.FindIndex(Estilo.Colores, delegate(Estilo.Color c) { return c.Id == aj.Tono; })); int f = Math.Max(0, Array.FindIndex(Fondo_, delegate(string[] q) { return q[0] == aj.Fondo; }) + 1); fondoX.Meta = f % 4; fondoY.Meta = f / 4; f = Array.FindIndex(Timbres.Todas, delegate(Timbres.Familia q) { return q.Id == aj.Sonidos; }) + 1; sonX.Meta = f % 5; sonY.Meta = f / 5; }
+        void Apuntar() { tema.Meta = Array.IndexOf(Temas, aj.Tema); elige.Meta = Math.Max(0, Array.IndexOf(Estilo.Todos, aj.Estilo)); habla.Meta = Math.Max(0, Array.IndexOf(Lenguas, aj.Idioma)); tono.Meta = Math.Max(0, Array.FindIndex(Estilo.Colores, delegate(Estilo.Color c) { return c.Id == aj.Tono; })); int f = Array.FindIndex(Timbres.Todas, delegate(Timbres.Familia q) { return q.Id == aj.Sonidos; }) + 1; sonX.Meta = f % 5; sonY.Meta = f / 5; }
         readonly Muelle sonX = new Muelle(0, 380, 39), sonY = new Muelle(0, 380, 39); public Action<string> Sonar, Oir; bool alFinal;
         static readonly string[][] Oye = { new[] { "aviso", "\uEA8F" }, new[] { "conectar", "\uE710" }, new[] { "desconectar", "\uE738" }, new[] { "error", "\uE7BA" } };
         // Diez opciones en dos filas; el recuadro de color se desliza hasta la elegida, y al elegir suena.
@@ -40,7 +40,7 @@ namespace DockPropio
             return y + h + 14 * e;
         }
         static double Cerca(Muelle m, int i) { return Math.Max(0, 1 - Math.Abs(m.X - i)); }
-        public Actualiza Vias; public Action Mira, Carpeta, Salir, Ciudad, Bienvenida; public Action<string> Fondo, Lengua; public Func<string, Textura> Muestra; public Action<string> Tema; readonly Muelle tema = new Muelle(0, 380, 39); static readonly string[] Temas = { "oscuro", "claro", "auto" }, NombresTema = { "Oscuro", "Claro", "Automático" };
+        public Actualiza Vias; public Action Mira, Carpeta, Salir, Ciudad, Bienvenida; public Action<string> Lengua; public Action<string> Tema; readonly Muelle tema = new Muelle(0, 380, 39); static readonly string[] Temas = { "oscuro", "claro", "auto" }, NombresTema = { "Oscuro", "Claro", "Automático" };
         // Tres opciones en una pastilla; el fondo de color se desliza hasta la elegida.
         double Aspectos(double x, double y, double op)
         {
@@ -53,13 +53,13 @@ namespace DockPropio
         public override double Ancho { get { return W * e; } }
         public override double Alto { get { return A * e; } }
         public override bool Flota { get { return true; } } public override bool SinOnda { get { return true; } }
-        public override void AlAbrir() { seguro = DateTime.MinValue; marca.Fijar(sec); pasa.Fijar(1); Apuntar(); foreach (Muelle m in new[] { tema, elige, habla, tono, fondoX, fondoY, sonX, sonY }) m.Fijar(m.Meta); foreach (Interruptor i in todos) i.M.Fijar(i.Ver() ? 1 : 0); }
-        public override bool Paso(double dt) { Apuntar(); bool v = marca.Paso(dt) | pasa.Paso(dt) | rueda.Paso(dt); foreach (Muelle m in new[] { tema, elige, habla, tono, fondoX, fondoY, sonX, sonY }) v |= m.Paso(dt); foreach (Interruptor i in todos) { i.M.Meta = i.Ver() ? 1 : 0; v |= i.M.Paso(dt); } return v; }
+        public override void AlAbrir() { seguro = DateTime.MinValue; marca.Fijar(sec); pasa.Fijar(1); Apuntar(); foreach (Muelle m in new[] { tema, elige, habla, tono, sonX, sonY }) m.Fijar(m.Meta); foreach (Interruptor i in todos) i.M.Fijar(i.Ver() ? 1 : 0); }
+        public override bool Paso(double dt) { Apuntar(); bool v = marca.Paso(dt) | pasa.Paso(dt) | rueda.Paso(dt); foreach (Muelle m in new[] { tema, elige, habla, tono, sonX, sonY }) v |= m.Paso(dt); foreach (Interruptor i in todos) { i.M.Meta = i.Ver() ? 1 : 0; v |= i.M.Paso(dt); } return v; }
         void Poner(int i) { if (i == sec) return; sec = i; rueda.Fijar(0); marca.Meta = i; pasa.Fijar(.7); pasa.Meta = 1; seguro = DateTime.MinValue; if (H != null) H.Despertar(); }
         public override void Rueda(int d) { rueda.Meta = Math.Max(0, Math.Min(sobra, rueda.Meta - d * .7 * e)); }
         public override void Tecla(Keys k) { if (k == Keys.Down || k == Keys.Tab) Poner((sec + 1) % Secciones.Length); else if (k == Keys.Up || k == (Keys.Tab | Keys.Shift)) Poner((sec + Secciones.Length - 1) % Secciones.Length); }
         // Va a la seccion con ese nombre, o a la que tiene ese ajuste.
-        public void Ir(string id) { string pide = id; foreach (Interruptor i in todos) if (i.Id == id) id = i.Seccion; quiere = pide == id ? null : pide; if (quiere == null || id == "dock" && (pide == "tamano" || pide == "aumento")) rueda.Fijar(0); if (id.StartsWith("tema-")) id = "aspecto"; if (id.StartsWith("vidrio-") || id.StartsWith("tono-") || id == "opaco" || id == "vidrio-nuevo" || Array.IndexOf(new[] { "desenfoque", "refraccion", "grosor", "brillo", "arcoiris", "fuerza" }, id) >= 0) id = "vidrio"; if (id == "tamano" || id == "aumento") id = "dock"; if (id == "radio") { id = "ventanas"; alFinal = true; } if (id == "calor") id = "noche"; if (id == "restablecer") id = "general"; if (id.StartsWith("idioma")) id = "general"; if (id.StartsWith("fondo-")) id = "fondo"; if (id == "sonidos" || id.StartsWith("son-") || id.StartsWith("oir-")) { id = "fondo"; alFinal = true; } for (int i = 0; i < Secciones.Length; i++) if (Secciones[i].Id == id) Poner(i); }
+        public void Ir(string id) { string pide = id; foreach (Interruptor i in todos) if (i.Id == id) id = i.Seccion; quiere = pide == id ? null : pide; if (quiere == null || id == "dock" && (pide == "tamano" || pide == "aumento")) rueda.Fijar(0); if (id.StartsWith("tema-")) id = "aspecto"; if (id.StartsWith("vidrio-") || id.StartsWith("tono-") || id == "opaco" || id == "vidrio-nuevo" || Array.IndexOf(new[] { "desenfoque", "refraccion", "grosor", "brillo", "arcoiris", "fuerza" }, id) >= 0) id = "vidrio"; if (id == "tamano" || id == "aumento") id = "dock"; if (id == "radio") { id = "ventanas"; alFinal = true; } if (id == "calor") id = "noche"; if (id == "restablecer") id = "general"; if (id.StartsWith("idioma")) id = "general"; if (id.StartsWith("son-") || id.StartsWith("oir-")) id = "sonidos"; for (int i = 0; i < Secciones.Length; i++) if (Secciones[i].Id == id) Poner(i); }
         public void Alternar(string id) { foreach (Interruptor i in todos) if (i.Id == id) i.Cambiar(); if (H != null) H.Despertar(); }
         public Action<int> TamanoDe { get { return tamano; } }
         public List<Interruptor> Todos { get { return todos; } }
@@ -68,7 +68,7 @@ namespace DockPropio
         public void Restablecer()
         {
             foreach (Interruptor i in todos) if (i.Id != "inicio" && i.Ver() != i.Fabrica) i.Cambiar();
-            if (aj.Fondo != "") Fondo(""); if (aj.Sonidos != "") Sonar(""); DeFabrica(); Tema("oscuro"); tamano(52); aumento(42); calor(50); if (Radio != null) Radio(18);
+            if (aj.Sonidos != "") Sonar(""); DeFabrica(); Tema("oscuro"); tamano(52); aumento(42); calor(50); if (Radio != null) Radio(18);
         }
         double Filas(double x, double y, double op)
         {
@@ -138,14 +138,6 @@ namespace DockPropio
             for (int i = H.Zonas.Count - 1; i >= antes; i--) { RectangleF r = H.Zonas[i].R; float a0 = Math.Max(r.Top, (float)arriba), b0 = Math.Min(r.Bottom, (float)abajo); if (b0 - a0 < Math.Min(r.Height, 12 * e)) H.Zonas.RemoveAt(i); else H.Zonas[i].R = RectangleF.FromLTRB(r.Left, a0, r.Right, b0); }
             if (sobra > 0) { double via = Cabe * e, largo = via * via / (via + sobra); H.Fondo(x + (W - 12) * e, y + 66 * e + (via - largo) * rueda.X / sobra, 4 * e, largo, 2 * e, .28 * op, null); }
         }
-        static readonly string[][] Fondo_ = DockPropio.Fondo.Todos; public Action<int> ColorFondo;
-        double TonosFondo(double x, double y, double op)
-        {
-            int n = DockPropio.Fondo.Colores.Length; double w = Der * e, h = 62 * e, c = 30 * e, paso = 40 * e, x0 = x + w - 16 * e - n * paso + 5 * e, cy = y + h / 2; if (aj.Fondo != "" && !DockPropio.Fondo.ConColor(aj.Fondo)) op *= .5; H.Fondo(x, y, w, h, 20 * e, .08 * op, null); H.Texto("Color de Ondas y Seda", 13.5, 220 * e, x + 16 * e, y + 22 * e, 0, op); H.Texto(DockPropio.Fondo.Colores[aj.FondoColor], 11.5, 150 * e, x + 16 * e, y + 41 * e, 0, .6 * op);
-            H.Fondo(x0 + aj.FondoColor * paso - 4 * e, cy - c / 2 - 4 * e, c + 8 * e, c + 8 * e, c / 2 + 4 * e, .95 * op, Acento);
-            for (int i = 0; i < n; i++) { int k = i; double cx = x0 + i * paso; H.Fondo(cx, cy - c / 2, c, c, c / 2, op, DockPropio.Fondo.Muestras[i]); H.Boton("fondo-color" + i, cx, cy - c / 2, c, c, c / 2, 0, op, delegate { ColorFondo(k); }); }
-            return y + h + 14 * e;
-        }
         // Dibuja la seccion y devuelve donde acaba.
         double Cuerpo(string id, double rx, double t, double op)
         {
@@ -156,15 +148,7 @@ namespace DockPropio
                 Regla("tamano", "Tamaño", "\uE71F", "\uE8A3", (int)Math.Round((aj.Icono - Ajustes.Menor) * 100.0 / (Ajustes.Mayor - Ajustes.Menor)), rx, ref t, op, delegate(int v) { tamano((int)Math.Round(Ajustes.Menor + v * (Ajustes.Mayor - Ajustes.Menor) / 100.0)); }, aj.Icono + " px");
                 Regla("aumento", "Aumento al pasar el ratón", "\uE71F", "\uE8A3", (int)Math.Round(aj.Aumento * 100.0 / Ajustes.MasAumento), rx, ref t, op, delegate(int v) { aumento((int)Math.Round(v * Ajustes.MasAumento / 100.0)); }, aj.Aumento == 0 ? "Sin aumento" : "+" + aj.Aumento + " %");
             }
-            if (id == "fondo")
-            {
-                double hueco = 12 * e, fw = (Der * e - 3 * hueco) / 4, fh = fw * 190 / 336, alto = fh + 34 * e, ex = rx + fondoX.X * (fw + hueco), ey = t + fondoY.X * (alto + hueco); H.Fondo(ex - 2 * e, ey - 2 * e, fw + 4 * e, alto + 4 * e, 18 * e, op, Acento); H.Fondo(ex, ey, fw, alto, 16 * e, .55 * op, Grafico.Pozo); for (int i = 0; i <= Fondo_.Length; i++)
-                {
-                    string q = i == 0 ? "" : Fondo_[i - 1][0]; double fx = rx + i % 4 * (fw + hueco), fy = t + i / 4 * (alto + hueco);
-                    H.Boton("fondo-" + (q == "" ? "no" : q), fx, fy, fw, alto, 16 * e, .08 * (1 - Cerca(fondoX, i % 4) * Cerca(fondoY, i / 4)), op, delegate { Fondo(q); }); if (q == "") H.Simbolo("\uE711", 18, fx + fw / 2, fy + fh / 2 + 4 * e, .6 * op); else if (Muestra(q).Ver != IntPtr.Zero) H.G.Pieza(Muestra(q), fx + 7 * e, fy + 7 * e, fw - 14 * e, fh - 8 * e, 0, op, 1); H.Texto(q == "" ? "El de Windows" : Fondo_[i - 1][1], 12, fw - 10 * e, fx + fw / 2, fy + fh + 16 * e, .5, op);
-                }
-                t += (Fondo_.Length / 4 + 1) * (alto + hueco) + 2 * e; t = Filas(rx, TonosFondo(rx, t, op), op); t = Sones(rx, t, op); H.Texto("El fondo se queda quieto a pantalla completa, donde no se ve, y con la batería.", 11.5, Der * e, rx + 2 * e, t + 8 * e, 0, .55 * op); H.Texto("Tu fondo de Windows no se cambia: vuelve al elegir «El de Windows» o al cerrar el dock.", 11.5, Der * e, rx + 2 * e, t + 27 * e, 0, .55 * op); H.Texto("Las aplicaciones con sonido propio siguen usando el suyo. Con «Windows» vuelven los que tenías.", 11.5, Der * e, rx + 2 * e, t + 46 * e, 0, .55 * op); return t + 60 * e;
-            }
+            if (id == "sonidos") { t = Sones(rx, t, op); H.Texto("Las aplicaciones con sonido propio siguen usando el suyo. Con «Windows» vuelven los que tenías.", 11.5, Der * e, rx + 2 * e, t + 8 * e, 0, .55 * op); return t + 22 * e; }
             if (id == "noche") { t = Filas(rx, t, op); Regla("calor", "Calidez de la luz nocturna", "\uE706", "\uE708", aj.Calor, rx, ref t, op * (aj.Noche ? 1 : .5), calor); return t; }
             t = Filas(rx, t, op); if (id == "ventanas") Regla("radio", "Redondeo de las ventanas", "\uE71F", "\uE8A3", (int)Math.Round((aj.Radio - Ajustes.RadioMenor) * 100.0 / (Ajustes.RadioMayor - Ajustes.RadioMenor)), rx, ref t, op * (aj.Redondas ? 1 : .5), delegate(int v) { Radio((int)Math.Round(Ajustes.RadioMenor + v * (Ajustes.RadioMayor - Ajustes.RadioMenor) / 100.0)); }, aj.Radio == Ajustes.RadioMenor ? "Como Windows" : aj.Radio + " px"); if (id == "escritorio") { Accion("ciudad", aj.Ciudad == "" ? "Elegir la ciudad del tiempo…" : "Tiempo en " + aj.Ciudad.Split(',')[0] + ". Cambiar…", rx, t, Der * e, op, false, Ciudad); H.Texto("Se mueven arrastrándolos por el escritorio. El tiempo viene de open-meteo.com.", 11.5, Der * e, rx + 2 * e, t + 58 * e, 0, .55 * op); t += 72 * e; } if (id != "general") return t;
             { double lw = 94 * e, lh = 32 * e, h = 52 * e, px = rx + Der * e - 3 * lw - 10 * e, py = t + (h - lh) / 2; string[] li = Lenguas, ln = { "Automático", "Español", "English" }; H.Fondo(rx, t, Der * e, h, 20 * e, .08 * op, null); H.Texto("Idioma", 13.5, 150 * e, rx + 16 * e, t + h / 2, 0, op); H.Fondo(px, py, 3 * lw, lh, lh / 2, .10 * op, null); H.Fondo(px + habla.X * lw, py, lw, lh, lh / 2, op, Acento); for (int i = 0; i < 3; i++) { string q = li[i]; H.Boton("idioma-" + q, px + i * lw, py, lw, lh, lh / 2, 0, op, delegate { Lengua(q); }); H.Texto(ln[i], 12.5, lw - 8 * e, px + (i + .5) * lw, t + h / 2, .5, op); } t += h + 14 * e; }

@@ -21,7 +21,7 @@ namespace DockPropio
             SystemEvents.UserPreferenceChanged += alTema; Application.ApplicationExit += delegate { SystemEvents.UserPreferenceChanged -= alTema; };
         }
         public void PonerTema(string t) { if (aj.Tema != t) { aj.Tema = t; aj.Guardar(); } Tenir(); }
-        void Tenir() { Grafico.Claro = TocaClaro; Despertar(); DespertarGemelos(); Arribas(); hoja.Despertar(); globo.Despertar(); indica.Despertar(); mandos.Despertar(); }
+        void Tenir() { Grafico.Virar(TocaClaro, animar); Despertar(); DespertarGemelos(); Arribas(); hoja.Despertar(); globo.Despertar(); indica.Despertar(); mandos.Despertar(); }
         public void AbrirApps() { AbrirMenu(); }
     }
 

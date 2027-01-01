@@ -90,7 +90,15 @@ namespace DockPropio
         public IDirect3DDevice Dispositivo;
         public bool FondoListo, Filo; public float[] Tono;
         // Tema claro: lo blanco pasa a tinta oscura, salvo la letra que cae sobre un boton de color.
-        public static readonly float[] Tenido = new float[3]; public static float Ancho_ = 1; public static bool Claro; public static readonly float[] Blanco = { 1, 1, 1 }, Pozo = { .02f, .02f, .03f }; static readonly float[] Tinta = { .07f, .08f, .11f }, Palido = { .98f, .98f, 1f };
+        public static readonly float[] Tenido = new float[3]; public static float Ancho_ = 1; // Claro es el tema elegido; Claridad, cuanto se ha llegado ya a el (0 oscuro, 1 claro). El vidrio cambia poco a poco y la letra lo cruza deprisa a mitad de camino, para que se lea siempre.
+        static bool claro, virando; static float claridad, desde_; static readonly System.Diagnostics.Stopwatch giro = System.Diagnostics.Stopwatch.StartNew(); public const double Vuelta = .7;
+        public static bool Claro { get { return claro; } set { claro = value; claridad = value ? 1 : 0; virando = false; } }
+        public static bool Virando { get { return virando; } } public static float Claridad { get { return claridad; } }
+        public static void Virar(bool si, bool suave) { if (si == claro) return; if (!suave) { Claro = si; return; } desde_ = claridad; claro = si; virando = true; giro.Restart(); }
+        static void Avanzar() { if (!virando) return; double t = giro.Elapsed.TotalSeconds / Vuelta, k = t >= 1 ? 1 : t * t * (3 - 2 * t); claridad = (float)(desde_ + ((claro ? 1 : 0) - desde_) * k); if (t >= 1) virando = false; }
+        public static double Segun(double oscuro, double claro_) { return oscuro + (claro_ - oscuro) * claridad; }
+        public static float[] Entre(float[] o, float[] c) { float z = claridad; if (z <= 0) return o; if (z >= 1) return c; z = Math.Max(0, Math.Min(1, (z - .32f) / .36f)); z = z * z * (3 - 2 * z); return new[] { o[0] + (c[0] - o[0]) * z, o[1] + (c[1] - o[1]) * z, o[2] + (c[2] - o[2]) * z }; }
+        public static readonly float[] Blanco = { 1, 1, 1 }, Pozo = { .02f, .02f, .03f }; static readonly float[] Tinta = { .07f, .08f, .11f }, Palido = { .98f, .98f, 1f };
         readonly List<KeyValuePair<RectangleF, bool>> placas = new List<KeyValuePair<RectangleF, bool>>();
         float[] TintaEn(double cx, double cy) { for (int i = placas.Count - 1; i >= 0; i--) if (placas[i].Key.Contains((float)cx, (float)cy)) return placas[i].Value ? Blanco : Tinta; return Tinta; }
         bool fondoSucio;
@@ -172,7 +180,6 @@ namespace DockPropio
             r = new byte[(int)Tamano(c)]; Marshal.Copy(Puntero(c), r, 0, r.Length); Com.Soltar(ref c); return r;
         }
         internal static IntPtr Crear(IntPtr dev, byte[] c, int ranura) { IntPtr s; fixed (byte* p = c) Com.Ok(Com.L(dev, ranura, (long)p, c.Length, 0, (long)&s)); return s; }
-        IntPtr vsPaisaje; public IntPtr Pintor(byte[] codigo, string entrada) { if (vsPaisaje == IntPtr.Zero) vsPaisaje = Crear(dev, Compilar(codigo, "paisajes.hlsl", "VsFondo", "vs_5_0"), 12); return Crear(dev, Compilar(codigo, "paisajes.hlsl", entrada, "ps_5_0"), 15); }
         IntPtr Sombreador(byte[] src, string entrada, string perfil, int ranura)
         {
             return Crear(dev, Compilar(src, "vidrio.hlsl", entrada, perfil), ranura);
@@ -213,13 +220,6 @@ namespace DockPropio
             bmp.UnlockBits(bd);
             Com.L(ctx, 54, (long)t.Ver);
             return t;
-        }
-
-        // Un fondo animado quieto, en pequeno, para elegirlo en Ajustes. Fuera de un cuadro a medio dibujar.
-        public Textura Paisaje(IntPtr ps, int w, int h, float t, int color = 0)
-        {
-            IntPtr cb = cbPieza; Textura s = Crear(w, h, true, false); float* c = stackalloc float[12]; for (int i = 0; i < 12; i++) c[i] = 0; c[0] = w; c[1] = h; c[2] = t; c[3] = c[4] = color; c[5] = 1; int* q = stackalloc int[4]; q[0] = q[1] = 0; q[2] = w; q[3] = h;
-            Subir(cbPieza, c); Texturas(IntPtr.Zero, IntPtr.Zero); Com.L(ctx, 35, 0, 0, 0xffffffffL); Destino(s.Pintar); Vista(w, h); Com.L(ctx, 45, 1, (long)q); Com.L(ctx, 43, (long)recorte); Com.L(ctx, 24, 4); Com.L(ctx, 16, 1, 1, (long)&cb); Com.L(ctx, 7, 1, 1, (long)&cb); Com.L(ctx, 11, (long)vsPaisaje, 0, 0); Com.L(ctx, 9, (long)ps, 0, 0); Com.L(ctx, 13, 3, 0); Destino(IntPtr.Zero); Com.L(ctx, 54, (long)s.Ver); return s;
         }
 
         void Preparar(int w, int h)
@@ -306,7 +306,7 @@ namespace DockPropio
             Com.L(ctx, 13, 3, 0);
         }
 
-        static void Tenir(ref Escena e) { float k = Claro ? .5f : 1; e.M1 = Tenido[0] * k; e.M3 = Tenido[1] * k; e.M4 = Tenido[2] * k; e.Filo = Ancho_; } // El color que se le da al vidrio.
+        static void Tenir(ref Escena e) { float k = 1 - .5f * claridad; e.E2 = claridad; e.M1 = Tenido[0] * k; e.M3 = Tenido[1] * k; e.M4 = Tenido[2] * k; e.Filo = Ancho_; } // El color que se le da al vidrio.
         public void Empezar(Escena e, float sigma, Rectangle uso)
         {
             IntPtr* cbs = stackalloc IntPtr[2]; cbs[0] = cbEscena; cbs[1] = cbPieza;
@@ -326,8 +326,7 @@ namespace DockPropio
                 Com.L(ctx, 54, (long)b.Ver);
                 fondoSucio = false; sigmaHecha = sigma;
             }
-            e.Ancho = Ancho; e.Alto = Alto; Tenir(ref e); placas.Clear();
-            if (Claro) { e.E2 = 1; e.Tinte = e.Tinte < 0 ? Math.Min(.88f, .16f - 1.1f * e.Tinte) : Math.Max(.18f, e.Tinte); }
+            Avanzar(); e.Ancho = Ancho; e.Alto = Alto; Tenir(ref e); placas.Clear();
             Subir(cbEscena, &e);
             float* cero = stackalloc float[4]; cero[0] = cero[1] = cero[2] = cero[3] = 0;
             Destino(rtv); Vista(Ancho, Alto); Limitar(uso, 1); usoActual = uso;
@@ -348,7 +347,7 @@ namespace DockPropio
         public void Otra(Escena e, Rectangle uso)
         {
             if (!FondoListo) return; uso.Intersect(usoActual); if (uso.IsEmpty) return;
-            e.Ancho = Ancho; e.Alto = Alto; Tenir(ref e); if (Claro) { e.E2 = 1; e.Tinte = e.Tinte < 0 ? Math.Min(.88f, .16f - 1.1f * e.Tinte) : Math.Max(.18f, e.Tinte); }
+            e.Ancho = Ancho; e.Alto = Alto; Tenir(ref e);
             Subir(cbEscena, &e); Limitar(uso, 1); Texturas(nitida.Ver, b.Ver); Com.L(ctx, 24, 4); Com.L(ctx, 11, (long)vsPantalla, 0, 0); Com.L(ctx, 9, (long)psVidrio, 0, 0); Com.L(ctx, 13, 3, 0);
             Com.L(ctx, 24, 5); Com.L(ctx, 11, (long)vsPieza, 0, 0); Com.L(ctx, 9, (long)psPieza, 0, 0); Limitar(usoActual, 1);
         }
@@ -357,13 +356,13 @@ namespace DockPropio
         {
             if (opacidad <= 0.003 || w < 1 || h < 1) return; float[] tono = Tono; if (AlPieza != null && tipo == 0) AlPieza(this, t.Tex, w);
             // Tipos: 0 imagen, 1 sombra, 2 mancha (sin tono, blanca), 3 letra o simbolo.
-            if (tipo == 3 && !Claro && tono == null) tipo = 0;
-            if (Claro && tipo == 1) opacidad *= .35;
-            if (Claro && tipo == 3 && tono == null) tono = TintaEn(x + w / 2, y + h / 2);
-            if (Claro && tipo == 2)
+            bool algo = claridad > 0; if (tipo == 3 && !algo && tono == null) tipo = 0;
+            if (algo && tipo == 1) opacidad *= Segun(1, .35);
+            if (algo && tipo == 3 && tono == null) tono = Entre(Blanco, TintaEn(x + w / 2, y + h / 2));
+            if (algo && tipo == 2)
             {
-                if (tono == Pozo) tono = Palido;
-                if (tono == null) { tono = Tinta; if (opacidad < .35) opacidad *= .75; }
+                if (tono == Pozo) tono = Entre(Pozo, Palido);
+                if (tono == null) { tono = Entre(Blanco, Tinta); if (opacidad < .35) opacidad *= Segun(1, .75); }
                 else if (opacidad > .35) placas.Add(new KeyValuePair<RectangleF, bool>(new RectangleF((float)x, (float)y, (float)w, (float)h), .2126 * tono[0] + .7152 * tono[1] + .0722 * tono[2] < .72));
             }
             float* c = stackalloc float[12];
@@ -378,7 +377,7 @@ namespace DockPropio
         // tipo 5: arco de un anillo (valor = que parte de la vuelta). tipo 6: raya desde el centro (valor = angulo en radianes, desde = donde empieza).
         public void Trazo(Textura t, double cx, double cy, double radio, int tipo, double grosor, double valor, double desde, double opacidad, float[] tono)
         {
-            if (opacidad <= .003 || radio < 1) return; if (tono == null) tono = Claro ? Tinta : Blanco; float* c = stackalloc float[12]; c[0] = (float)(cx - radio); c[1] = (float)(cy - radio); c[2] = c[3] = (float)(radio * 2); c[4] = tipo; c[5] = (float)opacidad; c[6] = (float)(grosor / 2); c[7] = (float)desde;
+            if (opacidad <= .003 || radio < 1) return; if (tono == null) tono = Entre(Blanco, Tinta); float* c = stackalloc float[12]; c[0] = (float)(cx - radio); c[1] = (float)(cy - radio); c[2] = c[3] = (float)(radio * 2); c[4] = tipo; c[5] = (float)opacidad; c[6] = (float)(grosor / 2); c[7] = (float)desde;
             c[8] = tono[0]; c[9] = tono[1]; c[10] = tono[2]; c[11] = (float)valor; Subir(cbPieza, c); Texturas(t.Ver, IntPtr.Zero); Com.L(ctx, 13, 4, 0);
         }
 

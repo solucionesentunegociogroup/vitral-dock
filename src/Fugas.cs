@@ -33,7 +33,6 @@ namespace DockPropio
             repite("Idioma, con Ajustes abierto", 20, 260, delegate(int i) { if (!h.Abierta) d.AbrirAjustes(); p.Lengua(i % 2 == 0 ? "en" : "es"); });
             en(200, delegate { h.Cerrar(); });
             foreach (string s in new[] { "uniformes", "ocultar", "sustituir", "barra", "completo", "papelera", "portapapeles", "rincon", "genio", "w-calendario" }) { string id = s; repite("Interruptor " + id, 16, 220, delegate(int i) { uno(id); }); }
-            repite("Fondo animado", 8, 500, delegate(int i) { p.Fondo(i % 2 == 0 ? DockPropio.Fondo.Todos[i / 2 % DockPropio.Fondo.Todos.Length][0] : ""); });
             repite("Todas las ventanas", 12, 450, delegate(int i) { d.VerTodas(); });
             repite("Recortar", 8, 600, delegate(int i) { if (i % 2 == 0) d.Recortar(); else for (int j = 0; j < 3 && d.LaminaDe != null; j++) d.LaminaDe.Atras(); });
             repite("Buscar", 24, 120, delegate(int i) { if (i % 12 == 0) d.AbrirBuscar(); else if (i % 12 == 11) h.Cerrar(); else if (h.Actual == d.BuscaDe) d.BuscaDe.Letra(i % 12 < 6 ? (char)('a' + i % 5) : (char)8); });
@@ -47,7 +46,7 @@ namespace DockPropio
             repite("Quieto", 200, 40, delegate(int i) { });
             repite("Cuadros del dock", 800, 5, delegate(int i) { Point a = d.CentroDe(0), b = d.CentroDe(d.Cuantas - 1); int j = i % 80; d.Mover(new Point(a.X + (b.X - a.X) * (j <= 40 ? j : 80 - j) / 40, a.Y)); if (i == 799) d.Salir(); });
             repite("Cuadros del panel", 800, 5, delegate(int i) { if (!h.Abierta) d.AbrirAjustes(); List<Zona> z = h.Zonas; if (z.Count > 0) { RectangleF r = z[i / 4 % z.Count].R; h.Mover(new Point((int)(h.ZonaDe.X + r.X + r.Width / 2), (int)(h.ZonaDe.Y + r.Y + r.Height / 2))); } if (i == 799) h.Cerrar(); });
-            repite("Secciones", 22, 250, delegate(int i) { if (!h.Abierta) d.AbrirAjustes(); string[] c = { "aspecto", "vidrio", "dock", "superior", "escritorio", "fondo", "avisos", "ventanas", "teclado", "noche", "general" }; Point q = h.Sitio("sec-" + c[i % 11]); if (!q.IsEmpty) { h.Mover(q); h.Pulsar(); h.Levantar(MouseButtons.Left); } if (i == 21) h.Cerrar(); });
+            repite("Secciones", 22, 250, delegate(int i) { if (!h.Abierta) d.AbrirAjustes(); string[] c = { "aspecto", "vidrio", "dock", "superior", "escritorio", "sonidos", "avisos", "ventanas", "teclado", "noche", "general" }; Point q = h.Sitio("sec-" + c[i % 11]); if (!q.IsEmpty) { h.Mover(q); h.Pulsar(); h.Levantar(MouseButtons.Left); } if (i == 21) h.Cerrar(); });
             if (Array.IndexOf(solo.Split((char)44), "Minimizar") >= 0) { en(100, delegate { foreach (Programita q in d.MenuDe.Encontrar("mapa de caracteres", 4)) if (q.Ruta.EndsWith("charmap.exe", StringComparison.OrdinalIgnoreCase)) { d.MenuDe.Lanzar(q); break; } }); en(2500, delegate { }); }
             repite("Minimizar", 10, 900, delegate(int i) { App a = d.DeExe("charmap.exe"); if (a == null) return; Point q = d.CentroDe(d.Iconos.IndexOf(a)); d.Pulsar(q, MouseButtons.Left); d.Levantar(q, MouseButtons.Left); });
             en(100, delegate { App a = d.DeExe("charmap.exe"); if (a != null) foreach (IntPtr v in a.Ventanas) Win.PostMessage(v, 0x10, IntPtr.Zero, IntPtr.Zero); });

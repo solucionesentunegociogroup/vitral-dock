@@ -1,4 +1,4 @@
-﻿{0} aplicaciones|{0} apps
+{0} aplicaciones|{0} apps
 {0} archivos|{0} files
 {0} archivos copiados|{0} files copied
 {0} elementos|{0} items
@@ -34,6 +34,9 @@ Acercar|Zoom in
 Activado|On
 Administrador de tareas|Task Manager
 ahora|now
+llamada|call
+alarma|alarm
+importante|important
 Ahora|Now
 Ahora, a las {0}|Now, at {0}
 Ahumado|Smoked
@@ -74,7 +77,6 @@ Arriba a la izquierda|Top left
 Aspecto|Appearance
 Atrás|Back
 Aumento al pasar el ratón|Magnification on hover
-Aurora|Aurora
 Automático|Automatic
 Avisar de las citas|Appointment reminders
 Aviso|Notice
@@ -178,7 +180,6 @@ Dos a la izquierda|Two on the left
 Duplicar|Duplicate
 Edición|Edit
 El aviso ya no estaba. Lo tienes en el calendario.|That notification is gone. You will find it in the calendar.
-El de Windows|Windows' own
 El grupo se queda como estaba.|The group stays as it was.
 El vidrio ocupa todo el ancho de la pantalla|The glass takes the full width of the screen
 Elegir la ciudad del tiempo…|Choose the weather city…
@@ -216,9 +217,7 @@ Este equipo|This PC
 Estos atajos abren las piezas de vidrio.|These shortcuts open the glass panels.
 Extender|Extend
 Fijar en la primera fila|Pin to the first row
-Fondo animado|Live wallpaper
 General|General
-Gotas|Drops
 Grande|Large
 Gratuito y con licencia MIT.|Free, under the MIT license.
 Guardada|Saved
@@ -330,7 +329,6 @@ No se pudo pulsar «{0}»|Could not press “{0}”
 No se pudo vaciar la papelera|Could not empty the Recycle Bin
 No se puede ver por dentro|No preview available
 No se ve ninguna red|No networks in range
-Noche|Night
 Nombre|Name
 Nombre del grupo|Group name
 Normal|Normal
@@ -349,7 +347,6 @@ Ocultar esta barra|Hide this bar
 Ocultar las demás|Hide others
 Ocultar los de Windows|Hide the Windows ones
 Ocultar todas|Hide all
-Olas|Waves
 Oscuro|Dark
 Otras|Other
 Otro programa está usando el portapapeles|Another program is using the clipboard
@@ -412,18 +409,13 @@ Salen bajo la barra superior|They appear below the menu bar
 Salida|Output
 Se acabó el tiempo|Time is up
 Se mueven arrastrándolos por el escritorio. El tiempo viene de open-meteo.com.|Drag them around the desktop to move them. Weather from open-meteo.com.
-El fondo se queda quieto a pantalla completa, donde no se ve, y con la batería.|It pauses in full screen, where you can't see it, and on battery.
 Herramientas de Windows en el panel|Windows tools in the app panel
 Si no, solo salen al buscarlas por su nombre|Otherwise they only show up when you search for them
 Redondeo de las ventanas|Window corner rounding
 Como Windows|Same as Windows
 Se quedaron algunos archivos en su sitio.|Some files stayed where they were.
-Seda|Silk
 Sonidos|Sounds
-Personalización|Personalization
 Notificaciones y USB, todo a la vez|Notifications and USB, all at once
-Pausar los fondos de Windows|Pause Windows backgrounds
-Mientras uses uno animado. Si no, siguen cambiando por detrás|While you use an animated one. Otherwise they keep changing behind it
 Las aplicaciones con sonido propio siguen usando el suyo. Con «Windows» vuelven los que tenías.|Apps with their own sound keep using it. “Windows” brings back the ones you had.
 No se pudo cambiar el sonido|The sound could not be changed
 Gota|Drop
@@ -434,15 +426,6 @@ Madera|Wood
 Burbujas|Bubbles
 Espacio|Space
 Toque|Tap
-Ondas|Ribbons
-Color de Ondas y Seda|Ribbons and Silk color
-Lavanda|Lavender
-Océano|Ocean
-Atardecer|Sunset
-Menta|Mint
-Cereza|Cherry
-Dorado|Golden
-Neón|Neon
 Seguir|Resume
 Seleccionar todo|Select all
 Si lo cierras, la barra de Windows vuelve tal como estaba.|If you close it, the Windows taskbar comes back as it was.
@@ -540,7 +523,6 @@ Todo esto se puede cambiar después en Ajustes.|You can change all of this later
 Todo hecho|All done
 Todos con la misma forma redondeada|All with the same rounded shape
 Tormenta|Storm
-Tu fondo de Windows no se cambia: vuelve al elegir «El de Windows» o al cerrar el dock.|Your Windows wallpaper is kept: it returns when you pick “Windows' own” or close the dock.
 Tus aplicaciones del dock no se tocan. Al cerrar, vuelve la barra de tareas de Windows.|Your dock apps are left alone. On closing, the Windows taskbar comes back.
 Un dock de vidrio que ocupa el sitio de la barra de tareas.|A glass dock that takes the place of the taskbar.
 Una lista para apuntar y tachar|A list to jot down and tick off

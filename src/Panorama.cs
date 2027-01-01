@@ -165,7 +165,7 @@ namespace DockPropio
                 double tope = Math.Max(60 * E, w - 76 * E), tw = Medida(f.Titulo, 12.5, tope), k = 20 * E, ix = medio - (tw + k + 6 * E) / 2; if (ic.Ver != IntPtr.Zero) G.Pieza(ic, ix, ly - k / 2, k, k, 0, op, 1); Texto(f.Titulo, 12.5, tope, ix + k + 6 * E, ly, 0, op);
                 if (se || i == sel) { double c = 22 * E, cx = x + w - c; Boton("x" + i, cx, ly - c / 2, c, c, c / 2, .18, op, delegate { Quitar(f); }); Simbolo("\uE711", 9.5, cx + c / 2, ly, op); }
             }
-            if (guardar != null) G.Guardar(guardar); G.Presentar(); Cuadros++; Activa = vivo || Luciendo;
+            if (guardar != null) G.Guardar(guardar); G.Presentar(); Cuadros++; Activa = vivo || Luciendo || Grafico.Virando;
         }
         static readonly float[] Acento = { .04f, .48f, 1f };
         // ---------- Para pruebas ----------

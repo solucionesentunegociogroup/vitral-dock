@@ -136,8 +136,8 @@ namespace DockPropio
         void Pastilla(string id, string simbolo, string nombre, string dice, bool si, double c, double f, double x, double y, double op, Action clic, Action derecho = null, string dentro = null)
         {
             RectangleF r = Caja(c, f, 2, 1); double k = 36 * e, g = 15 * e, w = r.Width, a = r.Height, tx = x + r.X + 58 * e, cy = y + r.Y + a / 2; x += r.X; y += r.Y;
-            Zona z = H.Boton(id, x, y, w, a, a / 2, 0, op, clic, dentro); z.Derecho = derecho; bool claro = Grafico.Claro;
-            H.Fondo(x + g, y + g, k, k, k / 2, (si ? 1 : .22) * op, si ? claro ? Acento : Grafico.Blanco : null); H.SimboloDe(simbolo, 20, x + g + k / 2, cy, op, si ? claro ? Grafico.Blanco : Acento : null);
+            Zona z = H.Boton(id, x, y, w, a, a / 2, 0, op, clic, dentro); z.Derecho = derecho;
+            H.Fondo(x + g, y + g, k, k, k / 2, (si ? 1 : .22) * op, si ? Grafico.Entre(Grafico.Blanco, Acento) : null); H.SimboloDe(simbolo, 20, x + g + k / 2, cy, op, si ? Grafico.Entre(Acento, Grafico.Blanco) : null);
             // Un nombre que no cabe se parte en dos renglones o, si lleva algo debajo, encoge un poco.
             double cabe = w - 66 * e, tam = 13; string todo = Idioma.De(nombre); int corte = todo.LastIndexOf(' ');
             if (dice == null) { if (corte > 0 && H.Medida(todo, tam, 400 * e, DockPropio.Letra.Negra) > cabe) { H.Texto(todo.Substring(0, corte), tam, cabe, tx, cy - 8 * e, 0, op, DockPropio.Letra.Negra); H.Texto(todo.Substring(corte + 1), tam, cabe, tx, cy + 8 * e, 0, op, DockPropio.Letra.Negra); } else H.Texto(nombre, tam, cabe, tx, cy, 0, op, DockPropio.Letra.Negra); return; }
@@ -150,8 +150,8 @@ namespace DockPropio
         }
         void Redondo(string id, string simbolo, bool si, double c, double f, double x, double y, double op, Action clic)
         {
-            RectangleF r = Caja(c, f, 1, 1); double a = r.Width; x += r.X; y += r.Y; if (si) H.Fondo(x, y, a, a, a / 2, op, Grafico.Claro ? Acento : Grafico.Blanco); H.Boton(id, x, y, a, a, a / 2, 0, op, clic);
-            H.SimboloDe(simbolo, 25, x + a / 2, y + a / 2, op, si ? Grafico.Claro ? Grafico.Blanco : Oscuro : null);
+            RectangleF r = Caja(c, f, 1, 1); double a = r.Width; x += r.X; y += r.Y; bool tema = id == "tema"; double luce = tema ? 1 - Grafico.Claridad : si ? 1 : 0; /* El del tema se enciende y se apaga con el propio cambio. */ if (luce > 0) H.Fondo(x, y, a, a, a / 2, luce * op, tema ? Grafico.Blanco : Grafico.Entre(Grafico.Blanco, Acento)); H.Boton(id, x, y, a, a, a / 2, 0, op, clic);
+            H.SimboloDe(simbolo, 25, x + a / 2, y + a / 2, op, luce <= 0 ? null : tema ? Oscuro : Grafico.Entre(Oscuro, Grafico.Blanco));
         }
         static readonly float[] Oscuro = { .05f, .05f, .07f };
         void Suena(double x, double y, double op)
@@ -169,7 +169,7 @@ namespace DockPropio
             double a = 66 * e, tx = x + 40 * e, tw = w - 80 * e - der, cy = y + (libre ? 42 : 45) * e;
             if (!libre) p.Fondo(x, y, w, a, 24 * e, .11 * op, null); p.Texto(titulo, 13, 200 * e, x + 14 * e, y + 19 * e, 0, op, DockPropio.Letra.Negra); if (!libre) p.Texto(valor ?? v + " %", 12, 80 * e, x + w - 16 * e, y + 19 * e, 1, .8 * op);
             Zona z = p.Toque(id, tx, cy - 15 * e, tw, 30 * e, null); z.Arrastre = delegate(double t) { poner((int)Math.Round(t * 100)); };
-            double g = (5 + 3 * p.Alumbra(id)) * e; p.Fondo(tx, cy - g / 2, tw, g, g / 2, .30 * op, null); if (v > 0) p.Fondo(tx, cy - g / 2, Math.Max(g, tw * v / 100.0), g, g / 2, op, Grafico.Claro ? Acento : null);
+            double g = (5 + 3 * p.Alumbra(id)) * e; p.Fondo(tx, cy - g / 2, tw, g, g / 2, .30 * op, null); if (v > 0) p.Fondo(tx, cy - g / 2, Math.Max(g, tw * v / 100.0), g, g / 2, op, Grafico.Entre(Grafico.Blanco, Acento));
             // La bolita marca donde esta el valor; crece un poco al acercar el raton.
             double br = (7 + 1.5 * p.Alumbra(id)) * e, bx = tx + tw * Math.Max(0, Math.Min(100, v)) / 100.0; p.Fondo(bx - br - 1.5 * e, cy - br - .5 * e, 2 * br + 3 * e, 2 * br + 3 * e, br + 1.5 * e, .22 * op, Negro); p.Fondo(bx - br, cy - br, 2 * br, 2 * br, br, op, Grafico.Blanco);
             if (icono != null) p.Boton(id + "-icono", x + 7 * e, cy - 14 * e, 28 * e, 28 * e, 14 * e, 0, op, icono);

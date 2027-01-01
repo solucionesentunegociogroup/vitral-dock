@@ -131,7 +131,7 @@ namespace DockPropio
                 if (cuenta != "") { Boton("cuenta", px, my - 13 * E, w, 26 * E, 13 * E, 0, op, delegate { Al("cuenta", CentroDe("cuenta")); }); Anillo(px + 16 * E, my, 6.5 * E, 2.8 * E, 1, .25 * v, null); Anillo(px + 16 * E, my, 6.5 * E, 2.8 * E, Math.Max(.02, Vivo.Parte), (Vivo.Quieto ? .5 : 1) * v, Vivo.Marcha > 0 ? Tinte.Naranja : Tinte.Verde); Texto(cuenta, 12.5, 200 * E, px + 28 * E, my, 0, (Vivo.Quieto ? .6 : 1) * v); }
             }
             if (guardar != null) G.Guardar(guardar);
-            G.Presentar(); Cuadros++; Activa = vivo || Luciendo;
+            G.Presentar(); Cuadros++; Activa = vivo || Luciendo || Grafico.Virando;
         }
     }
 

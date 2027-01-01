@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -59,7 +59,6 @@ namespace DockPropio
             l.Add(new Interruptor("ventanas", "genio", "Animación al minimizar", "La ventana se encoge hasta su icono", true, delegate { return aj.Genio; }, delegate { PonerGenio(!aj.Genio); aj.Guardar(); }));
             l.Add(new Interruptor("ventanas", "apertura", "Animación al abrir", "La ventana sale de su icono y crece hasta su sitio", true, delegate { return aj.Apertura; }, delegate { PonerApertura(!aj.Apertura); aj.Guardar(); }));
             l.Add(new Interruptor("ventanas", "redondas", "Redondear todas las ventanas", "También las que Windows deja con esquinas cuadradas", true, delegate { return aj.Redondas; }, delegate { PonerRedondas(!aj.Redondas); aj.Guardar(); }));
-            l.Add(new Interruptor("fondo", "pausarpase", "Pausar los fondos de Windows", "Mientras uses uno animado. Si no, siguen cambiando por detrás", true, delegate { return aj.PausarPase; }, delegate { aj.PausarPase = !aj.PausarPase; aj.Guardar(); CuidarPase(); }));
             l.Add(new Interruptor("general", "inicio", "Iniciar con Windows", "Lo primero que se abre al entrar", false, delegate { return ConWindows; }, delegate { ConWindows = !ConWindows; }));
             l.Add(new Interruptor("general", "versiones", "Buscar versiones nuevas", "Pregunta a GitHub una vez al día", true, delegate { return aj.Versiones; }, delegate { aj.Versiones = !aj.Versiones; aj.Guardar(); }));
             l.Add(new Interruptor("general", "solas", "Instalarlas sin preguntar", "El dock se cierra y vuelve a abrirse solo", false, delegate { return aj.Solas; }, delegate { aj.Solas = !aj.Solas; aj.Guardar(); }));
@@ -77,7 +76,7 @@ namespace DockPropio
             l.Add(new Interruptor("noche", "luznoche", "Luz nocturna", "Colores más cálidos en toda la pantalla", false, delegate { return aj.Noche; }, CambiarNoche));
             l.Add(new Interruptor("noche", "despierto", "Mantener despierto", "La pantalla no se apaga mientras el dock siga abierto", false, delegate { return despierto; }, CambiarDespierto));
             preferencias = new Preferencias(escala, aj, l, PonerVidrio, PonerTamano, delegate(int v) { aj.Opaco = v; TocarVidrio(); }, PonerAumento, PonerCalor);
-            preferencias.Radio = PonerRadio; PonerGrandes(); preferencias.Vidrio = TocarVidrio; Estilo.Suave = animar; guarda.Interval = 400; guarda.Tick += delegate { guarda.Stop(); aj.Guardar(); }; tine.Interval = 15; tine.Tick += delegate { Tenir(); if (!Estilo.Cambiando && --quedan <= 0) tine.Stop(); }; preferencias.Tema = PonerTema; preferencias.Lengua = PonerIdioma; preferencias.Vias = actualiza; preferencias.Mira = delegate { if (actualiza.Nueva == null) BuscarVersion(true); else Actualizar(); }; preferencias.Bienvenida = AbrirBienvenida; preferencias.Fondo = PonerFondo; preferencias.ColorFondo = ColorDeFondo; PrepararSonidos(); preferencias.Muestra = MuestraFondo; SaludarSiEsNuevo(); preferencias.Ciudad = PedirCiudad; SystemEvents_Tema(); preferencias.Salir = Despedir; preferencias.Carpeta = delegate { Process.Start("explorer.exe", "\"" + AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\') + "\""); };
+            preferencias.Radio = PonerRadio; PonerGrandes(); preferencias.Vidrio = TocarVidrio; Estilo.Suave = animar; guarda.Interval = 400; guarda.Tick += delegate { guarda.Stop(); aj.Guardar(); }; tine.Interval = 15; tine.Tick += delegate { Tenir(); if (!Estilo.Cambiando && --quedan <= 0) tine.Stop(); }; preferencias.Tema = PonerTema; preferencias.Lengua = PonerIdioma; preferencias.Vias = actualiza; preferencias.Mira = delegate { if (actualiza.Nueva == null) BuscarVersion(true); else Actualizar(); }; preferencias.Bienvenida = AbrirBienvenida; PrepararSonidos(); SaludarSiEsNuevo(); preferencias.Ciudad = PedirCiudad; SystemEvents_Tema(); preferencias.Salir = Despedir; preferencias.Carpeta = delegate { Process.Start("explorer.exe", "\"" + AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\') + "\""); };
             encaja.Interval = 300; encaja.Tick += delegate { encaja.Stop(); aj.Guardar(); if (aj.Sustituir) BarraLuego(); Recolocar(); Entradas(); Despertar(); };
         }
         // Al arrastrar, el dock cambia al momento; guardar y recolocar las ventanas maximizadas espera a que se pare.
@@ -89,7 +88,7 @@ namespace DockPropio
         void PonerTamano(int v) { if (v == aj.Icono) return; aj.Icono = v; textoDe = null; encaja.Stop(); encaja.Start(); Disponer(); Entradas(); Despertar(); if (HojaAbierta) hoja.Despertar(); }
         void PonerAumento(int v) { if (v == aj.Aumento) return; aj.Aumento = v; encaja.Stop(); encaja.Start(); Disponer(); Despertar(); if (HojaAbierta) hoja.Despertar(); }
         public Preferencias PreferenciasDe { get { return preferencias; } }
-        public void AbrirAjustes() { inicia = null; PrepararMuestras(); Flotar(preferencias); }
+        public void AbrirAjustes() { inicia = null; Flotar(preferencias); }
         public void AbrirBuscar() { CerrarPanel(); hoja.Abrir(busca, monitor.X + monitor.Width / 2, monitor.Y + monitor.Height * .22, monitor, true); }
 
         // 1 y -1 avanzan, 2 y -2 cambian de fila, 3 elige y 4 cancela.

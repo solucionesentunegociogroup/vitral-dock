@@ -55,7 +55,7 @@ namespace DockPropio
                 en(250, delegate { donde = "Mover " + id; Point q = h.Sitio(id); if (q.IsEmpty) { falla("no aparece «" + id + "»", donde); return; } h.Mover(q); h.Pulsar(); }); for (int i = 1; i <= 10; i++) { double t = i / 10.0; en(20, delegate { Point q = h.Sitio(id); if (!q.IsEmpty) { double medio = 0; foreach (Zona z in h.Zonas) if (z.Id == id) medio = z.R.Width; h.Mover(new Point(q.X + (int)(medio * (a - .5) * t), q.Y)); } }); } en(30, delegate { h.Levantar(MouseButtons.Left); h.Mover(fuera); });
             };
             Dictionary<string, Func<int>> valor = new Dictionary<string, Func<int>> { { "opaco", delegate { return aj.Opaco; } }, { "desenfoque", delegate { return aj.Desenfoque; } }, { "refraccion", delegate { return aj.Refraccion; } }, { "grosor", delegate { return aj.Grosor; } }, { "brillo", delegate { return aj.Brillo; } }, { "arcoiris", delegate { return aj.Arcoiris; } }, { "fuerza", delegate { return aj.Fuerza; } } };
-            string[] secciones = { "aspecto", "vidrio", "dock", "superior", "escritorio", "fondo", "avisos", "ventanas", "teclado", "noche", "general" }, ajenos = { "inicio", "versiones", "solas", "letra" }; List<Interruptor> todos = p.Todos.FindAll(delegate(Interruptor i) { return Array.IndexOf(ajenos, i.Id) < 0; });
+            string[] secciones = { "aspecto", "vidrio", "dock", "superior", "escritorio", "sonidos", "avisos", "ventanas", "teclado", "noche", "general" }, ajenos = { "inicio", "versiones", "solas", "letra" }; List<Interruptor> todos = p.Todos.FindAll(delegate(Interruptor i) { return Array.IndexOf(ajenos, i.Id) < 0; });
 
             // Donde se queda la memoria: se mira al acabar cada tramo, ya soltado lo que sobra. La primera vuelta no cuenta.
             Action antes_ = delegate { previo = 0; }; double ultimaP = 0; Dictionary<string, double> porPedida = new Dictionary<string, double>(); double ultimaM = 0; List<string> tramos = new List<string>(); Dictionary<string, List<double>> porTramo = new Dictionary<string, List<double>>(); int nace0 = k;
@@ -84,8 +84,7 @@ namespace DockPropio
                     en(1, delegate { if (!h.Abierta) { falla("Ajustes se cierra al tocar " + t.Id, ""); d.AbrirAjustes(); } });
                 }
                 marca("Ajustes, interruptores");
-                string fondo = k % 3 == 0 ? DockPropio.Fondo.Todos[k / 3 % DockPropio.Fondo.Todos.Length][0] : null; if (fondo != null) { en(100, delegate { donde = "Fondo animado"; p.Ir("fondo-" + fondo); }); en(400, delegate { clic("fondo-" + fondo); }); ve(1500, "el fondo animado se pone", delegate { return aj.Fondo == fondo; }); en(50, delegate { clic("fondo-no"); }); ve(700, "el fondo animado se quita", delegate { return aj.Fondo == ""; }); }
-                marca("Fondo animado"); cierra("Ajustes"); marca("Cerrar Ajustes");
+                cierra("Ajustes"); marca("Cerrar Ajustes");
                 // ---------- Aplicaciones y busqueda ----------
                 f(200, "Abrir aplicaciones", delegate { d.Pulsa("Inicio"); }); ve(800, "aplicaciones se abre", delegate { return h.Abierta && h.Actual == d.MenuDe; }); en(10, delegate { foto("aplicaciones"); bien("los iconos de las aplicaciones están", d.MenuDe.ConIcono > d.MenuDe.Total * .9); }); pasea(14); en(30, delegate { d.MenuDe.Rueda(-600); }); pasea(8); en(30, delegate { d.MenuDe.Rueda(9999); });
                 en(350, delegate { donde = "Categorías"; List<string> c = h.Botones("cat-"); if (c.Count > 0) clic(c[k % c.Count]); }); pasea(5); en(300, delegate { foto("categoria"); List<string> c = h.Botones("cat-"); if (c.Count > 0) clic(c[k % c.Count]); });
