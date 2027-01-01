@@ -12,7 +12,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Instalador de Vitral Dock")]
 [assembly: AssemblyProduct("Vitral Dock")]
-[assembly: AssemblyVersion("0.26.7.0")]
+[assembly: AssemblyCompany("Soluciones en tu Negocio")]
+[assembly: AssemblyCopyright("Creado por Soluciones en tu Negocio. Licencia MIT.")]
+[assembly: AssemblyVersion("0.26.8.0")]
 
 namespace VitralInstalador
 {
@@ -63,7 +65,7 @@ namespace VitralInstalador
             string orden = "\"" + quitar + "\" --desinstalar" + (Prueba == null ? "" : " --prueba \"" + Prueba + "\""); long kb = 0; foreach (string f in Directory.GetFiles(Carpeta)) kb += new FileInfo(f).Length / 1024;
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(Lista + Clave))
             {
-                k.SetValue("DisplayName", Nombre); k.SetValue("DisplayVersion", Version(Exe)); k.SetValue("Publisher", "Vitral Dock contributors"); k.SetValue("DisplayIcon", Exe); k.SetValue("InstallLocation", Carpeta);
+                k.SetValue("DisplayName", Nombre); k.SetValue("DisplayVersion", Version(Exe)); k.SetValue("Publisher", "Soluciones en tu Negocio"); k.SetValue("DisplayIcon", Exe); k.SetValue("InstallLocation", Carpeta);
                 k.SetValue("UninstallString", orden); k.SetValue("QuietUninstallString", orden + " --silencioso"); k.SetValue("EstimatedSize", (int)kb, RegistryValueKind.DWord); k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
         }
@@ -102,7 +104,7 @@ namespace VitralInstalador
     sealed class Ventana : Form
     {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
-        readonly float k; readonly bool quitar; readonly Label titulo = new Label(), texto = new Label(); readonly CheckBox uno = new CheckBox(), dos = new CheckBox(); readonly Button si = new Button(), no = new Button(); bool hecho; readonly Bitmap logo;
+        readonly float k; readonly bool quitar; readonly Label titulo = new Label(), texto = new Label(), firma = new Label(); readonly CheckBox uno = new CheckBox(), dos = new CheckBox(); readonly Button si = new Button(), no = new Button(); bool hecho; readonly Bitmap logo;
         int E(double v) { return (int)Math.Round(v * k); }
         public Ventana(bool quitar)
         {
@@ -110,7 +112,7 @@ namespace VitralInstalador
             Text = quitar ? "Desinstalar Vitral Dock" : "Instalar Vitral Dock"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); logo = Logo();
             FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(E(520), E(330)); DoubleBuffered = true; ForeColor = Color.White;
             int t = 1; DwmSetWindowAttribute(Handle, 20, ref t, 4); t = 0x2A1C17; DwmSetWindowAttribute(Handle, 35, ref t, 4);
-            bool ya = Obra.Instalado; Poner(titulo, 21, 156, 34, 334, 38); Poner(texto, 10.5, 158, 76, 334, 74); titulo.Text = quitar ? "Desinstalar Vitral Dock" : ya ? "Actualizar Vitral Dock" : "Vitral Dock";
+            bool ya = Obra.Instalado; Poner(firma, 9, 24, 270, 196, 36); firma.Text = "Creado por\nSoluciones en tu Negocio"; firma.ForeColor = Color.FromArgb(190, 196, 214); Poner(titulo, 21, 156, 34, 334, 38); Poner(texto, 10.5, 158, 76, 334, 74); titulo.Text = quitar ? "Desinstalar Vitral Dock" : ya ? "Actualizar Vitral Dock" : "Vitral Dock";
             texto.Text = quitar ? "Se cerrará el dock y volverá la barra de tareas de Windows." : ya ? "Se conservan tus ajustes y tus aplicaciones ancladas." : "Dock de vidrio gratuito para Windows. Se instala solo para ti, sin permisos de administrador.";
             Marca(uno, 168, quitar ? "Borrar también mis ajustes y aplicaciones ancladas" : "Abrirlo lo primero al iniciar Windows", !quitar && (Obra.HayInicio || !ya)); Marca(dos, 202, "Acceso directo en el escritorio", !quitar && Obra.HayEscritorio); dos.Visible = !quitar;
             Boton(si, 370, quitar ? "Desinstalar" : ya ? "Actualizar" : "Instalar", quitar ? Color.FromArgb(200, 60, 60) : Color.FromArgb(10, 122, 255)); Boton(no, 226, "Cancelar", Color.FromArgb(58, 66, 86)); no.Click += delegate { Close(); }; si.Click += delegate { Hacer(); }; AcceptButton = si; CancelButton = no;

@@ -129,7 +129,7 @@ namespace DockPropio
                 int q = i; Seccion s = Secciones[i]; double c = 25 * e, cy = ly + a / 2; H.Boton("sec-" + s.Id, lx, ly, lw, a, 12 * e, 0, op, delegate { Poner(q); });
                 H.Fondo(lx + 8 * e, cy - c / 2, c, c, 8 * e, op, s.Color); H.Simbolo(s.Icono, 13.5, lx + 8 * e + c / 2, cy, op); H.Texto(s.Nombre, 13, lw - 48 * e, lx + 43 * e, cy, 0, op * (i == sec ? 1 : .85)); ly += Renglon * e;
             }
-            H.Texto(Programa.Nombre + " " + Numero, 11.5, lw, x + 26 * e, y + (A - 28) * e, 0, .5 * op); H.Fondo(x + Lado * e, y + 20 * e, Math.Max(1, e), (A - 40) * e, 1.01, .14 * op, null);
+            H.Texto(Programa.Nombre + " " + Numero, 11.5, lw, x + 26 * e, y + (A - 42) * e, 0, .5 * op); H.Texto(Programa.Firma, 11.5, lw, x + 26 * e, y + (A - 25) * e, 0, .7 * op); H.Fondo(x + Lado * e, y + 20 * e, Math.Max(1, e), (A - 40) * e, 1.01, .14 * op, null);
             double cb = 30 * e, cx = x + (W - 18) * e - cb; H.Boton("cerrar", cx, y + 20 * e, cb, cb, cb / 2, .10, op, H.Cerrar); H.Simbolo("\uE711", 11, cx + cb / 2, y + 35 * e, op);
             double p = Math.Max(0, Math.Min(1, pasa.X)), rx = x + (Lado + 24) * e, t = y + 68 * e; op *= p; string id = Secciones[sec].Id; H.Texto(Secciones[sec].Nombre, 17, 400 * e, rx + 2 * e, y + 36 * e, 0, op);
             // Lo que no cabe se ve con la rueda. Los botones que quedan fuera no se pueden pulsar.
@@ -155,7 +155,7 @@ namespace DockPropio
             if (Vias.Hay) { bool nu = Vias.Nueva != null && !Vias.Ocupado; if (nu) H.Fondo(rx, t, Der * e, 40 * e, 14 * e, op, Acento); H.Boton("mira", rx, t, Der * e, 40 * e, 14 * e, nu ? 0 : .10, op, delegate { if (!Vias.Ocupado) Mira(); }); H.Texto(Vias.Ocupado ? Vias.Estado : nu ? "Actualizar a la versión " + Vias.Nueva : "Buscar ahora", 13, Der * e - 16 * e, rx + Der * e / 2, t + 20 * e, .5, op); t += 50 * e; H.Texto(Vias.Ocupado || Vias.Estado == "" ? "Tienes la " + Numero : Vias.Estado, 11.5, Der * e, rx + 2 * e, t + 4 * e, 0, .55 * op); t += 24 * e; }
             double m = (Der - 10) / 2 * e; Accion("carpeta", "Abrir la carpeta de ajustes", rx, t, m, op, false, delegate { H.Cerrar(); Carpeta(); }); Accion("salir", "Cerrar " + Programa.Nombre, rx + m + 10 * e, t, m, op, false, Salir); t += 50 * e; Accion("bienvenida", "Ver la bienvenida", rx, t, Der * e, op, false, Bienvenida); t += 50 * e; bool pide = DateTime.UtcNow < seguro;
             Accion("restablecer", pide ? "Pulsa otra vez para restablecer" : "Restablecer los ajustes", rx, t, Der * e, op, pide, delegate { if (DateTime.UtcNow < seguro) { seguro = DateTime.MinValue; Restablecer(); } else seguro = DateTime.UtcNow.AddSeconds(5); });
-            H.Texto("Tus aplicaciones del dock no se tocan. Al cerrar, vuelve la barra de tareas de Windows.", 11.5, Der * e, rx + 2 * e, t + 58 * e, 0, .55 * op); H.Texto("Gratuito y con licencia MIT.", 11.5, Der * e, rx + 2 * e, t + 78 * e, 0, .55 * op); return t + 92 * e;
+            H.Texto("Tus aplicaciones del dock no se tocan. Al cerrar, vuelve la barra de tareas de Windows.", 11.5, Der * e, rx + 2 * e, t + 58 * e, 0, .55 * op); H.Texto("Creado por Soluciones en tu Negocio. Gratuito y con licencia MIT.", 11.5, Der * e, rx + 2 * e, t + 78 * e, 0, .55 * op); return t + 92 * e;
         }
     }
 }

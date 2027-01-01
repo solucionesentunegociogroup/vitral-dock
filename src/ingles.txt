@@ -219,7 +219,8 @@ Extender|Extend
 Fijar en la primera fila|Pin to the first row
 General|General
 Grande|Large
-Gratuito y con licencia MIT.|Free, under the MIT license.
+Creado por Soluciones en tu Negocio. Gratuito y con licencia MIT.|Made by Soluciones en tu Negocio. Free, under the MIT license.
+Creado por Soluciones en tu Negocio|Made by Soluciones en tu Negocio
 Guardada|Saved
 Guardada en {0}|Saved in {0}
 Guardar|Save

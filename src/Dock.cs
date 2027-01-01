@@ -13,7 +13,9 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyProduct(DockPropio.Programa.Nombre)]
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
-[assembly: System.Reflection.AssemblyVersion("0.26.7.0")]
+[assembly: System.Reflection.AssemblyCompany(DockPropio.Programa.Firma)]
+[assembly: System.Reflection.AssemblyCopyright("Creado por " + DockPropio.Programa.Firma + ". Licencia MIT.")]
+[assembly: System.Reflection.AssemblyVersion("0.26.8.0")]
 
 namespace DockPropio
 {
@@ -71,7 +73,7 @@ namespace DockPropio
 
         public Dock(string dir, bool prueba)
         {
-            Simulado = prueba;
+            Simulado = prueba; if (prueba && Environment.GetEnvironmentVariable("VITRAL_DEVERDAD") != "si") FingirWindows(WindowsClaro);
             aj = new Ajustes(dir); Idioma.Poner(aj.Idioma); Placa.Activa = aj.Uniformes; Grafico.Claro = TocaClaro; dpi = Win.GetDpiForSystem(); escala = dpi / 96.0;
             int an; animar = !Win.SystemParametersInfo(0x1042, 0, out an, 0) || an != 0;
             foreach (string s in aj.Ancladas.ToArray())
@@ -664,7 +666,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
             en(6000, delegate { f.Show(); }); for (int i = 0; i < 4; i++) { int j = i; string n = new[] { "claro", "oscuro", "letras", "colores" }[i]; en(100, delegate { cual = j; f.Invalidate(); d.Salir(); }); en(900, delegate { d.Cuadro(Path.Combine(dir, n + ".png")); d.Mover(d.CentroDe(3)); }); en(900, delegate { d.Cuadro(Path.Combine(dir, n + "-encima.png")); }); }
             en(300, delegate { f.Close(); File.WriteAllText(Path.Combine(dir, "datos.txt"), "hecho"); d.Despedir(); }); Correr(pasos, log, dir);
         }
-        public const string Nombre = "Vitral Dock"; // Unico lugar donde se cambia el nombre visible.
+        public const string Firma = "Soluciones en tu Negocio"; public const string Nombre = "Vitral Dock"; // Unico lugar donde se cambia el nombre visible.
         [STAThread]
         static void Main(string[] args)
         {
@@ -708,6 +710,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
                 if (args.Length == 2 && args[0] == "--panorama") PruebaPanorama(d, args[1]);
                 if (args.Length == 2 && args[0] == "--botones") PruebaBotones(d, args[1]);
                 if (args.Length == 2 && args[0] == "--tema") PruebaTema(d, args[1]);
+                if (args.Length == 2 && args[0] == "--conwindows") PruebaConWindows(d, args[1]);
                 if (args.Length == 2 && args[0] == "--genio") PruebaGenio(d, args[1]);
                 if (args.Length == 2 && args[0] == "--recorte") PruebaRecorte(d, args[1]);
                 if (args.Length == 2 && args[0] == "--bandeja") PruebaBandeja(d, args[1]);
