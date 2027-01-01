@@ -1,7 +1,85 @@
-# Vitral Dock
+<p align="center">
+  <img src="imagenes/portada.png" alt="Vitral Dock: el escritorio de Windows 11, todo de vidrio" width="100%">
+</p>
 
-Dock de vidrio gratuito para Windows 11, con código propio y licencia MIT. Creado por **Soluciones en tu Negocio**. Un solo programa: se puede instalar o abrir directamente.
-Mientras está abierto sustituye la barra de tareas; al cerrarlo, la barra vuelve.
+<p align="center">
+  <a href="https://github.com/solucionesentunegociogroup/vitral-dock/releases/latest"><img src="https://img.shields.io/github/v/release/solucionesentunegociogroup/vitral-dock?style=for-the-badge&label=versi%C3%B3n&color=6246b8" alt="Última versión"></a>
+  <img src="https://img.shields.io/badge/Windows-11-3f6bd8?style=for-the-badge" alt="Windows 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-35b090?style=for-the-badge" alt="Licencia MIT"></a>
+  <img src="https://img.shields.io/badge/precio-gratis-d0608f?style=for-the-badge" alt="Gratis">
+</p>
+
+<h3 align="center">
+  <a href="https://github.com/solucionesentunegociogroup/vitral-dock/releases/latest">⬇️ Descargar Vitral Dock</a>
+</h3>
+
+<p align="center">
+  <a href="#qué-trae">Qué trae</a> ·
+  <a href="#instalar-y-quitar">Instalar</a> ·
+  <a href="#atajos-para-empezar">Atajos</a> ·
+  <a href="#privacidad">Privacidad</a> ·
+  <a href="#guía-completa">Guía completa</a> ·
+  <a href="#english">English</a>
+</p>
+
+Un dock de vidrio para Windows 11 que sustituye la barra de tareas mientras está abierto; al cerrarlo, la barra vuelve. Es un solo programa, con código propio. Creado por **Soluciones en tu Negocio**.
+
+## Qué trae
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="imagenes/aplicaciones.png" alt="Panel de aplicaciones">
+      <h4>🚀 Tus aplicaciones</h4>
+      Pulsa la tecla Windows y escribe. Las que fijas y las que más usas, arriba; el resto, por categorías.
+    </td>
+    <td width="50%" valign="top">
+      <img src="imagenes/ventanas.png" alt="Todas las ventanas abiertas">
+      <h4>🪟 Todas tus ventanas</h4>
+      Míralas a la vez y en vivo, o llévalas a un borde para colocarlas en mitades, tercios o cuartos.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="imagenes/control.png" alt="Centro de control y widgets en tema oscuro">
+      <h4>🎛️ Centro de control y widgets</h4>
+      Wi-Fi, Bluetooth, sonido y brillo a mano. En el escritorio, reloj, tiempo, pendientes y más.
+    </td>
+    <td valign="top">
+      <img src="imagenes/vidrio.png" alt="Ajustes del vidrio">
+      <h4>💎 El vidrio, a tu gusto</h4>
+      Cinco tipos de vidrio, con su color, transparencia, desenfoque y borde. Tema claro, oscuro o automático.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="imagenes/portal.png" alt="El Portal recibiendo una foto del teléfono">
+      <h4>🌀 El Portal</h4>
+      Pasa fotos, archivos y textos entre el móvil y el equipo con un código QR, sin instalar nada en el teléfono.
+    </td>
+    <td valign="top">
+      <img src="imagenes/musica.png" alt="Panel de música con la letra de la canción">
+      <h4>🎵 Música</h4>
+      Lo que suena, en la barra de arriba: carátula, controles y, si la enciendes, la letra a su ritmo.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="imagenes/calendario.png" alt="Calendario y notificaciones">
+      <h4>🔔 Calendario y avisos</h4>
+      Tus citas y las notificaciones en un mismo panel. Los avisos emergentes también son de vidrio.
+    </td>
+    <td valign="top">
+      <img src="imagenes/menus.png" alt="Menús de la barra superior">
+      <h4>📋 Barra de menús</h4>
+      Los menús de la aplicación que tienes delante, siempre arriba, junto a la hora y el estado del equipo.
+    </td>
+  </tr>
+</table>
+
+Y además: recortar la pantalla, historial del portapapeles, vista rápida de archivos, temporizador, carpetas en el dock, volumen por aplicación y un dock en cada pantalla.
+
+<sub>Las imágenes son de una demostración: los nombres, los avisos y los archivos son inventados.</sub>
 
 ## Instalar y quitar
 
@@ -14,7 +92,39 @@ antes de borrar nada cierra el dock y devuelve la barra de tareas. No tiene firm
 Sin ventana: `--silencioso`, con `--inicio`, `--escritorio` y `--abrir` si los quieres. Para quitarlo: `--desinstalar --silencioso`,
 y `--borrar-ajustes` para no dejar nada.
 
-## Uso
+### Si la barra de tareas no volviera
+
+Un segundo proceso `VitralDock.exe` la devuelve aunque el dock falle, y vuelve a abrir el dock si llevaba más de un minuto en marcha. Si cerraras los dos a la fuerza, ejecuta
+`VitralDock.exe --recuperar` o reinicia el Explorador de Windows.
+
+## Atajos para empezar
+
+| Pulsa | Y sale |
+|---|---|
+| <kbd>Windows</kbd> | Tus aplicaciones |
+| <kbd>Windows</kbd> + <kbd>Tab</kbd> | Todas las ventanas |
+| <kbd>Alt</kbd> + <kbd>Espacio</kbd> | Búsqueda de aplicaciones, archivos y cuentas |
+| <kbd>Windows</kbd> + <kbd>A</kbd> | Centro de control |
+| <kbd>Windows</kbd> + <kbd>N</kbd> | Calendario y notificaciones |
+| <kbd>Windows</kbd> + <kbd>V</kbd> | Historial del portapapeles |
+| <kbd>Windows</kbd> + <kbd>Mayús</kbd> + <kbd>S</kbd> | Recortar la pantalla |
+| <kbd>Espacio</kbd> sobre un archivo | Vista rápida |
+
+Para cambiar cualquier cosa, abre **Ajustes** desde el logo de la barra de arriba.
+
+## Privacidad
+
+- No hay cuentas, anuncios ni estadísticas de uso.
+- Una vez al día pregunta a GitHub si hay una versión nueva, sin mandar datos tuyos. Se apaga en **Ajustes > General**.
+- Solo consulta internet para tres cosas más, y las eliges tú: buscar en la web, el tiempo de tu ciudad y la letra de las canciones.
+- El Portal funciona dentro de tu red y solo mientras está abierto. Los archivos viajan sin cifrar, así que no lo uses en una red pública.
+
+El detalle está en la guía, en «Tus datos y los archivos que guarda».
+
+## Guía completa
+
+<details>
+<summary><b>Todo lo que puedes hacer</b></summary>
 
 | Acción | Qué hace |
 |---|---|
@@ -80,6 +190,11 @@ y `--borrar-ajustes` para no dejar nada.
 | Número rojo en un icono | Avisos que llegaron desde la última vez que usaste esa aplicación. Una barra pequeña es el progreso de una descarga o copia |
 | Flecha `^` | Bandeja de vidrio con los iconos de tus programas. Clic, doble clic y clic derecho llegan a cada programa |
 
+</details>
+
+<details>
+<summary><b>Tus datos y los archivos que guarda</b></summary>
+
 Los ajustes se guardan en `ajustes.ini`, los accesos directos en `anclados` y cuántas veces abres cada aplicación
 desde el menú en `uso.ini`, y lo que ordenas en ese panel en `panel.ini`. Las notificaciones solo se muestran: no se guardan. Lo que copias
 está solo en memoria y se pierde al cerrar; lo que fijas se guarda cifrado para tu usuario en `portapapeles.dat`. No se apunta lo que
@@ -88,16 +203,17 @@ búsqueda en Google con tu navegador; la ciudad del tiempo, que se consulta en o
 los de la barra de tareas; los originales no se tocan. Al iniciar con Windows usa una tarea programada tuya llamada `VitralDock`, que se
 abre sin esperar a la lista de programas de inicio. Para empezar de cero, cierra el dock y borra esos archivos.
 
-## Si la barra de tareas no volviera
+</details>
 
-Un segundo proceso `VitralDock.exe` la devuelve aunque el dock falle, y vuelve a abrir el dock si llevaba más de un minuto en marcha. Si cerraras los dos a la fuerza, ejecuta
-`VitralDock.exe --recuperar` o reinicia el Explorador de Windows.
-
-## El Portal
+<details>
+<summary><b>Cómo funciona el Portal</b></summary>
 
 Escucha solo mientras está abierto y se cierra tras 10 minutos sin uso. La dirección lleva una clave que cambia cada vez. Lo que llega se guarda en `Descargas\Portal` sin pisar nada. Para enseñar qué viaja, el teléfono manda antes una vista pequeña de cada foto; solo está en memoria. «Ya está en tu teléfono» quiere decir que la página la tiene: para guardarla en Fotos hay que mantenerla pulsada. La primera vez, Windows pregunta si deja pasar a Vitral Dock por la red: hay que aceptarlo para el tipo de red en uso. Los archivos viajan sin cifrar dentro de la red local, así que no conviene usarlo en una red pública o ajena.
 
-## Límites
+</details>
+
+<details>
+<summary><b>Límites conocidos</b></summary>
 
 - Las aplicaciones que traen su propio sonido siguen usando el suyo.
 - A pantalla completa, y con un programa de administrador delante, la tecla Windows, Windows + Tab, Alt + Tab, Alt + Espacio, Recortar y Proyectar son los de Windows.
@@ -131,7 +247,10 @@ Escucha solo mientras está abierto y se cierra tras 10 minutos sin uso. La dire
 - Los menús que salen con clic derecho en la bandeja los dibuja cada programa, así que conservan su propio aspecto. Los iconos de programas abiertos como administrador pueden no responder.
 - No sale al compartir la pantalla ni en las capturas de otros programas. Es necesario para que el vidrio no se vea a sí mismo. En las de su propio recorte sí salen el dock y la barra superior.
 
-## Cambiarlo
+</details>
+
+<details>
+<summary><b>Para programadores: compilarlo y cambiarlo</b></summary>
 
 `construir.ps1` crea `VitralDock.exe` con el compilador incluido en Windows. Cierra antes el dock.
 `instalador.ps1` lo construye y además crea `VitralDock-Instalar.exe`, a partir de `src/Instalador.cs`.
@@ -158,3 +277,19 @@ El nombre visible está en una sola línea: `Programa.Nombre`, en `src/Dock.cs`.
 Pruebas: `VitralDock.exe --prueba carpeta` (imágenes y consumo), `--funciones carpeta`, `--barra carpeta`, `--paneles carpeta`, `--apps carpeta`, `--arriba carpeta`, `--menus carpeta`, `--fluidez carpeta` (cuadros por segundo de cada animación), `--minimizar carpeta` (el efecto de minimizar, cuadro a cuadro), `--abrir carpeta` (ventanas que crecen desde su icono y menú del dock), `--origen carpeta` (de dónde sale el panel de aplicaciones),
 `--avisos carpeta` (necesita un aviso titulado «Prueba Vitral»), `--teclas carpeta`, `--ajustes carpeta`, `--emergentes carpeta`, `--asomo carpeta`, `--indicador carpeta`, `--ventanas carpeta` (mueve el ratón), `--recorte carpeta`, `--proyectar carpeta` (no cambia las pantallas), `--carpetas carpeta`, `--carpetas2 carpeta`, `--panorama carpeta`, `--genio carpeta`, `--tema carpeta`, `--recorrido carpeta` (da vueltas por toda la interfaz; los minutos van en la variable `VITRAL_MINUTOS`, 60 si no se dice), `--fugas carpeta` (repite cada acción y mira si deja memoria ocupada), `--botones carpeta`, `--portapapeles carpeta`, `--copiado carpeta` (en un espacio aislado: no toca tu portapapeles), `--grupos carpeta`, `--vistazo carpeta`, `--estante carpeta`, `--insignias carpeta`, `--widgets carpeta` (pide el tiempo de Madrid), `--llamadas carpeta`, `--estable carpeta` y `--estable2 carpeta` (miden cada botón e icono en todos los cuadros), `--mas carpeta` (tiñe la pantalla unos segundos; no apaga las radios), `--bandeja carpeta` (con `--icono archivo` abierto antes), `--vivo carpeta`, `--mezclador carpeta` (no cambia tu sonido), `--citas carpeta`, `--parpadeo carpeta` (mide el brillo en todos los cuadros), `--apertura carpeta` (abre el Mapa de caracteres), `--papelera carpeta` (no toca la tuya), `--memoria carpeta`, `--redes carpeta` (no se conecta a nada), `--ancho carpeta`, `--letra carpeta` (consulta una canción), `--redondeo carpeta`, `--quitar carpeta`, `--entradas carpeta`, `--asiento carpeta` (abre el panel de aplicaciones y busca saltos entre cuadros), `--encima carpeta` (pasa por el centro de control sin mover tu ratón), `--ocultar carpeta` (oculta y saca el dock muchas veces y mide las paradas), `--tirones carpeta` (dice qué función detiene el dibujo al tocar los ajustes), `--pase carpeta`, `--sonidos carpeta` (en una rama de prueba del registro: no cambia los tuyos), `--portal carpeta` y `--granos carpeta` (envíos dentro del equipo; no abre nada a la red), `--gemelo carpeta`, `--bienvenida carpeta`, `--ingles carpeta`, `--actualiza carpeta` (con un GitHub fingido dentro del equipo) y `--gasto carpeta`.
 Usan los ajustes de la carpeta del programa, así que conviene ejecutarlas sobre una copia.
+
+</details>
+
+## English
+
+Vitral Dock is a free, open-source glass dock for Windows 11. It replaces the taskbar while it is open and gives it back when you close it. It includes an app launcher, a menu bar, a control centre, widgets, a view of all your windows and a way to send files between your phone and your PC.
+
+Download `VitralDock-Instalar.exe` from the [latest release](https://github.com/solucionesentunegociogroup/vitral-dock/releases/latest). The installer is in Spanish; the dock itself can be switched to English in **Ajustes > General**. It is not digitally signed, so Windows may warn about an unknown publisher.
+
+---
+
+<p align="center">
+  <img src="imagenes/logo.png" alt="Logo de Vitral Dock" width="72"><br>
+  <b>Vitral Dock</b><br>
+  <sub>Hecho por Soluciones en tu Negocio · Licencia <a href="LICENSE">MIT</a></sub>
+</p>
