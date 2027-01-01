@@ -88,7 +88,7 @@ namespace DockPropio
         void BuscarBotones(Aviso a, int veces, bool soloUrgente)
         {
             IntPtr h = ventanita; string titulo = a.Titulo, cuerpo = a.Cuerpo;
-            ThreadPool.QueueUserWorkItem(delegate
+            Firme.Aparte(delegate
             {
                 Leido l = null; for (int i = 0; i < veces && l == null; i++) { if (i > 0) Thread.Sleep(90); l = BotonesAviso.Leer(h, titulo, cuerpo, i < veces - 1); }
                 AlVolver(delegate
@@ -104,14 +104,14 @@ namespace DockPropio
         {
             if (a.Propio != null) { a.Propio(i); return; }
             IntPtr h = ventanita; string titulo = a.Titulo, cuerpo = a.Cuerpo, nombre = a.Botones[i], opcion = a.Elegida >= 0 && a.Elegida < a.Opciones.Count ? a.Opciones[a.Elegida] : null; bool urgente = a.Urgente; ocultaDesde = DateTime.UtcNow;
-            ThreadPool.QueueUserWorkItem(delegate
+            Firme.Aparte(delegate
             {
                 bool bien = BotonesAviso.Pulsar(h, titulo, cuerpo, i, nombre, opcion);
                 AlVolver(delegate { Pulsado = nombre + " " + bien; if (bien) return; if (urgente && ventanitaViva && ventanita == h) Devolver(); else Decir("No se pudo pulsar «" + nombre + "»", "El aviso ya no estaba. Lo tienes en el calendario."); });
             });
         }
-        void ApartarUrgente(Aviso a) { if (a.Propio != null) { a.Propio(-1); return; } IntPtr h = ventanita; string t = a.Titulo, c = a.Cuerpo; ocultaDesde = DateTime.UtcNow; ThreadPool.QueueUserWorkItem(delegate { BotonesAviso.Apartar(h, t, c); }); }
-        void AbrirUrgente(Aviso a) { if (a.Propio != null) { a.Propio(-1); return; } IntPtr h = ventanita; string t = a.Titulo, c = a.Cuerpo; ocultaDesde = DateTime.UtcNow; ThreadPool.QueueUserWorkItem(delegate { bool bien = BotonesAviso.Abrir(h, t, c); if (!bien) AlVolver(Devolver); }); }
+        void ApartarUrgente(Aviso a) { if (a.Propio != null) { a.Propio(-1); return; } IntPtr h = ventanita; string t = a.Titulo, c = a.Cuerpo; ocultaDesde = DateTime.UtcNow; Firme.Aparte(delegate { BotonesAviso.Apartar(h, t, c); }); }
+        void AbrirUrgente(Aviso a) { if (a.Propio != null) { a.Propio(-1); return; } IntPtr h = ventanita; string t = a.Titulo, c = a.Cuerpo; ocultaDesde = DateTime.UtcNow; Firme.Aparte(delegate { bool bien = BotonesAviso.Abrir(h, t, c); if (!bien) AlVolver(Devolver); }); }
         // Windows a veces deja su ventanita abierta y vacia. Se da por cerrada: el siguiente aviso la vuelve a mostrar y se nota.
         void Descansar()
         {
@@ -124,13 +124,13 @@ namespace DockPropio
         void SiguenDejados()
         {
             if (mirandoDejados || dejados.Count == 0 || avisos.Recientes().Count == 0) return; mirandoDejados = true; IntPtr h = ventanita; List<string[]> q = dejados;
-            ThreadPool.QueueUserWorkItem(delegate { bool sigue = q.Exists(delegate(string[] s) { return BotonesAviso.Leer(h, s[0], s[1], true) != null; }); AlVolver(delegate { mirandoDejados = false; if (sigue || !devuelta || h != ventanita) return; dejados = new List<string[]>(); devuelta = false; Guardia.Dejar(IntPtr.Zero); Emerger(); }); });
+            Firme.Aparte(delegate { bool sigue = q.Exists(delegate(string[] s) { return BotonesAviso.Leer(h, s[0], s[1], true) != null; }); AlVolver(delegate { mirandoDejados = false; if (sigue || !devuelta || h != ventanita) return; dejados = new List<string[]>(); devuelta = false; Guardia.Dejar(IntPtr.Zero); Emerger(); }); });
         }
         bool vigilando; int vacia;
         void VigilarUrgentes()
         {
             if (vigilando || !ventanitaViva) return; vigilando = true; IntPtr h = ventanita; List<Aviso> l = emergentes.Urgentes.FindAll(delegate(Aviso a) { return a.Propio == null; }); List<string[]> q = new List<string[]>(); foreach (Aviso a in l) q.Add(new[] { a.Titulo, a.Cuerpo });
-            ThreadPool.QueueUserWorkItem(delegate
+            Firme.Aparte(delegate
             {
                 List<bool> esta = new List<bool>(); foreach (string[] s in q) { Leido r = BotonesAviso.Leer(h, s[0], s[1]); esta.Add(r != null && r.Urgente); } bool hay; int n = BotonesAviso.Cuantos(h, out hay); bool otra = l.Count == 0 && hay;
                 AlVolver(delegate { vigilando = false; olvidada = otra; for (int i = 0; i < l.Count; i++) if (esta[i]) l[i].Falta = 0; else if (++l[i].Falta > 1) emergentes.Retirar(l[i]); if (!ventanitaViva || ventanita != h) return; vacia = n == 0 ? vacia + 1 : 0; if (vacia > 3) Descansar(); });

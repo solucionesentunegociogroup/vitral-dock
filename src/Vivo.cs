@@ -146,7 +146,7 @@ namespace DockPropio
         }
         void MirarOidos()
         {
-            if (mirandoOidos || cerrando) return; mirandoOidos = true; ThreadPool.QueueUserWorkItem(delegate { List<Aparato> l = null; try { l = Aparatos.Todos(); } catch (Exception) { } AlVolver(delegate { mirandoOidos = false; if (l != null) Oidos(l); }); });
+            if (mirandoOidos || cerrando) return; mirandoOidos = true; Firme.Aparte(delegate { List<Aparato> l = null; try { l = Aparatos.Todos(); } catch (Exception) { } AlVolver(delegate { mirandoOidos = false; if (l != null) Oidos(l); }); });
         }
         // Compara con la vez anterior: solo cuenta lo que se acaba de conectar, y una vez cuando le queda poca bateria.
         public void Oidos(List<Aparato> l)

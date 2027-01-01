@@ -89,7 +89,7 @@ float4 PsFoto(P i) : SV_Target { return foto.Sample(suave, cubre(i.uv, A.zw)) * 
         }
         void Cargar(Cosa c)
         {
-            Traspaso t = c.T; ThreadPool.QueueUserWorkItem(delegate { Bitmap b = Vista(t.Sale ? t.Ruta : null, t.Mini, t.Nombre); try { hilo.BeginInvoke((Action)delegate { if (cola.Contains(c)) c.B = b; else b.Dispose(); }); } catch (InvalidOperationException) { b.Dispose(); } });
+            Traspaso t = c.T; Firme.Aparte(delegate { Bitmap b = Vista(t.Sale ? t.Ruta : null, t.Mini, t.Nombre); try { hilo.BeginInvoke((Action)delegate { if (cola.Contains(c)) c.B = b; else b.Dispose(); }); } catch (InvalidOperationException) { b.Dispose(); } });
         }
         public void Mete(Traspaso t)
         {

@@ -148,12 +148,12 @@ namespace DockPropio
         void PrepararSonidos()
         {
             if (Simulado) Esquema.Raiz = @"Software\VitralDock-Prueba\"; preferencias.Sonar = PonerSonido; preferencias.Oir = Oir;
-            string a = aj.Sonidos; if (a != "") ThreadPool.QueueUserWorkItem(delegate { try { Esquema.Poner(Casa, true, a); Esquema.Poner(Casa, false, a); } catch (Exception) { } });
+            string a = aj.Sonidos; if (a != "") Firme.Aparte(delegate { try { Esquema.Poner(Casa, true, a); Esquema.Poner(Casa, false, a); } catch (Exception) { } });
         }
         public void PonerSonido(string id)
         {
             aj.Sonidos = id; aj.Guardar(); if (HojaAbierta) hoja.Despertar();
-            int t = ++turnoSonido; ThreadPool.QueueUserWorkItem(delegate { string mal = null; lock (sonando) try { if (t != turnoSonido) return; Esquema.Poner(Casa, true, id); Esquema.Poner(Casa, false, id); } catch (Exception x) { mal = x.Message; } entrada.BeginInvoke((Action)delegate { if (mal != null) Decir("No se pudo cambiar el sonido", mal); else if (t == turnoSonido) Oir("aviso"); }); });
+            int t = ++turnoSonido; Firme.Aparte(delegate { string mal = null; lock (sonando) try { if (t != turnoSonido) return; Esquema.Poner(Casa, true, id); Esquema.Poner(Casa, false, id); } catch (Exception x) { mal = x.Message; } entrada.BeginInvoke((Action)delegate { if (mal != null) Decir("No se pudo cambiar el sonido", mal); else if (t == turnoSonido) Oir("aviso"); }); });
         }
         // Lo que suena ahora de verdad en Windows, sea de Vitral o no.
         public void Oir(string cual)

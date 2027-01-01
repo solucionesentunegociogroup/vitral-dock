@@ -63,7 +63,7 @@ namespace DockPropio
         void PapeleraAlFinal() { if (papelera == null) return; int i = apps.IndexOf(papelera); if (i >= 0 && i < apps.Count - 1) { apps.RemoveAt(i); apps.Add(papelera); } }
         void MirarPapelera()
         {
-            if (leyendoP || cerrando || oculto.Meta == 1) return; leyendoP = true; ThreadPool.QueueUserWorkItem(delegate { long n, p; bool bien = Residuos.Leer(out n, out p); AlVolver(delegate { leyendoP = false; if (bien) Tirado(n, p); }); });
+            if (leyendoP || cerrando || oculto.Meta == 1) return; leyendoP = true; Firme.Aparte(delegate { long n, p; bool bien = Residuos.Leer(out n, out p); AlVolver(delegate { leyendoP = false; if (bien) Tirado(n, p); }); });
         }
         public void Tirado(long n, long p)
         {
@@ -74,7 +74,7 @@ namespace DockPropio
         void MenuPapelera()
         {
             menu.Items.Add(Linea("\uE8B7", "Abrir la papelera", "", true, papelera.Accion)); ToolStripMenuItem v = Linea("\uE74D", "Vaciar…", tirados > 0 ? Peso(pesoTirado) : "", tirados > 0, delegate { });
-            v.DropDownItems.Add(Op("Borrar para siempre " + tirados + (tirados == 1 ? " elemento" : " elementos"), false, delegate { ThreadPool.QueueUserWorkItem(delegate { bool bien = VaciarP(); AlVolver(delegate { MirarPapelera(); if (!bien) Decir("No se pudo vaciar la papelera", "Puede que algún archivo esté en uso."); }); }); })); menu.Items.Add(v);
+            v.DropDownItems.Add(Op("Borrar para siempre " + tirados + (tirados == 1 ? " elemento" : " elementos"), false, delegate { Firme.Aparte(delegate { bool bien = VaciarP(); AlVolver(delegate { MirarPapelera(); if (!bien) Decir("No se pudo vaciar la papelera", "Puede que algún archivo esté en uso."); }); }); })); menu.Items.Add(v);
             menu.Items.Add(new ToolStripSeparator()); menu.Items.Add(Op("Quitar del dock", false, delegate { aj.Papelera = false; aj.Guardar(); PonerPapelera(); }));
         }
         bool SobrePapelera(Point p) { return papelera != null && apps.Contains(papelera) && Bajo(p) == papelera; }

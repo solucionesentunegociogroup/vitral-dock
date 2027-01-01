@@ -70,7 +70,7 @@ namespace DockPropio
         // Las redes se preguntan aparte, porque a veces Windows tarda. Solo cuentan las que salen a otra red: asi una VPN o una red virtual no suma dos veces.
         void Red()
         {
-            if (midiendo) return; midiendo = true; ThreadPool.QueueUserWorkItem(delegate
+            if (midiendo) return; midiendo = true; Firme.Aparte(delegate
             {
                 long b = 0, s = 0; DateTime ahora = DateTime.UtcNow; bool bien = true;
                 try
@@ -105,10 +105,10 @@ namespace DockPropio
         readonly string archivo; readonly List<Cosa> l = new List<Cosa>(); int desde; public Action Pedir; public string Fallo = "";
         public WPendientes(Grafico g, double e, string dir) : base("pendientes", 178, g, e)
         {
-            archivo = Path.Combine(dir, "pendientes.txt"); try { if (File.Exists(archivo)) foreach (string s in File.ReadAllLines(archivo, Encoding.UTF8)) if (s.Length > 2 && s[1] == '|') { Cosa c = new Cosa(); c.Hecha = s[0] == '1'; c.T = s.Substring(2); c.M.Fijar(c.Hecha ? 1 : 0); l.Add(c); } } catch (Exception x) { Fallo = x.Message; }
+            archivo = Path.Combine(dir, "pendientes.txt"); try { if (Firme.Hay(archivo)) foreach (string s in Firme.Leer(archivo)) if (s.Length > 2 && s[1] == '|') { Cosa c = new Cosa(); c.Hecha = s[0] == '1'; c.T = s.Substring(2); c.M.Fijar(c.Hecha ? 1 : 0); l.Add(c); } } catch (Exception x) { Fallo = x.Message; }
         }
         public int Total { get { return l.Count; } } public int Hechos { get { return l.FindAll(delegate(Cosa c) { return c.Hecha; }).Count; } }
-        void Guardar() { try { File.WriteAllLines(archivo, l.ConvertAll<string>(delegate(Cosa c) { return (c.Hecha ? "1|" : "0|") + c.T; }).ToArray(), Encoding.UTF8); Fallo = ""; } catch (Exception x) { Fallo = x.Message; } Despertar(); }
+        void Guardar() { try { Firme.Guardar(archivo, l.ConvertAll<string>(delegate(Cosa c) { return (c.Hecha ? "1|" : "0|") + c.T; }).ToArray()); Fallo = ""; } catch (Exception x) { Fallo = x.Message; } Despertar(); }
         public void Apuntar(string s) { Cosa c = new Cosa(); c.T = s.Replace('\r', ' ').Replace('\n', ' '); int i = l.FindIndex(delegate(Cosa q) { return q.Hecha; }); if (i < 0) i = l.Count; l.Insert(i, c); desde = Math.Max(0, i - Caben + 1); Guardar(); }
         public void QuitarHechos() { l.RemoveAll(delegate(Cosa c) { return c.Hecha; }); desde = 0; Guardar(); }
         public override void Rueda(int d) { desde = Math.Max(0, Math.Min(l.Count - Caben, desde - Math.Sign(d))); }
@@ -163,7 +163,7 @@ namespace DockPropio
         public override void Latido()
         {
             if (Ciudad == "" || pidiendo || DateTime.UtcNow < toca) return; pidiendo = true; toca = DateTime.UtcNow.AddMinutes(30); string c = Ciudad, url = "https://api.open-meteo.com/v1/forecast?latitude=" + Num(Lat) + "&longitude=" + Num(Lon) + "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&forecast_hours=7&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4";
-            ThreadPool.QueueUserWorkItem(delegate
+            Firme.Aparte(delegate
             {
                 IDictionary<string, object> r = null; string mal = ""; try { r = Traer(url); } catch (Exception x) { mal = x.Message; }
                 try { hilo.BeginInvoke((Action)delegate { pidiendo = false; Fallo = mal; if (mal != "") toca = DateTime.UtcNow.AddMinutes(3); if (c == Ciudad && r != null) try { Leer(r); } catch (Exception x) { Fallo = x.Message; } Despertar(); }); } catch (InvalidOperationException) { }

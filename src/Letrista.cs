@@ -45,6 +45,6 @@ namespace DockPropio
             if (l.Count == 0) { IEnumerable s = Pedir("https://lrclib.net/api/search?" + q) as IEnumerable; if (s != null) foreach (object o in s) { Dictionary<string, object> d = o as Dictionary<string, object>; object du; if (d == null) continue; if (dura > 1 && d.TryGetValue("duration", out du) && du != null && Math.Abs(Convert.ToDouble(du, CultureInfo.InvariantCulture) - dura) > 4) continue; l = De(o); if (l.Count > 0) break; } }
             lock (vistas) { if (vistas.Count > 40) vistas.Clear(); vistas[k] = l; } return l;
         }
-        public static void Buscar(string titulo, string artista, double dura, Action<List<Verso>> fin) { ThreadPool.QueueUserWorkItem(delegate { List<Verso> l; try { l = Buscar(titulo, artista, dura); } catch (Exception) { l = null; } fin(l); }); }
+        public static void Buscar(string titulo, string artista, double dura, Action<List<Verso>> fin) { Firme.Aparte(delegate { List<Verso> l; try { l = Buscar(titulo, artista, dura); } catch (Exception) { l = null; } fin(l); }); }
     }
 }

@@ -18,8 +18,14 @@ namespace DockPropio
         // Devuelve a Windows lo que se uso al arrancar o en un panel ya cerrado. Lo que vuelva a hacer falta se recupera al momento.
         public static void Soltar()
         {
-            try { System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); HeapSetInformation(IntPtr.Zero, 3, new[] { 1, 0 }, (IntPtr)8); K32EmptyWorkingSet(GetCurrentProcess()); } catch (Exception) { }
+            try { System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); HeapSetInformation(IntPtr.Zero, 3, new[] { 1, 0 }, (IntPtr)8); if (Sobra()) K32EmptyWorkingSet(GetCurrentProcess()); } catch (Exception) { }
         }
+        // Con el equipo justo de memoria, lo que se suelta acaba comprimido o en el disco y volver a usarlo da un tiron: entonces se queda.
+        [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(long[] d);
+        static bool Sobra() { long[] d = new long[8]; d[0] = 64; return GlobalMemoryStatusEx(d) && (d[0] >> 32) < 75 && d[2] > 3L << 30; }
+        [DllImport("kernel32.dll")] static extern bool SetPriorityClass(IntPtr h, uint c);
+        // Por delante de los programas que trabajan de fondo: un dock que va a tirones porque otro ocupa el procesador no sirve. En reposo no gasta, asi que no les quita nada.
+        public static void Delante() { SetPriorityClass(GetCurrentProcess(), 0x8000); }
         // Lo pedido de verdad a los montones de Windows, y lo que Windows tiene apartado para ellos, en MB.
         [DllImport("kernel32.dll")] static extern int GetProcessHeaps(int n, IntPtr[] h); [DllImport("kernel32.dll")] static extern bool HeapSummary(IntPtr h, int f, long[] d);
         public static void Montones(out double pedida, out double apartada) { pedida = apartada = 0; IntPtr[] h = new IntPtr[256]; int n = Math.Min(256, GetProcessHeaps(256, h)); for (int i = 0; i < n; i++) { long[] d = new long[5]; d[0] = 40; if (HeapSummary(h[i], 0, d)) { pedida += d[1] / 1048576.0; apartada += d[2] / 1048576.0; } } }
@@ -30,7 +36,7 @@ namespace DockPropio
     sealed partial class Dock
     {
         readonly Timer descanso = new Timer(); public int Descansos;
-        void PrepararDescanso() { descanso.Interval = 20000; descanso.Tick += delegate { if (HojaAbierta || Moviendose || cerrando) return; descanso.Stop(); Descansos++; System.Threading.ThreadPool.QueueUserWorkItem(delegate { Memoria.Soltar(); }); }; descanso.Start(); }
+        void PrepararDescanso() { descanso.Interval = 20000; descanso.Tick += delegate { if (HojaAbierta || Moviendose || cerrando) return; descanso.Stop(); Descansos++; Firme.Aparte(delegate { Memoria.Soltar(); }); }; descanso.Start(); }
         // Otra vez, un rato despues de cerrar el ultimo panel.
         void PedirDescanso() { descanso.Stop(); descanso.Interval = 45000; descanso.Start(); }
     }

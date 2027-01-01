@@ -25,7 +25,7 @@ namespace DockPropio
         // En su propio hilo: aunque el dock este ocupado, el teclado nunca espera.
         public static void Escuchar(Func<int, bool> cuando, Action<int> que)
         {
-            permite = cuando; orden = que; viva = Paso;
+            permite = cuando; orden = que; viva = delegate(int n, IntPtr w, IntPtr l) { try { return Paso(n, w, l); } catch (Exception x) { Firme.Apuntar(x); return CallNextHookEx(IntPtr.Zero, n, w, l); } };
             Thread t = new Thread(delegate() { if (SetWindowsHookEx(13, viva, GetModuleHandle(null), 0) != IntPtr.Zero) Application.Run(); });
             t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Start();
         }

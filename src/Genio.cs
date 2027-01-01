@@ -122,7 +122,7 @@ namespace DockPropio
         void Ensenar(Vuelo f)
         {
             f.Fin = long.MaxValue;
-            ThreadPool.QueueUserWorkItem(delegate
+            Firme.Aparte(delegate
             {
                 double z = reloj.Elapsed.TotalMilliseconds; try { Win.Recuperar(f.V); Win.AlFrente(f.V); } finally { lock (vuelos) f.Fin = reloj.ElapsedMilliseconds + 90; }
                 if (Mide != null) Mide("ensenar", reloj.Elapsed.TotalMilliseconds - z);

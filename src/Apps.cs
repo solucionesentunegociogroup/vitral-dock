@@ -205,7 +205,7 @@ namespace DockPropio
         {
             Rectangle a = System.Windows.Forms.Screen.FromHandle(h).WorkingArea; Colocar(h, new Rectangle(a.X + (int)(a.Width * desde), a.Y, (int)(a.Width * ancho), a.Height)); AlFrente(h);
         }
-        [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
         public static void Colocar(IntPtr h, Rectangle q)
         {
@@ -247,8 +247,8 @@ namespace DockPropio
         {
             carpeta = Path.Combine(dir, "anclados"); archivo = Path.Combine(dir, "ajustes.ini");
             Directory.CreateDirectory(carpeta);
-            if (!File.Exists(archivo)) { Nuevo = true; Sembrar(); Guardar(); return; }
-            bool nuevos = true, mandos = false; foreach (string l in File.ReadAllLines(archivo))
+            if (!Firme.Hay(archivo)) { Nuevo = true; Sembrar(); Guardar(); return; }
+            bool nuevos = true, mandos = false; foreach (string l in Firme.Leer(archivo))
             {
                 int i = l.IndexOf('='); if (i < 1) continue;
                 string k = l.Substring(0, i), v = l.Substring(i + 1); int n;
@@ -343,7 +343,7 @@ namespace DockPropio
             if (Ciudad != "") l.Add("ciudad=" + Ciudad.Replace('|', ' ') + "|" + Lat.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + Lon.ToString(System.Globalization.CultureInfo.InvariantCulture));
             foreach (string a in Estante) l.Add("estante=" + a);
             foreach (string a in Ancladas) l.Add("ancla=" + a);
-            File.WriteAllLines(archivo, l.ToArray(), Encoding.UTF8);
+            try { Firme.Guardar(archivo, l.ToArray()); } catch (IOException x) { Firme.Escribir(x.ToString()); } catch (UnauthorizedAccessException x) { Firme.Escribir(x.ToString()); }
         }
     }
 }

@@ -126,7 +126,7 @@ namespace DockPropio
         {
             Escribir p = null; p = new Escribir(escala, "¿De qué ciudad quieres ver el tiempo?", "Ciudad", "", delegate(string s)
             {
-                p.Poner(new List<KeyValuePair<string, Action>>(), "Buscando…"); ThreadPool.QueueUserWorkItem(delegate
+                p.Poner(new List<KeyValuePair<string, Action>>(), "Buscando…"); Firme.Aparte(delegate
                 {
                     List<KeyValuePair<string, double[]>> l = null; try { l = WTiempo.Buscar(s); } catch (Exception) { }
                     AlVolver(delegate { List<KeyValuePair<string, Action>> o = new List<KeyValuePair<string, Action>>(); if (l != null) foreach (KeyValuePair<string, double[]> x in l) { KeyValuePair<string, double[]> q = x; o.Add(new KeyValuePair<string, Action>(q.Key, delegate { aj.Ciudad = q.Key; aj.Lat = q.Value[0]; aj.Lon = q.Value[1]; aj.Guardar(); wtiempo.Poner(q.Key, q.Value[0], q.Value[1]); })); } p.Poner(o, l == null ? "No hay conexión" : l.Count == 0 ? "No encuentro ese lugar" : ""); });

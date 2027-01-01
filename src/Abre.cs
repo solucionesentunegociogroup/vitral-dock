@@ -49,7 +49,7 @@ namespace DockPropio
         // Vuelve a verse en el acto; quitarle la marca puede esperar a que el programa conteste.
         public static void Destapar(IntPtr h)
         {
-            lock (vistas) { Caso c; if (!casos.TryGetValue(h, out c) || c.Suelta) return; c.Suelta = true; if (!c.Lista) return; Win.SetLayeredWindowAttributes(h, 0, 255, 2); } ThreadPool.QueueUserWorkItem(delegate { Limpiar(h); });
+            lock (vistas) { Caso c; if (!casos.TryGetValue(h, out c) || c.Suelta) return; c.Suelta = true; if (!c.Lista) return; Win.SetLayeredWindowAttributes(h, 0, 255, 2); } Firme.Aparte(delegate { Limpiar(h); });
         }
         static void Limpiar(IntPtr h)
         {
@@ -65,7 +65,7 @@ namespace DockPropio
         // En su propio hilo: se entera a tiempo aunque el dock este dibujando.
         public static void Escuchar(Action<IntPtr> que)
         {
-            if (oye != null) return; avisa = que; oye = Paso; ThreadPool.SetMinThreads(12, 8); EnumWindows(delegate(IntPtr h, IntPtr p) { if (Win.IsWindowVisible(h)) vistas.Add(h); return true; }, IntPtr.Zero);
+            if (oye != null) return; avisa = que; oye = Firme.Oye(Paso); ThreadPool.SetMinThreads(12, 8); EnumWindows(delegate(IntPtr h, IntPtr p) { if (Win.IsWindowVisible(h)) vistas.Add(h); return true; }, IntPtr.Zero);
             Thread t = new Thread((ThreadStart)delegate { Win.SetWinEventHook(0x8000, 0x8002, IntPtr.Zero, oye, 0, 0, 2); Win.SetWinEventHook(0x8018, 0x8018, IntPtr.Zero, oye, 0, 0, 2); Application.Run(); });
             t.IsBackground = true; t.Priority = ThreadPriority.Highest; t.Name = "Abre"; t.Start(); Thread g = new Thread(Guardia); g.IsBackground = true; g.Name = "Guardia"; g.Start();
         }
@@ -76,7 +76,7 @@ namespace DockPropio
             if (ev == 0x8000)
             {
                 if (!Si || Win.GetAncestor(h, 2) != h || GetWindow(h, 4) != IntPtr.Zero || !Marco(h) || ((long)Win.GetWindowLongPtr(h, -20) & 0x80000) != 0) return;
-                Apunta(h, "creada"); Caso n = new Caso(); lock (vistas) { casos[h] = n; vistas.Remove(h); } ThreadPool.QueueUserWorkItem(delegate { Tapar(h, n); }); Luego(h, 5000); return; // Muchas no llegan a ensenarse nunca: a los pocos segundos se dejan como estaban.
+                Apunta(h, "creada"); Caso n = new Caso(); lock (vistas) { casos[h] = n; vistas.Remove(h); } Firme.Aparte(delegate { Tapar(h, n); }); Luego(h, 5000); return; // Muchas no llegan a ensenarse nunca: a los pocos segundos se dejan como estaban.
             }
             Ver(h);
         }
@@ -86,7 +86,7 @@ namespace DockPropio
             while (true)
             {
                 List<IntPtr> l = new List<IntPtr>(); lock (vistas) { foreach (KeyValuePair<IntPtr, Caso> q in casos) if (q.Value.Lista && !q.Value.Vista && !q.Value.Suelta) l.Add(q.Key); if (l.Count == 0) { Monitor.Wait(vistas); continue; } }
-                foreach (IntPtr h in l) if (Win.IsWindowVisible(h)) Ver(h); Thread.Sleep(10);
+                try { foreach (IntPtr h in l) if (Win.IsWindowVisible(h)) Ver(h); } catch (Exception x) { Firme.Apuntar(x); } Thread.Sleep(10);
             }
         }
         static void Ver(IntPtr h)
@@ -99,7 +99,7 @@ namespace DockPropio
         // Pase lo que pase, la ventana acaba a la vista.
         static void Luego(IntPtr h, int ms)
         {
-            Caso c; lock (vistas) if (!casos.TryGetValue(h, out c)) return; System.Threading.Timer t = null; t = new System.Threading.Timer(delegate { t.Dispose(); bool mia, vista; lock (vistas) { Caso x; mia = casos.TryGetValue(h, out x) && x == c; vista = c.Vista; } if (mia && (ms < 5000 || !vista)) Destapar(h); }, null, Timeout.Infinite, Timeout.Infinite); t.Change(ms, Timeout.Infinite);
+            Caso c; lock (vistas) if (!casos.TryGetValue(h, out c)) return; System.Threading.Timer t = null; t = new System.Threading.Timer(delegate { t.Dispose(); bool mia, vista; lock (vistas) { Caso x; mia = casos.TryGetValue(h, out x) && x == c; vista = c.Vista; } try { if (mia && (ms < 5000 || !vista)) Destapar(h); } catch (Exception x) { Firme.Apuntar(x); } }, null, Timeout.Infinite, Timeout.Infinite); t.Change(ms, Timeout.Infinite);
         }
     }
     sealed partial class Dock

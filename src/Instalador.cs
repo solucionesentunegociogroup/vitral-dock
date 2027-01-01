@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Vitral Dock")]
 [assembly: AssemblyCompany("Soluciones en tu Negocio")]
 [assembly: AssemblyCopyright("Creado por Soluciones en tu Negocio. Licencia MIT.")]
-[assembly: AssemblyVersion("0.26.8.0")]
+[assembly: AssemblyVersion("0.26.9.0")]
 
 namespace VitralInstalador
 {
@@ -81,7 +81,7 @@ namespace VitralInstalador
             foreach (string a in Archivos) File.Delete2(Path.Combine(Carpeta, a)); File.Delete2(Path.Combine(Carpeta, "arranque.perf"));
             if (ajustes)
             {
-                foreach (string a in new[] { "ajustes.ini", "uso.ini", "panel.ini", "pendientes.txt", "citas.txt", "portapapeles.dat", "error.txt" }) File.Delete2(Path.Combine(Carpeta, a));
+                foreach (string a in new[] { "ajustes.ini", "uso.ini", "panel.ini", "pendientes.txt", "citas.txt", "portapapeles.dat", "error.txt" }) foreach (string z in new[] { "", ".antes", ".nuevo" }) File.Delete2(Path.Combine(Carpeta, a + z));
                 string c = Path.Combine(Carpeta, "anclados"); if (Directory.Exists(c)) { foreach (string f in Directory.GetFiles(c, "*.lnk")) File.Delete2(f); Vaciar(c); }
             }
             // Un programa abierto no se puede borrar, pero si mover: se aparta a la carpeta temporal, que Windows limpia.

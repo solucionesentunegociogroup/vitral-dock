@@ -104,6 +104,8 @@ namespace DockPropio
         bool fondoSucio;
         float sigmaHecha = -1;
 
+        // Al cambiar el controlador o si la tarjeta se cuelga, Windows la reinicia y todo lo que habia en ella deja de valer.
+        static IntPtr primera; public static bool SeFue() { return primera != IntPtr.Zero && Com.L(primera, 39) < 0; }
         public Grafico(IntPtr ventana, int ancho, int alto, Grafico padre)
         {
             IntPtr r;
@@ -117,7 +119,7 @@ namespace DockPropio
             // 8: sin los hilos de ayuda del controlador. Para tan poco dibujo gastaban cuatro veces mas que el propio dibujo.
             System.Threading.Tasks.Task<IntPtr[]> hecha = System.Threading.Interlocked.Exchange(ref tarjeta, null); IntPtr[] dc = hecha == null ? Tarjeta() : hecha.Result; dev = dc[0]; ctx = dc[1];
             if (dev == IntPtr.Zero) Com.Ok(D3D11CreateDevice(IntPtr.Zero, 5, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx));
-            IntPtr hilos = Com.Como(ctx, "9B7E4E00-342C-4106-A19F-4F2704F689F0");
+            primera = dev; IntPtr hilos = Com.Como(ctx, "9B7E4E00-342C-4106-A19F-4F2704F689F0");
             Com.L(hilos, 5, 1); Com.Soltar(ref hilos);
             dxgi = Com.Como(dev, "54ec77fa-1377-44e6-8c32-88fd5f44c84c");
             IntPtr rt; Com.Ok(CreateDirect3D11DeviceFromDXGIDevice(dxgi, out rt));
@@ -168,7 +170,7 @@ namespace DockPropio
         // Al nacer: los dos sombreadores largos se adelantan en otros hilos mientras el dock lee sus iconos.
         static System.Threading.Tasks.Task<IntPtr[]> tarjeta;
         static IntPtr[] Tarjeta() { IntPtr d, c; return D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x28, IntPtr.Zero, 0, 7, out d, IntPtr.Zero, out c) < 0 ? new IntPtr[2] : new[] { d, c }; }
-        public static void Adelantar() { tarjeta = System.Threading.Tasks.Task.Factory.StartNew<IntPtr[]>(Tarjeta); foreach (string q in new[] { "PsVidrio", "PsPieza" }) { string e = q; System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { Compilar(Vidrio(), "vidrio.hlsl", e, "ps_5_0"); } catch (Exception) { } }); } }
+        public static void Adelantar() { tarjeta = System.Threading.Tasks.Task.Factory.StartNew<IntPtr[]>(Tarjeta); foreach (string q in new[] { "PsVidrio", "PsPieza" }) { string e = q; Firme.Aparte(delegate { try { Compilar(Vidrio(), "vidrio.hlsl", e, "ps_5_0"); } catch (Exception) { } }); } }
         internal static byte[] Compilar(byte[] src, string archivo, string entrada, string perfil)
         {
             string k = archivo + "|" + entrada; Lazy<byte[]> l; lock (compilados) if (!compilados.TryGetValue(k, out l)) compilados[k] = l = new Lazy<byte[]>(delegate { return Hacer(src, archivo, entrada, perfil); }); return l.Value; // Si otro hilo ya lo esta haciendo, se le espera.
@@ -386,7 +388,7 @@ namespace DockPropio
         public bool Presentar()
         {
             Texturas(IntPtr.Zero, IntPtr.Zero); if (AlPresentar != null) AlPresentar(this);
-            return Com.L(cadena, 8, --Faltan > 0 ? 0 : 1, 0) >= 0;
+            if (Com.L(cadena, 8, --Faltan > 0 ? 0 : 1, 0) >= 0) return true; if (SeFue()) Firme.Renacer(Firme.SinTarjeta, "La tarjeta gráfica se reinició."); return false;
         }
 
         // Solo para pruebas: une el fondo capturado con lo dibujado, porque el dock no sale en capturas.

@@ -38,7 +38,7 @@ namespace DockPropio
             if (falso >= 0) { falso = claro ? 1 : 0; sabido = claro; return; }
             object a = Registry.GetValue(Personal, "AppsUseLightTheme", 1), b = Registry.GetValue(Personal, "SystemUsesLightTheme", 1); int v = claro ? 1 : 0; sabido = claro; if (a is int && (int)a == v && b is int && (int)b == v) return;
             try { Registry.SetValue(Personal, "AppsUseLightTheme", v, RegistryValueKind.DWord); Registry.SetValue(Personal, "SystemUsesLightTheme", v, RegistryValueKind.DWord); } catch (Exception) { sabido = WindowsClaro; return; }
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate { IntPtr q; AvisarTodas((IntPtr)0xFFFF, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 300, out q); });
+            Firme.Aparte(delegate { IntPtr q; AvisarTodas((IntPtr)0xFFFF, 0x1A, IntPtr.Zero, "ImmersiveColorSet", 2, 300, out q); });
         }
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "SendMessageTimeoutW")] static extern IntPtr AvisarTodas(IntPtr h, uint m, IntPtr w, string l, uint f, uint ms, out IntPtr r);
         void Tenir() { Grafico.Virar(TocaClaro, animar); Despertar(); DespertarGemelos(); Arribas(); hoja.Despertar(); globo.Despertar(); indica.Despertar(); mandos.Despertar(); }

@@ -54,7 +54,7 @@ namespace DockPropio
         void Elegir(int i)
         {
             if (!Vale(i)) return; H.Cerrar(); if (i == Ahora) return; ocupado = true;
-            ThreadPool.QueueUserWorkItem(delegate { int r = Poner(i); try { hilo.BeginInvoke((Action)delegate { ocupado = false; if (r == 0) return; Fallo = "Windows no pudo cambiarlo (" + r + ")"; Volver(); }); } catch (InvalidOperationException) { } });
+            Firme.Aparte(delegate { int r = Poner(i); try { hilo.BeginInvoke((Action)delegate { ocupado = false; if (r == 0) return; Fallo = "Windows no pudo cambiarlo (" + r + ")"; Volver(); }); } catch (InvalidOperationException) { } });
         }
         void Dibujo(int i, double cx, double cy, double op)
         {

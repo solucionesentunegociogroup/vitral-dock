@@ -36,7 +36,7 @@ namespace DockPropio
         public static Win.RECT Area() { Win.RECT r = new Win.RECT(); SystemParametersInfo(0x30, 0, ref r, 0); return r; }
 
         // Reserva oficial de espacio: el Explorador la libera solo si el programa desaparece.
-        static IntPtr registrada; static int techo; static readonly Queue<Action> cola = new Queue<Action>(); static bool enello; static readonly ManualResetEvent hecho = new ManualResetEvent(true); /* Pedir sitio al Explorador puede tardar decimas: va en otro hilo, de uno en uno y en orden. */ public static void Luego(Action a) { lock (cola) { cola.Enqueue(a); hecho.Reset(); if (enello) return; enello = true; } ThreadPool.QueueUserWorkItem(delegate { while (true) { Action q; lock (cola) { if (cola.Count == 0) { enello = false; hecho.Set(); return; } q = cola.Dequeue(); } try { q(); } catch (Exception) { } } }); } static void Acabar() { hecho.WaitOne(4000); }
+        static IntPtr registrada; static int techo; static readonly Queue<Action> cola = new Queue<Action>(); static bool enello; static readonly ManualResetEvent hecho = new ManualResetEvent(true); /* Pedir sitio al Explorador puede tardar decimas: va en otro hilo, de uno en uno y en orden. */ public static void Luego(Action a) { lock (cola) { cola.Enqueue(a); hecho.Reset(); if (enello) return; enello = true; } Firme.Aparte(delegate { while (true) { Action q; lock (cola) { if (cola.Count == 0) { enello = false; hecho.Set(); return; } q = cola.Dequeue(); } try { q(); } catch (Exception) { } } }); } static void Acabar() { hecho.WaitOne(4000); }
         public static void Reservar(IntPtr h, Rectangle m, int arriba) { Luego(delegate { Reservar_(h, m, arriba); }); } static void Reservar_(IntPtr h, Rectangle m, int arriba)
         {
             if (arriba == techo && registrada == h) return;
@@ -82,11 +82,11 @@ namespace DockPropio
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int a, bool h, int p);
         [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
         [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
-        // levantar: si el dock se cae por un fallo, lo vuelve a abrir. Si se cayo nada mas empezar no insiste, y si lo cerro la persona tampoco.
-        public static void Vigilar(int pid, bool levantar)
+        // levantar: si el dock se cae por un fallo o deja de responder, lo vuelve a abrir. Si lo cerro la persona, no.
+        public static void Vigilar(int pid, bool levantar, IntPtr ventana)
         {
-            Memoria.Soltar(); Stopwatch r = Stopwatch.StartNew(); uint c = 0; IntPtr h = OpenProcess(0x101000, false, pid); if (h != IntPtr.Zero) { WaitForSingleObject(h, 0xFFFFFFFF); GetExitCodeProcess(h, out c); }
-            Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Devolver(); if (levantar && c >= 0xC0000000 && c != 0xFFFFFFFF && c != 0xC000013A && c != 0xC000026B && r.Elapsed.TotalSeconds > 60) Process.Start(Application.ExecutablePath).Dispose();
+            Memoria.Soltar(); uint c = 0; IntPtr h = OpenProcess(0x101001, false, pid); if (h != IntPtr.Zero) { int calla = 0; while (WaitForSingleObject(h, levantar && ventana != IntPtr.Zero ? 5000 : 0xFFFFFFFF) == 258) { calla = Firme.Responde(ventana) ? 0 : calla + 1; if (calla >= 7) { Firme.Cortar(h); WaitForSingleObject(h, 5000); break; } } GetExitCodeProcess(h, out c); }
+            Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Devolver(); if (levantar && Firme.FueFallo(c)) Firme.Levantar();
         }
         public static void Teclas(params byte[] t)
         {
@@ -244,7 +244,7 @@ namespace DockPropio
             if (aj.Sustituir) estado.AddRange(l); if (aj.Reloj) estado.Add(reloj);
         }
         bool vigilante;
-        void Vigilante() { if (vigilante) return; vigilante = true; using (Process yo = Process.GetCurrentProcess()) Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--vigilar " + yo.Id + (Simulado ? "" : " levantar")) { UseShellExecute = false }).Dispose(); }
+        void Vigilante() { if (vigilante) return; vigilante = true; using (Process yo = Process.GetCurrentProcess()) Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--vigilar " + yo.Id + (Simulado ? "" : " levantar " + entrada.Handle)) { UseShellExecute = false }).Dispose(); }
         // Las ventanas maximizadas terminan justo encima del dock.
         void Reservar()
         {
@@ -269,7 +269,7 @@ namespace DockPropio
             // La primera vez hace falta ya; despues la red se mira en otro hilo, para no parar el dibujo.
             if (!visto) { visto = true; bool m_; int v_ = Sonido.Leer(out m_); Sistema(Red(), v_, m_); return; }
             if (mirandoRed) return; mirandoRed = true; int era = volVisto;
-            System.Threading.ThreadPool.QueueUserWorkItem(delegate { string t = redVista; bool mudo = false; int v = -1; try { t = Red(); } catch (Exception) { } try { v = Sonido.Leer(out mudo); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (cerrando) return; if (era != volVisto && volVisto != -2) v = -9; Sistema(t, v, mudo); }); /* -9: el volumen cambio mientras se miraba y lo leido ya no vale. */ } catch (InvalidOperationException) { } });
+            Firme.Aparte(delegate { string t = redVista; bool mudo = false; int v = -1; try { t = Red(); } catch (Exception) { } try { v = Sonido.Leer(out mudo); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (cerrando) return; if (era != volVisto && volVisto != -2) v = -9; Sistema(t, v, mudo); }); /* -9: el volumen cambio mientras se miraba y lo leido ya no vale. */ } catch (InvalidOperationException) { } });
         }
         bool mirandoRed;
         static string Red()

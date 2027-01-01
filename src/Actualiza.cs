@@ -39,7 +39,7 @@ namespace DockPropio
         }
         public void Buscar(Action<bool> fin)
         {
-            if (Ocupado || !Hay) return; Ocupado = true; Estado = "Buscando versiones nuevas…"; Cambio(); ThreadPool.QueueUserWorkItem(delegate
+            if (Ocupado || !Hay) return; Ocupado = true; Estado = "Buscando versiones nuevas…"; Cambio(); Firme.Aparte(delegate
             {
                 bool hay = false; string s; try { using (WebResponse w = Pedir(Api).GetResponse()) using (StreamReader l = new StreamReader(w.GetResponseStream(), Encoding.UTF8)) hay = Entender(l.ReadToEnd()); s = hay ? "" : "Tienes la última versión"; }
                 catch (WebException) { s = "No se pudo buscar. Inténtalo más tarde"; } catch (Exception) { s = "La versión publicada no es válida"; }
@@ -49,7 +49,7 @@ namespace DockPropio
         // Baja el instalador, lo comprueba y lo entrega. Si algo no cuadra se borra y no se abre.
         public void Bajar(Action<string> listo)
         {
-            if (Ocupado || Nueva == null) return; Ocupado = true; Parte = 0; Estado = "Descargando… 0 %"; Cambio(); string u = Url, huella = Huella; Version v = Nueva; ThreadPool.QueueUserWorkItem(delegate
+            if (Ocupado || Nueva == null) return; Ocupado = true; Parte = 0; Estado = "Descargando… 0 %"; Cambio(); string u = Url, huella = Huella; Version v = Nueva; Firme.Aparte(delegate
             {
                 string mal = null, c = Path.Combine(Path.GetTempPath(), "VitralDock-" + Guid.NewGuid().ToString("N")), f = Path.Combine(c, Archivo); try
                 {
@@ -76,7 +76,7 @@ namespace DockPropio
         {
             actualiza = new Actualiza(entrada); actualiza.Cambio = delegate { if (HojaAbierta) hoja.Despertar(); }; if (Simulado) return;
             string v = Actualiza.Actual.ToString(); if (aj.Version != v) { bool antes = aj.Version != ""; aj.Version = v; aj.Guardar(); if (antes) vivo.Decir("\uE73E", "Actualizado a la versión " + v, -1, "", 6); }
-            if (!actualiza.Hay) return; ThreadPool.QueueUserWorkItem(delegate { Actualiza.Barrer(); }); turno.Interval = 90000; turno.Tick += delegate { turno.Interval = 3600000; DateTime n = DateTime.UtcNow; if (aj.Versiones && (n - aj.Mirado).TotalHours >= 24) { aj.Mirado = n; aj.Guardar(); BuscarVersion(false); } }; turno.Start();
+            if (!actualiza.Hay) return; Firme.Aparte(delegate { Actualiza.Barrer(); }); turno.Interval = 90000; turno.Tick += delegate { turno.Interval = 3600000; DateTime n = DateTime.UtcNow; if (aj.Versiones && (n - aj.Mirado).TotalHours >= 24) { aj.Mirado = n; aj.Guardar(); BuscarVersion(false); } }; turno.Start();
         }
         // Con el dock instalado, un clic basta. Si se abrio desde otra carpeta, el instalador pondria una copia aparte: se ensena la pagina.
         public void BuscarVersion(bool pedida) { actualiza.Buscar(delegate(bool hay) { if (!hay || pedida) return; if (aj.Solas && !completa) { Actualizar(); return; } if (dicha == actualiza.Nueva) return; dicha = actualiza.Nueva; Recordar("Hay una versión nueva", Programa.Nombre + " " + actualiza.Nueva + " está lista para instalar", delegate(int i) { if (i == 0) Actualizar(); }, "Actualizar", "Ahora no"); }); }

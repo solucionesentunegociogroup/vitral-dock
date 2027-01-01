@@ -15,7 +15,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
 [assembly: System.Reflection.AssemblyCompany(DockPropio.Programa.Firma)]
 [assembly: System.Reflection.AssemblyCopyright("Creado por " + DockPropio.Programa.Firma + ". Licencia MIT.")]
-[assembly: System.Reflection.AssemblyVersion("0.26.8.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.9.0")]
 
 namespace DockPropio
 {
@@ -104,7 +104,7 @@ namespace DockPropio
 SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); };
             Application.Idle += delegate { Girar(); };
             lienzo.Show(); minis.Show(); entrada.Show();
-            ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); PrepararHojas(dir); armado = true; Reiniciar(); Despertar();
+            ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); PrepararHojas(dir); armado = true; Reiniciar(); Despertar(); if (!Simulado) Vigilante();
         }
 
         // ---------- Aplicaciones ----------
@@ -576,7 +576,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
             }
             Etiqueta = new RectangleF(e.EtX, e.EtY, v > .02 || vista.X > .5 ? e.EtW : 0, e.EtH); if (v > .02) g.Pieza(texto, Math.Round(bultoX.X - textoW / 2.0), Math.Round(ey + (eh - textoH) / 2), textoW, textoH, 3, Math.Max(0, v * 2.5 - 1.5) * op, 1);
             if (guardar != null) g.Guardar(guardar);
-            if (!g.Presentar()) { Application.Restart(); Environment.Exit(1); }
+            g.Presentar();
             Cuadros++; if (AlMedir != null) AlMedir();
             if (!vivo && oculto.X == 1 && captura != null && !BarraVisible && !ConWidgets) { captura.Dispose(); captura = null; }
             activo = vivo || Grafico.Virando;
@@ -671,7 +671,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         static void Main(string[] args)
         {
             if (args.Length == 2 && args[0] == "--musica") { Oyente.Correr(int.Parse(args[1])); return; }
-            if (args.Length >= 2 && args[0] == "--vigilar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Barra.Vigilar(int.Parse(args[1]), args.Length == 3 && args[2] == "levantar"); return; }
+            if (args.Length >= 2 && args[0] == "--vigilar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Barra.Vigilar(int.Parse(args[1]), args.Length >= 3 && args[2] == "levantar", args.Length == 4 ? (IntPtr)long.Parse(args[3]) : IntPtr.Zero); return; }
             if (args.Length == 1 && args[0] == "--recuperar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Barra.Devolver(); Pase.Reponer(AppDomain.CurrentDomain.BaseDirectory); try { Esquema.Quitar(AppDomain.CurrentDomain.BaseDirectory.TrimEnd((char)92)); } catch (Exception) { } return; }
             if (args.Length == 2 && args[0] == "--parpadeo") { Parpadeo.Probar(args[1]); return; }
             if (args.Length == 2 && args[0] == "--teclado") { VentanaConTeclas(args[1]); return; }
@@ -692,8 +692,9 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
                 if (args.Length == 1 && args[0] == "--inicio") for (int i = 0; i < 200 && Barra.Ventana == IntPtr.Zero; i++) Thread.Sleep(100);
                 string dir = AppDomain.CurrentDomain.BaseDirectory; Dock d;
                 // Un fallo suelto se apunta en error.txt y el dock sigue funcionando.
-                Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { try { File.AppendAllText(Path.Combine(dir, "error.txt"), DateTime.Now + " " + e.Exception + Environment.NewLine); } catch (IOException) { } };
-                try { d = new Dock(dir, args.Length == 2); }
+                Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Firme.Apuntar(e.Exception); };
+                AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Firme.Escribir("Fallo grave: " + e.ExceptionObject); };
+                Memoria.Delante(); try { d = new Dock(dir, args.Length == 2); }
                 catch (Exception e) { File.WriteAllText(Path.Combine(dir, "error.txt"), e.ToString()); if (args.Length != 2) MessageBox.Show("No se pudo iniciar " + Nombre + ".\n" + e.Message, Nombre); return; }
                 if (args.Length == 2 && args[0] == "--prueba") Prueba(d, args[1]);
                 if (args.Length == 2 && args[0] == "--portapapeles") PruebaPortapapeles(d, args[1]);

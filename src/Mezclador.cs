@@ -104,7 +104,7 @@ namespace DockPropio
         public static void Encolar(string exe, int nivel)
         {
             lock (pide) { pide[exe] = nivel; if (ocupado) return; ocupado = true; }
-            ThreadPool.QueueUserWorkItem(delegate { while (true) { Dictionary<string, int> l; lock (pide) { if (pide.Count == 0) { ocupado = false; return; } l = new Dictionary<string, int>(pide); pide.Clear(); } foreach (KeyValuePair<string, int> k in l) Poner(k.Key, k.Value, -1); } });
+            Firme.Aparte(delegate { while (true) { Dictionary<string, int> l; lock (pide) { if (pide.Count == 0) { ocupado = false; return; } l = new Dictionary<string, int>(pide); pide.Clear(); } foreach (KeyValuePair<string, int> k in l) Poner(k.Key, k.Value, -1); } });
         }
     }
 
@@ -116,15 +116,15 @@ namespace DockPropio
         public Mezclador(double escala, Control hilo, Centro centro)
         {
             e = escala; if (Screen.PrimaryScreen.WorkingArea.Height < 920 * e) { MaxSalidas = MaxEntradas = 2; Caben = 3; } this.hilo = hilo; this.centro = centro; cada.Interval = 1000; cada.Tick += delegate { if (H == null || !H.Abierta || H.Actual != this) cada.Stop(); else { Leer(); centro.Actualizar(); H.Despertar(); } };
-            Elegir = delegate(string id) { foreach (Salida s in Salidas) s.Puesta = s.Id == id; ThreadPool.QueueUserWorkItem(delegate { bool bien = Mezcla.Elegir(id); Volver(delegate { if (!bien) Programa.Avisar("No se pudo cambiar la salida", "Puedes hacerlo en la configuración de sonido de Windows."); Leer(); centro.Actualizar(); }); }); };
-            ElegirEntrada = delegate(string id) { foreach (Salida s in Entradas) s.Puesta = s.Id == id; ThreadPool.QueueUserWorkItem(delegate { bool bien = Mezcla.Elegir(id); Volver(delegate { if (!bien) Programa.Avisar("No se pudo cambiar el micrófono", "Puedes hacerlo en la configuración de sonido de Windows."); Leer(); }); }); };
-            Poner = delegate(string exe, int nivel, int callar) { if (nivel >= 0) Mezcla.Encolar(exe, nivel); if (callar >= 0) ThreadPool.QueueUserWorkItem(delegate { Mezcla.Poner(exe, -1, callar); }); };
+            Elegir = delegate(string id) { foreach (Salida s in Salidas) s.Puesta = s.Id == id; Firme.Aparte(delegate { bool bien = Mezcla.Elegir(id); Volver(delegate { if (!bien) Programa.Avisar("No se pudo cambiar la salida", "Puedes hacerlo en la configuración de sonido de Windows."); Leer(); centro.Actualizar(); }); }); };
+            ElegirEntrada = delegate(string id) { foreach (Salida s in Entradas) s.Puesta = s.Id == id; Firme.Aparte(delegate { bool bien = Mezcla.Elegir(id); Volver(delegate { if (!bien) Programa.Avisar("No se pudo cambiar el micrófono", "Puedes hacerlo en la configuración de sonido de Windows."); Leer(); }); }); };
+            Poner = delegate(string exe, int nivel, int callar) { if (nivel >= 0) Mezcla.Encolar(exe, nivel); if (callar >= 0) Firme.Aparte(delegate { Mezcla.Poner(exe, -1, callar); }); };
         }
         void Volver(Action a) { try { hilo.BeginInvoke(a); } catch (InvalidOperationException) { } }
         // Se lee en otro hilo. El centro de control ya lo pide al abrirse, asi que al llegar aqui esta listo y el panel nace con su alto.
         public void Leer()
         {
-            if (leyendo || Fingido) return; leyendo = true; ThreadPool.QueueUserWorkItem(delegate { List<Salida> s = null; List<Voz> v = null; List<Salida> en = null; try { s = Mezcla.Salidas(); en = Mezcla.Salidas(1); v = Mezcla.Voces(); } catch (Exception) { } Volver(delegate { leyendo = false; if (s != null && v != null) { Entradas = en; Llega(s, v); } }); });
+            if (leyendo || Fingido) return; leyendo = true; Firme.Aparte(delegate { List<Salida> s = null; List<Voz> v = null; List<Salida> en = null; try { s = Mezcla.Salidas(); en = Mezcla.Salidas(1); v = Mezcla.Voces(); } catch (Exception) { } Volver(delegate { leyendo = false; if (s != null && v != null) { Entradas = en; Llega(s, v); } }); });
         }
         public void Llega(List<Salida> s, List<Voz> v)
         {

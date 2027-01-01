@@ -46,12 +46,12 @@ namespace DockPropio
             return -1;
         }
         static int pide = -1; static bool ocupado; static readonly object llave = new object();
-        public static void Leer(IntPtr m, Action<int> fin) { ThreadPool.QueueUserWorkItem(delegate { int v; lock (typeof(Brillo)) v = Usar(m, -1); fin(v); }); }
+        public static void Leer(IntPtr m, Action<int> fin) { Firme.Aparte(delegate { int v; lock (typeof(Brillo)) v = Usar(m, -1); fin(v); }); }
         // El monitor tarda en responder: mientras trabaja solo se guarda el ultimo valor pedido.
         public static void Poner(IntPtr m, int v)
         {
             lock (llave) { pide = v; if (ocupado) return; ocupado = true; }
-            ThreadPool.QueueUserWorkItem(delegate { while (true) { int q; lock (llave) { q = pide; pide = -1; if (q < 0) { ocupado = false; return; } } lock (typeof(Brillo)) Usar(m, q); } });
+            Firme.Aparte(delegate { while (true) { int q; lock (llave) { q = pide; pide = -1; if (q < 0) { ocupado = false; return; } } lock (typeof(Brillo)) Usar(m, q); } });
         }
         public static bool Probar(IntPtr m, out int v) { lock (typeof(Brillo)) { v = Usar(m, -1); return v >= 0 && Usar(m, v) == v; } }
     }

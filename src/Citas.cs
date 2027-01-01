@@ -18,14 +18,14 @@ namespace DockPropio
         public Citas(string dir)
         {
             archivo = Path.Combine(dir, "citas.txt"); reloj.Tick += delegate { Mirar(); }; CultureInfo c = CultureInfo.InvariantCulture;
-            try { if (File.Exists(archivo)) foreach (string l in File.ReadAllLines(archivo)) { string[] p = l.Split(new[] { '|' }, 4); DateTime a, b; if (p.Length < 4 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", c, DateTimeStyles.None, out a)) continue; Cita q = new Cita(); q.Cuando = a; q.Todo = p[1] == "1"; q.Avisa = DateTime.TryParseExact(p[2], "yyyy-MM-dd HH:mm", c, DateTimeStyles.None, out b) ? b : DateTime.MaxValue; q.Texto = p[3]; Todas.Add(q); } } catch (IOException) { }
+            try { if (Firme.Hay(archivo)) foreach (string l in Firme.Leer(archivo)) { string[] p = l.Split(new[] { '|' }, 4); DateTime a, b; if (p.Length < 4 || !DateTime.TryParseExact(p[0], "yyyy-MM-dd HH:mm", c, DateTimeStyles.None, out a)) continue; Cita q = new Cita(); q.Cuando = a; q.Todo = p[1] == "1"; q.Avisa = DateTime.TryParseExact(p[2], "yyyy-MM-dd HH:mm", c, DateTimeStyles.None, out b) ? b : DateTime.MaxValue; q.Texto = p[3]; Todas.Add(q); } } catch (IOException) { }
             Ordenar();
         }
         void Ordenar() { Todas.Sort(delegate(Cita a, Cita b) { int q = a.Cuando.Date.CompareTo(b.Cuando.Date); if (q == 0) q = b.Todo.CompareTo(a.Todo); return q != 0 ? q : a.Cuando.CompareTo(b.Cuando); }); }
         void Guardar()
         {
             CultureInfo c = CultureInfo.InvariantCulture; List<string> l = Todas.ConvertAll<string>(delegate(Cita q) { return q.Cuando.ToString("yyyy-MM-dd HH:mm", c) + "|" + (q.Todo ? "1" : "0") + "|" + (q.Avisa == DateTime.MaxValue ? "-" : q.Avisa.ToString("yyyy-MM-dd HH:mm", c)) + "|" + q.Texto.Replace('\r', ' ').Replace('\n', ' '); });
-            try { File.WriteAllLines(archivo, l.ToArray(), Encoding.UTF8); } catch (IOException x) { Programa.Avisar("No se pudo guardar la cita", x.Message); }
+            try { Firme.Guardar(archivo, l.ToArray()); } catch (IOException x) { Programa.Avisar("No se pudo guardar la cita", x.Message); }
         }
         public List<Cita> Del(DateTime d) { return Todas.FindAll(delegate(Cita q) { return q.Cuando.Date == d.Date; }); }
         public bool Hay(DateTime d) { return Todas.Exists(delegate(Cita q) { return q.Cuando.Date == d.Date; }); }

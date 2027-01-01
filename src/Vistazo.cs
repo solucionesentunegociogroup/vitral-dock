@@ -59,7 +59,7 @@ namespace DockPropio
             int yo = ++vez; ahora = null; quierePagina = -1; Rectangle p = pantalla(); int tw = (int)(p.Width * .6), th = (int)(p.Height * .66);
             Thread t = new Thread(delegate()
             {
-                PdfDocument pdf = null; bool primera = true;
+                PdfDocument pdf = null; bool primera = true; try {
                 while (yo == vez)
                 {
                     if (Win.GetForegroundWindow() != f) { if (!primera) { En(delegate { if (yo == vez) Cerrar(); }); return; } }
@@ -67,7 +67,7 @@ namespace DockPropio
                     else if (r != ahora) { ahora = r; quierePagina = -1; pdf = null; Previa v = Leer(r, tw, th, ref pdf); primera = false; En(delegate { if (yo == vez) Poner(v); else if (v.Imagen != null) v.Imagen.Dispose(); }); }
                     int q = quierePagina; if (q >= 0 && pdf != null) { quierePagina = -1; try { Bitmap b = Pagina(pdf, q, tw, th); En(delegate { if (yo != vez || ver == null) { b.Dispose(); return; } ver.Pagina = q; Cambiar(b); }); } catch (Exception) { } }
                     for (int i = 0; i < 8 && yo == vez && quierePagina < 0; i++) Thread.Sleep(25);
-                }
+                } } catch (Exception x) { Firme.Apuntar(x); if (primera) En(nada); }
             });
             t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
         }

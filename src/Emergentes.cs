@@ -114,7 +114,7 @@ namespace DockPropio
         public static bool Activa = true; static Func<bool> toca; static Win.EventoProc oye; static uint suyo; static IntPtr dejada; static double tope; // dejada: la que se ha devuelto a proposito.
         public static void Empezar(Func<bool> cuando, double alto)
         {
-            if (toca != null) return; toca = cuando; tope = alto; oye = Oir;
+            if (toca != null) return; toca = cuando; tope = alto; oye = Firme.Oye(Oir);
             System.Threading.Thread t = new System.Threading.Thread(delegate() { Win.SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, oye, 0, 0, 2); Win.SetWinEventHook(0x8017, 0x8018, IntPtr.Zero, oye, 0, 0, 2); Application.Run(); });
             t.IsBackground = true; t.Priority = System.Threading.ThreadPriority.Highest; t.Start();
         }

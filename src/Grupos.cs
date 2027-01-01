@@ -11,7 +11,7 @@ using System.Windows.Forms;
 namespace DockPropio
 {
     // Una ventana de un grupo: que aplicacion es y que parte de la pantalla ocupa.
-    sealed class Hueco { public const string Marca = "grupo:"; public App A; public double X, Y, W, H; public bool Toda; public int Pantalla, Veces; public IntPtr V; }
+    sealed class Hueco { public const string Marca = "grupo:"; public App A; public double X, Y, W, H; public bool Toda; public int Pantalla, Veces, Quieta; public IntPtr V; }
 
     // Panel para escribir un nombre, o para buscar algo y elegir entre lo encontrado.
     sealed class Escribir : Contenido
@@ -98,7 +98,7 @@ namespace DockPropio
         }
         void AbrirGrupo(App g_)
         {
-            abriendo = g_.Grupo; limiteGrupo = DateTime.UtcNow.AddSeconds(30); foreach (Hueco h in abriendo) { h.V = IntPtr.Zero; h.Veces = 0; } Asignar();
+            abriendo = g_.Grupo; limiteGrupo = DateTime.UtcNow.AddSeconds(30); foreach (Hueco h in abriendo) { h.V = IntPtr.Zero; h.Veces = h.Quieta = 0; } Asignar();
             foreach (Hueco h in abriendo) if (h.V == IntPtr.Zero) try { string r = aj.RutaDe(h.A.Ruta); if (r.StartsWith("shell:")) Process.Start("explorer.exe", r); else Process.Start(r); } catch (Exception x) { h.Veces = 99; Programa.Avisar("No se pudo abrir " + h.A.Nombre, x.Message); }
             Impulso(g_); abreGrupo.Interval = 250; abreGrupo.Tick -= Colocando; abreGrupo.Tick += Colocando; abreGrupo.Start();
         }
@@ -107,15 +107,15 @@ namespace DockPropio
             List<IntPtr> vs = Win.VentanasDeApps(); foreach (Hueco h in abriendo) vs.Remove(h.V);
             foreach (Hueco x in abriendo) { Hueco h = x; if (h.V != IntPtr.Zero || h.Veces == 99) continue; int i = vs.FindIndex(delegate(IntPtr v) { return Coincide(h.A, Win.Exe(v), Win.Aumid(v)); }); if (i >= 0) { h.V = vs[i]; vs.RemoveAt(i); } }
         }
-        // Algunas aplicaciones recuperan su ultimo sitio al terminar de abrirse: se coloca tres veces.
+        // Algunas aplicaciones ensenan antes una portada, o recuperan su ultimo sitio al terminar de abrirse: se insiste hasta que la ventana lleva un segundo donde debe.
         void Colocando(object s, EventArgs a)
         {
-            Asignar(); bool falta = false; Screen[] ps = Screen.AllScreens;
+            foreach (Hueco x in abriendo) if (x.V != IntPtr.Zero && !Win.IsWindow(x.V)) { x.V = IntPtr.Zero; x.Veces = x.Quieta = 0; } Asignar(); bool falta = false; Screen[] ps = Screen.AllScreens;
             foreach (Hueco h in abriendo)
             {
-                if (h.V == IntPtr.Zero) { falta |= h.Veces != 99; continue; } if (h.Veces >= 3) continue; h.Veces++; falta |= h.Veces < 3; Rectangle z = (h.Pantalla < ps.Length ? ps[h.Pantalla] : Screen.PrimaryScreen).WorkingArea;
-                if (h.Toda) { if (Win.IsZoomed(h.V) && Screen.FromHandle(h.V).WorkingArea == z) continue; if (Win.IsIconic(h.V)) Win.Recuperar(h.V); if (Screen.FromHandle(h.V).WorkingArea != z) Win.Colocar(h.V, new Rectangle(z.X + z.Width / 8, z.Y + z.Height / 8, z.Width * 3 / 4, z.Height * 3 / 4)); Win.ShowWindow(h.V, 3); continue; }
-                Win.Colocar(h.V, new Rectangle(z.X + (int)Math.Round(h.X * z.Width), z.Y + (int)Math.Round(h.Y * z.Height), (int)Math.Round(h.W * z.Width), (int)Math.Round(h.H * z.Height)));
+                if (h.V == IntPtr.Zero) { falta |= h.Veces != 99; continue; } if (h.Quieta >= 4 || h.Veces >= 24) continue; if (Control.MouseButtons != MouseButtons.None && Win.GetForegroundWindow() == h.V) { h.Veces = 24; continue; } h.Veces++; falta = true; Rectangle z = (h.Pantalla < ps.Length ? ps[h.Pantalla] : Screen.PrimaryScreen).WorkingArea;
+                if (h.Toda) { if (Win.IsZoomed(h.V) && Screen.FromHandle(h.V).WorkingArea == z) { h.Quieta++; continue; } h.Quieta = 0; if (Win.IsIconic(h.V)) Win.Recuperar(h.V); if (Screen.FromHandle(h.V).WorkingArea != z) Win.Colocar(h.V, new Rectangle(z.X + z.Width / 8, z.Y + z.Height / 8, z.Width * 3 / 4, z.Height * 3 / 4)); Win.ShowWindow(h.V, 3); continue; }
+                Rectangle q = new Rectangle(z.X + (int)Math.Round(h.X * z.Width), z.Y + (int)Math.Round(h.Y * z.Height), (int)Math.Round(h.W * z.Width), (int)Math.Round(h.H * z.Height)), era = Win.Marco(h.V); if (era.Location == q.Location && (era.Size == q.Size || h.Veces > 4) && !Win.IsIconic(h.V) && !Win.IsZoomed(h.V)) { h.Quieta++; continue; } h.Quieta = 0; Win.Colocar(h.V, q);
             }
             if (falta && DateTime.UtcNow < limiteGrupo) return; abreGrupo.Stop(); for (int i = abriendo.Count - 1; i >= 0; i--) if (abriendo[i].V != IntPtr.Zero) Win.AlFrente(abriendo[i].V); abriendo = null;
         }

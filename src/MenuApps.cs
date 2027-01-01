@@ -72,8 +72,8 @@ namespace DockPropio
         public MenuApps(Grafico g, double escala, Control hilo, string dir, Action<Programita> anclar)
         {
             this.g = g; e = escala; this.hilo = hilo; this.anclar = anclar; archivo = Path.Combine(dir, "uso.ini"); panel = Path.Combine(dir, "panel.ini"); int n;
-            if (File.Exists(archivo)) foreach (string l in File.ReadAllLines(archivo)) { int i = l.IndexOf('='); if (i > 0 && int.TryParse(l.Substring(0, i), out n)) usos[l.Substring(i + 1)] = n; }
-            if (File.Exists(panel)) foreach (string l in File.ReadAllLines(panel))
+            if (Firme.Hay(archivo)) foreach (string l in Firme.Leer(archivo)) { int i = l.IndexOf('='); if (i > 0 && int.TryParse(l.Substring(0, i), out n)) usos[l.Substring(i + 1)] = n; }
+            if (Firme.Hay(panel)) foreach (string l in Firme.Leer(panel))
             {
                 int i = l.IndexOf('='); if (i < 1) continue; string k = l.Substring(0, i), v = l.Substring(i + 1), a = "", b = v; int j = v.IndexOf('|'); if (j > 0) { a = v.Substring(0, j); b = v.Substring(j + 1); }
                 if (k == "favorita") favoritas.Add(v); else if (k == "oculta") ocultas.Add(v); else if (k == "lista") lista = v == "si"; else if (k == "categoria" && a != "") puesta[b] = a; else if (k == "vista" && int.TryParse(a, out n)) vistas[b] = n; else if (k == "dia" && int.TryParse(a, out n)) dia[b] = n;
@@ -83,7 +83,7 @@ namespace DockPropio
         {
             List<string> l = new List<string>(); l.Add("lista=" + (lista ? "si" : "no")); foreach (string s in favoritas) l.Add("favorita=" + s); foreach (string s in ocultas) l.Add("oculta=" + s); foreach (KeyValuePair<string, string> k in puesta) l.Add("categoria=" + k.Value + "|" + k.Key);
             foreach (KeyValuePair<string, int> k in vistas) l.Add("vista=" + k.Value + "|" + k.Key); foreach (KeyValuePair<string, int> k in dia) l.Add("dia=" + k.Value + "|" + k.Key);
-            try { File.WriteAllLines(panel, l.ToArray(), Encoding.UTF8); } catch (IOException) { }
+            try { Firme.Guardar(panel, l.ToArray()); } catch (IOException) { }
         }
         static int Hoy { get { return (int)(DateTime.Today - new DateTime(2020, 1, 1)).TotalDays; } }
 
@@ -267,7 +267,7 @@ namespace DockPropio
         {
             int n; usos[p.Id] = p.Usos = (usos.TryGetValue(p.Id, out n) ? n : 0) + 1; p.Nueva = false; dia[p.Id] = Hoy;
             List<string> l = new List<string>(); foreach (KeyValuePair<string, int> u in usos) l.Add(u.Value + "=" + u.Key);
-            try { File.WriteAllLines(archivo, l.ToArray(), Encoding.UTF8); } catch (IOException) { } Guardar();
+            try { Firme.Guardar(archivo, l.ToArray()); } catch (IOException) { } Guardar();
         }
 
         // ---------- Menus: una lamina de vidrio encima del panel, que sigue abierto ----------

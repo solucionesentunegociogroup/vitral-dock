@@ -77,13 +77,13 @@ namespace DockPropio
         public Redes(double escala, Control hilo, Centro centro)
         {
             e = escala; this.hilo = hilo; this.centro = centro; cada.Interval = 2500; cada.Tick += delegate { if (H == null || !H.Abierta || H.Actual != this) { cada.Stop(); return; } Leer(++vueltas % 5 == 0); };
-            Conectar = delegate(RedW r, string clave) { Uniendo = r.Nombre; Fallo = ""; ThreadPool.QueueUserWorkItem(delegate { bool bien = Wlan.Conectar(r, clave); Volver(delegate { Uniendo = ""; Fallo = bien ? "" : r.Nombre; Leer(false); }); }); };
+            Conectar = delegate(RedW r, string clave) { Uniendo = r.Nombre; Fallo = ""; Firme.Aparte(delegate { bool bien = Wlan.Conectar(r, clave); Volver(delegate { Uniendo = ""; Fallo = bien ? "" : r.Nombre; Leer(false); }); }); };
         }
         void Volver(Action a) { try { hilo.BeginInvoke(a); } catch (InvalidOperationException) { } }
         public string Puesta { get { RedW r = Lista.Find(delegate(RedW q) { return q.Conectada; }); return r == null ? null : r.Nombre; } }
         public void Leer(bool buscar)
         {
-            if (leyendo || Fingido) return; leyendo = true; ThreadPool.QueueUserWorkItem(delegate { List<RedW> l = new List<RedW>(); int r = -1; try { if (buscar) Wlan.Buscar(); r = Wlan.Leer(l); } catch (Exception) { } Volver(delegate { leyendo = false; error = r; Llega(l); }); });
+            if (leyendo || Fingido) return; leyendo = true; Firme.Aparte(delegate { List<RedW> l = new List<RedW>(); int r = -1; try { if (buscar) Wlan.Buscar(); r = Wlan.Leer(l); } catch (Exception) { } Volver(delegate { leyendo = false; error = r; Llega(l); }); });
         }
         // Con la lista a la vista cada red se queda en su sitio: las nuevas salen al final y las que se pierden se apagan.
         public void Llega(List<RedW> l)
