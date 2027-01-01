@@ -26,8 +26,14 @@ namespace DockPropio
         {
             e = escala; this.cambio = cambio; this.icono = icono; mes = Primero(DateTime.Today); dia = DateTime.Today;
             try { oyente = UserNotificationListener.Current; } catch (Exception x) { Fallo = x.Message; }
-            cada.Interval = 5000; cada.Tick += delegate { Leer(); }; cada.Start(); Leer();
+            cada.Interval = 1500; cada.Tick += delegate { if (cada.Interval == 1500) cada.Interval = 5000; else if (cada.Interval == 5000 && Igual()) { if (TrasLeer != null) TrasLeer(); return; } Leer(); }; cada.Start(); // Los que ya habia se leen cuando el dock ha terminado de salir.
         }
+        // Releer todos los avisos cuesta. Windows los guarda en un archivo: si su fecha no se ha movido, no hay nada nuevo. Solo se mira la fecha, no lo que tiene dentro. Una vez por minuto se leen de todas formas.
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern IntPtr CreateFile(string n, uint a, uint s, IntPtr p, uint c, uint f, IntPtr t); [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h); [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool GetFileInformationByHandleEx(IntPtr h, int c, long[] b, int n);
+        static readonly string archivo = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Windows\Notifications\wpndatabase.db"); long sello; DateTime leidos;
+        static long Fecha(string f) { IntPtr h = CreateFile(f, 0x80, 7, IntPtr.Zero, 3, 0, IntPtr.Zero); if (h == (IntPtr)(-1)) return 0; long[] b = new long[5]; bool si = GetFileInformationByHandleEx(h, 0, b, 40); CloseHandle(h); return si ? b[2] ^ b[3] * 31 : 0; }
+        static long Sello() { long a = Fecha(archivo), b = Fecha(archivo + "-wal"); return b == 0 ? 0 : a * 17 ^ b; }
+        bool Igual() { if (!Permitido || sello == 0 || (DateTime.UtcNow - leidos).TotalSeconds > 60) return false; return Sello() == sello; }
         static DateTime Primero(DateTime d) { return new DateTime(d.Year, d.Month, 1); }
         List<Aviso> Vistos { get { return Solo == null ? avisos : avisos.FindAll(delegate(Aviso a) { return a.Titulo == Solo; }); } }
         public List<Aviso> Lista { get { return Vistos; } }
@@ -44,13 +50,13 @@ namespace DockPropio
             if (oyente == null) return; if (leyendo) { otraVez = true; return; } leyendo = true;
             try
             {
-                Permitido = oyente.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed; if (!Permitido) return;
+                sello = Sello(); leidos = DateTime.UtcNow; Permitido = oyente.GetAccessStatus() == UserNotificationListenerAccessStatus.Allowed; if (!Permitido) return;
                 Dictionary<uint, Aviso> antes = new Dictionary<uint, Aviso>(); foreach (Aviso a in avisos) antes[a.Id] = a;
                 List<Aviso> l = new List<Aviso>(); bool otra = false;
                 foreach (UserNotification n in await Centro.Tarea(oyente.GetNotificationsAsync(NotificationKinds.Toast)))
                 {
                     Aviso a; if (antes.TryGetValue(n.Id, out a) && a.Hora == n.CreationTime) { l.Add(a); continue; }
-                    otra = true; a = new Aviso(); a.Id = n.Id; a.Hora = n.CreationTime;
+                    if (otra) await System.Threading.Tasks.Task.Delay(1); otra = true; a = new Aviso(); a.Id = n.Id; a.Hora = n.CreationTime;
                     try { a.App = n.AppInfo.DisplayInfo.DisplayName; a.AppId = n.AppInfo.AppUserModelId; } catch (Exception) { }
                     try
                     {
@@ -64,7 +70,7 @@ namespace DockPropio
                 if (!otra && l.Count == avisos.Count) return;
                 l.Sort(delegate(Aviso a, Aviso b) { return b.Hora.CompareTo(a.Hora); }); avisos = l; if (Mirando) visto = DateTimeOffset.Now; cambio(); if (H != null && H.Actual == this) H.Despertar();
             }
-            catch (Exception x) { Fallo = x.Message; }
+            catch (Exception x) { Fallo = x.Message; sello = 0; }
             finally { leyendo = false; if (TrasLeer != null) TrasLeer(); if (otraVez) { otraVez = false; Leer(); } }
         }
         bool Mirando { get { return H != null && H.Abierta && H.Actual == this; } }

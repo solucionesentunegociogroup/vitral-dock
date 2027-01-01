@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Vitral Dock")]
 [assembly: AssemblyCompany("Soluciones en tu Negocio")]
 [assembly: AssemblyCopyright("Creado por Soluciones en tu Negocio. Licencia MIT.")]
-[assembly: AssemblyVersion("0.26.9.0")]
+[assembly: AssemblyVersion("0.26.10.0")]
 
 namespace VitralInstalador
 {

@@ -171,7 +171,7 @@ namespace DockPropio
             recorte.Terminar("", "", null); recorte.Modo = 0; recorte.Lista = false; l.Show(); Win.AlFrente(l.Handle); mandos.Abrir(recorte, z.X + z.Width / 2, z == monitor ? Base - AltoDock - 22 * escala : z.Bottom - 34 * escala, z, false, false); // Por encima del dock.
             if (!Simulado) l.Deactivate += delegate { if (lamina == l) DejarRecorte(); }; // Al pasar a otra ventana se deja.
         }
-        void QuitarLamina() { Lamina l = lamina; if (l == null) return; bool mia = Win.GetForegroundWindow() == l.Handle; lamina = null; l.Close(); if (mia && trasRecorte != IntPtr.Zero) Win.SetForegroundWindow(trasRecorte); if (!refresco.Enabled) refresco.Start(); }
+        void QuitarLamina() { Lamina l = lamina; if (l == null) return; bool mia = Win.GetForegroundWindow() == l.Handle; lamina = null; l.Close(); if (mia && trasRecorte != IntPtr.Zero) Win.SetForegroundWindow(trasRecorte); aFondo = true; if (!refresco.Enabled) refresco.Start(); }
         void DejarRecorte() { if (lamina == null) return; QuitarLamina(); mandos.Cerrar(); }
         void Resolver(bool guarda)
         {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,11 +11,11 @@ namespace DockPropio
     // Todas las ventanas abiertas a la vez, en vivo. Cada una vuela desde su sitio real y vuelve a el al cerrar.
     sealed class Panorama : Pincel
     {
-        sealed class Ficha { public IntPtr V, Mini; public string Titulo; public bool Abajo; public Size Real; public RectangleF Sitio; public int Cierra; public readonly Muelle X = Nuevo(), Y = Nuevo(), W = Nuevo(), H = Nuevo(); }
+        sealed class Ficha { public IntPtr V, Mini; public string Titulo; public bool Abajo; public Size Real; public RectangleF Sitio; public Rectangle Puesta; public int Cierra; public readonly Muelle X = Nuevo(), Y = Nuevo(), W = Nuevo(), H = Nuevo(); }
         static Muelle Nuevo() { return new Muelle(0, 230, 31); }
         readonly Lienzo lienzo = new Lienzo(), minis = new Lienzo(); public readonly EntradaHoja Entrada = new EntradaHoja(); readonly bool animar; public bool Simulado, Activa, Abierta; public int Cuadros;
         readonly Func<Estilo> estilo; readonly Action despertar; readonly Func<IntPtr, Textura> icono; readonly Muelle q = Nuevo(); readonly List<Ficha> fichas = new List<Ficha>(); readonly Timer mira = new Timer(); readonly Stopwatch reloj = Stopwatch.StartNew();
-        Captura captura; Rectangle monitor; RectangleF libre; int pendiente, sel = -1; double antes; IntPtr foco;
+        Captura captura; int turno; Rectangle monitor; RectangleF libre; int pendiente, sel = -1; double antes; IntPtr foco;
         public Panorama(Grafico padre, double escala, bool animar, bool prueba, Func<Estilo> estilo, Func<IntPtr, Textura> icono, Action despertar)
         {
             this.animar = animar; Simulado = prueba; this.estilo = estilo; this.icono = icono; this.despertar = despertar; foreach (Lienzo l in new[] { lienzo, minis }) { l.Bounds = new Rectangle(0, 0, 64, 64); Win.SetLayeredWindowAttributes(l.Handle, 0, 255, 2); }
@@ -63,7 +63,7 @@ namespace DockPropio
         {
             Ficha f = new Ficha(); f.V = h; f.Titulo = Win.Titulo(h); f.Abajo = Win.IsIconic(h); if (!f.Abajo) Registrar(f); return f;
         }
-        void Registrar(Ficha f) { if (f.Mini != IntPtr.Zero) Win.DwmUnregisterThumbnail(f.Mini); if (Win.DwmRegisterThumbnail(minis.Handle, f.V, out f.Mini) < 0) f.Mini = IntPtr.Zero; }
+        void Registrar(Ficha f) { f.Puesta = Rectangle.Empty; if (f.Mini != IntPtr.Zero) Win.DwmUnregisterThumbnail(f.Mini); if (Win.DwmRegisterThumbnail(minis.Handle, f.V, out f.Mini) < 0) f.Mini = IntPtr.Zero; }
         static void Soltar(Ficha f) { if (f.Mini != IntPtr.Zero) Win.DwmUnregisterThumbnail(f.Mini); f.Mini = IntPtr.Zero; }
         static void Ir(Ficha f, RectangleF r, bool ya) { f.X.Meta = r.X; f.Y.Meta = r.Y; f.W.Meta = r.Width; f.H.Meta = r.Height; if (ya) foreach (Muelle m in new[] { f.X, f.Y, f.W, f.H }) m.Fijar(m.Meta); }
         void Colocar()
@@ -78,17 +78,17 @@ namespace DockPropio
         public void Abrir(Rectangle m, double techo, double suelo, List<IntPtr> ventanas, IntPtr antesEstaba)
         {
             if (Abierta) return; if (captura != null || fichas.Count > 0 || Activa) Terminar(); monitor = m; foco = antesEstaba; double b = 34 * E; libre = RectangleF.FromLTRB((float)b, (float)(techo - m.Y + b * .8), (float)(m.Width - b), (float)(suelo - m.Y - b * .8));
-            G.Redimensionar(m.Width, m.Height); G.FondoListo = false; for (int i = ventanas.Count - 1; i >= 0; i--) fichas.Add(Hacer(ventanas[i])); Colocar(); // La de delante se apunta la ultima para que quede encima.
+            int mio = ++turno; Captura.Aparte(Entrada, G, Win.MonitorFromPoint(new Point(m.X + 5, m.Y + 5), 1), 33, Llego, delegate(Captura c) { if (mio != turno) { c.Fuera(); return; } captura = c; Llego(); }); G.Redimensionar(m.Width, m.Height); G.FondoListo = false; for (int i = ventanas.Count - 1; i >= 0; i--) fichas.Add(Hacer(ventanas[i])); Colocar(); // La de delante se apunta la ultima para que quede encima.
             foreach (Ficha f in fichas) { RectangleF r = f.Abajo ? f.Sitio : EnPantalla(f.V); foreach (KeyValuePair<Muelle, float> p in new[] { Par(f.X, r.X), Par(f.Y, r.Y), Par(f.W, r.Width), Par(f.H, r.Height) }) { double meta = p.Key.Meta; p.Key.Fijar(p.Value); p.Key.Meta = meta; } }
             q.Fijar(0); q.Meta = 1; sel = -1; pulsada = null; encima = ""; raton = new PointF(-1, -1); Abierta = true; Entrada.Bounds = m; Entrada.Show();
             foreach (IntPtr h in new[] { lienzo.Handle, minis.Handle, Entrada.Handle }) Win.SetWindowPos(h, (IntPtr)(-1), m.X, m.Y, m.Width, m.Height, 0x50); Win.AlFrente(Entrada.Handle);
-            captura = new Captura(G, Win.MonitorFromPoint(new Point(m.X + 5, m.Y + 5), 1), 33, Llego); mira.Start(); Despertar();
+            mira.Start(); Despertar();
         }
         static KeyValuePair<Muelle, float> Par(Muelle m, float v) { return new KeyValuePair<Muelle, float>(m, v); }
         void Llego()
         {
             if (System.Threading.Interlocked.Exchange(ref pendiente, 1) != 0) return;
-            try { Entrada.BeginInvoke((Action)delegate { pendiente = 0; if (captura == null) return; Rectangle z = new Rectangle(0, 0, monitor.Width, monitor.Height); captura.Recoger(new Destino(G, z, z, Despertar)); if (G.FondoListo) { captura.Dispose(); captura = null; Despertar(); } }); } catch (InvalidOperationException) { }
+            try { Entrada.BeginInvoke((Action)delegate { pendiente = 0; if (captura == null) return; Rectangle z = new Rectangle(0, 0, monitor.Width, monitor.Height); captura.Recoger(new Destino(G, z, z, Despertar)); if (G.FondoListo) { captura.Fuera(); captura = null; Despertar(); } }); } catch (InvalidOperationException) { }
         }
         public void Cerrar(IntPtr elegida)
         {
@@ -99,7 +99,7 @@ namespace DockPropio
         }
         void Terminar()
         {
-            foreach (Ficha f in fichas) Soltar(f); fichas.Clear(); zonas.Clear(); if (captura != null) { captura.Dispose(); captura = null; } Win.ShowWindow(minis.Handle, 0); Win.ShowWindow(lienzo.Handle, 0); G.Redimensionar(64, 64); G.FondoListo = false; Activa = false;
+            foreach (Ficha f in fichas) Soltar(f); fichas.Clear(); zonas.Clear(); turno++; if (captura != null) { captura.Fuera(); captura = null; } Win.ShowWindow(minis.Handle, 0); Win.ShowWindow(lienzo.Handle, 0); G.Redimensionar(64, 64); G.FondoListo = false; Activa = false;
         }
         // Ventanas que se abren, se cierran o cambian mientras se mira. Si una no se cierra, sera que pregunta algo: se va a ella.
         void Revisar()
@@ -159,7 +159,8 @@ namespace DockPropio
                 {
                     Fondo(x, y, w, h, h / 2, (i == sel ? .85 : .12) * op, azul); Boton("v" + i, x, y, w, h, h / 2, 0, op, delegate { Cerrar(f.V); }); double l = 26 * E; if (ic.Ver != IntPtr.Zero) G.Pieza(ic, w < 90 * E ? x + (w - l) / 2 : x + 10 * E, y + (h - l) / 2, l, l, 0, op, 1); if (w >= 90 * E) Texto(f.Titulo, 12.5, w - 58 * E, x + 44 * E, y + h / 2, 0, op); continue;
                 }
-                if (f.Mini != IntPtr.Zero) { Win.MINI p = new Win.MINI(); p.Que = 0x1 | 0x4 | 0x8; p.Visible = 1; p.Opacidad = 255; p.Donde.L = (int)Math.Round(x); p.Donde.T = (int)Math.Round(y); p.Donde.R = (int)Math.Round(x + w); p.Donde.B = (int)Math.Round(y + h); Win.DwmUpdateThumbnailProperties(f.Mini, ref p); }
+                Rectangle va = Rectangle.FromLTRB((int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(x + w), (int)Math.Round(y + h)); // A la que no se ha movido no se le dice nada: cada aviso a Windows cuesta.
+                if (f.Mini != IntPtr.Zero && va != f.Puesta) { f.Puesta = va; Win.MINI p = new Win.MINI(); p.Que = 0x1 | 0x4 | 0x8; p.Visible = 1; p.Opacidad = 255; p.Donde.L = va.Left; p.Donde.T = va.Top; p.Donde.R = va.Right; p.Donde.B = va.Bottom; Win.DwmUpdateThumbnailProperties(f.Mini, ref p); }
                 double b = 9 * E, pie = 32 * E, medio = x + w / 2, ly = y + h + 18 * E; if (i == sel) Fondo(x - b, y - b, w + 2 * b, h + b + pie, 16 * E, .80 * op, azul); Boton("v" + i, x - b, y - b, w + 2 * b, h + b + pie, 16 * E, 0, op, delegate { Cerrar(f.V); });
                 if (f.Mini == IntPtr.Zero && ic.Ver != IntPtr.Zero) { double l = Math.Min(96 * E, Math.Min(w, h) * .6); Fondo(x, y, w, h, 12 * E, .10 * op, null); G.Pieza(ic, medio - l / 2, y + (h - l) / 2, l, l, 0, op, 1); }
                 double tope = Math.Max(60 * E, w - 76 * E), tw = Medida(f.Titulo, 12.5, tope), k = 20 * E, ix = medio - (tw + k + 6 * E) / 2; if (ic.Ver != IntPtr.Zero) G.Pieza(ic, ix, ly - k / 2, k, k, 0, op, 1); Texto(f.Titulo, 12.5, tope, ix + k + 6 * E, ly, 0, op);

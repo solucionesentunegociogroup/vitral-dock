@@ -57,7 +57,7 @@ namespace DockPropio
         // Donde estaba cada ventana: una vez minimizada, Windows ya no lo dice. Tambien cuanto ocupa su borde invisible, que la imagen si trae.
         public void Anotar(IntPtr h)
         {
-            if (h == IntPtr.Zero || Win.IsIconic(h)) return; Rectangle r = Win.Marco(h); if (r.Width < 40 || r.Height < 30) return; Win.RECT w; Win.GetWindowRect(h, out w);
+            if (h == IntPtr.Zero || Win.IsIconic(h)) return; Win.RECT w; Rectangle[] ya; Win.GetWindowRect(h, out w); if (marcos.TryGetValue(h, out ya) && ya[1] == Rectangle.FromLTRB(w.L, w.T, w.R, w.B)) return; Rectangle r = Win.Marco(h); if (r.Width < 40 || r.Height < 30) return; // Si no se ha movido, ya esta apuntada.
             if (marcos.Count > 200) foreach (IntPtr v in new List<IntPtr>(marcos.Keys)) if (!Win.IsWindowVisible(v)) marcos.Remove(v); marcos[h] = new[] { r, Rectangle.FromLTRB(w.L, w.T, w.R, w.B) };
         }
         static bool Poner(Vuelo f, IntPtr donde, int n)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -78,8 +78,8 @@ namespace DockPropio
             if (EnCrono)
             {
                 double s = crono.Elapsed.TotalSeconds; if (s > 0) H.Anillo(cx, cy, r, 8 * e, Math.Max(.002, s % 60 / 60), op, tono); TimeSpan t = TimeSpan.FromSeconds(s);
-                H.Texto(s >= 3600 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss\,f"), 33, 2 * r, cx, cy - 2 * e, .5, op); H.Texto(crono.IsRunning ? "Contando" : s > 0 ? "En pausa" : "Listo", 11.5, 2 * r, cx, cy + 28 * e, .5, .6 * op);
-                for (int i = 0; i < 3 && i < vueltas.Count; i++) { int n = vueltas.Count - 1 - i; double w = (W - 12 * e) / 3, vx = x + i * (w + 6 * e); H.Fondo(vx, fy, w, fh, fh / 2, .10 * op, null); H.Texto((n + 1) + "ª  " + TimeSpan.FromSeconds(vueltas[n]).ToString(@"m\:ss\,f"), 11.5, w - 10 * e, vx + w / 2, fy + fh / 2, .5, .9 * op); }
+                H.Texto(s >= 3600 ? t.ToString(@"h\:mm\:ss") : t.ToString(Idioma.Ingles ? @"m\:ss\.f" : @"m\:ss\,f"), 33, 2 * r, cx, cy - 2 * e, .5, op); H.Texto(crono.IsRunning ? "Contando" : s > 0 ? "En pausa" : "Listo", 11.5, 2 * r, cx, cy + 28 * e, .5, .6 * op);
+                for (int i = 0; i < 3 && i < vueltas.Count; i++) { int n = vueltas.Count - 1 - i; double w = (W - 12 * e) / 3, vx = x + i * (w + 6 * e); H.Fondo(vx, fy, w, fh, fh / 2, .10 * op, null); H.Texto((n + 1) + (Idioma.Ingles ? ".  " : "ª  ") + TimeSpan.FromSeconds(vueltas[n]).ToString(Idioma.Ingles ? @"m\:ss\.f" : @"m\:ss\,f"), 11.5, w - 10 * e, vx + w / 2, fy + fh / 2, .5, .9 * op); }
                 if (vueltas.Count == 0) H.Texto("Las vueltas se apuntan aquí", 12, W, cx, fy + fh / 2, .5, .5 * op);
                 bool va = crono.IsRunning; Pieza("izquierda", va ? "Vuelta" : "Reiniciar", x, by, medio, op * (va || s > 0 ? 1 : .5), null, delegate { if (crono.IsRunning) Vuelta(); else Reiniciar(); }); Pieza("principal", va ? "Parar" : s > 0 ? "Seguir" : "Empezar", x + medio + 10 * e, by, medio, op, va ? Tinte.Rojo : Acento, Principal); return;
             }

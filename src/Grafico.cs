@@ -101,11 +101,18 @@ namespace DockPropio
         public static readonly float[] Blanco = { 1, 1, 1 }, Pozo = { .02f, .02f, .03f }; static readonly float[] Tinta = { .07f, .08f, .11f }, Palido = { .98f, .98f, 1f };
         readonly List<KeyValuePair<RectangleF, bool>> placas = new List<KeyValuePair<RectangleF, bool>>();
         float[] TintaEn(double cx, double cy) { for (int i = placas.Count - 1; i >= 0; i--) if (placas[i].Key.Contains((float)cx, (float)cy)) return placas[i].Value ? Blanco : Tinta; return Tinta; }
+        // El controlador guarda lo soltado por si vuelve a hacer falta: en reposo se le dice que lo devuelva.
+        public static void Devolver() { if (primera == IntPtr.Zero) return; IntPtr x = IntPtr.Zero; try { x = Com.Como(primera, "6007896c-3244-4afd-bf18-a6d3beda5023"); Com.L(x, 17); } catch (Exception) { } finally { Com.Soltar(ref x); } }
+        // Memoria de la tarjeta que usa todo el programa, en MB.
+        static IntPtr adaptador; public static double Ocupa() { if (primera == IntPtr.Zero) return 0; if (adaptador == IntPtr.Zero) { IntPtr x = Com.Como(primera, "54ec77fa-1377-44e6-8c32-88fd5f44c84c"), q; Com.Ok(Com.L(x, 7, (long)&q)); adaptador = Com.Como(q, "645967A4-1392-4310-A798-8053CE3E93FD"); } long* m = stackalloc long[4]; return Com.L(adaptador, 14, 0, 0, (long)m) < 0 ? -1 : m[1] / 1048576.0; }
         bool fondoSucio;
         float sigmaHecha = -1;
 
         // Al cambiar el controlador o si la tarjeta se cuelga, Windows la reinicia y todo lo que habia en ella deja de valer.
-        static IntPtr primera; public static bool SeFue() { return primera != IntPtr.Zero && Com.L(primera, 39) < 0; }
+        static IntPtr primera;
+        // La tarjeta del dock, para quien solo copia imagenes: cada una aparte trae su propio hilo del controlador y unos 12 MB. Quien la pide la suelta. Nada de cambiar como dibuja: eso es cosa del dock.
+        internal static void Comun(out IntPtr d, out IntPtr c) { d = primera; c = IntPtr.Zero; if (d == IntPtr.Zero) { Com.Ok(D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x28, IntPtr.Zero, 0, 7, out d, IntPtr.Zero, out c)); return; } Marshal.AddRef(d); IntPtr r; Com.L(d, 40, (long)&r); c = r; }
+        public static bool SeFue() { return primera != IntPtr.Zero && Com.L(primera, 39) < 0; }
         public Grafico(IntPtr ventana, int ancho, int alto, Grafico padre)
         {
             IntPtr r;
@@ -175,9 +182,21 @@ namespace DockPropio
         {
             string k = archivo + "|" + entrada; Lazy<byte[]> l; lock (compilados) if (!compilados.TryGetValue(k, out l)) compilados[k] = l = new Lazy<byte[]>(delegate { return Hacer(src, archivo, entrada, perfil); }); return l.Value; // Si otro hilo ya lo esta haciendo, se le espera.
         }
+        // construir.ps1 los deja hechos dentro del programa: compilarlos en cada arranque retrasaba el dock. Cada uno lleva la huella de su texto; si no es la misma, se compila aqui.
+        static readonly Lazy<System.Collections.Generic.Dictionary<string, byte[]>> hechos = new Lazy<System.Collections.Generic.Dictionary<string, byte[]>>(delegate
+        {
+            System.Collections.Generic.Dictionary<string, byte[]> d = new System.Collections.Generic.Dictionary<string, byte[]>(); Stream s = typeof(Grafico).Assembly.GetManifestResourceStream("efectos.bin"); if (s == null) return d;
+            try { using (BinaryReader r = new BinaryReader(s)) for (int n = r.ReadInt32(); n > 0; n--) { string k = r.ReadString(); d[k] = r.ReadBytes(r.ReadInt32()); } } catch (Exception) { d.Clear(); } return d;
+        });
+        static string Huella(byte[] src, string entrada, string perfil) { using (System.Security.Cryptography.SHA1 h = new System.Security.Cryptography.SHA1CryptoServiceProvider()) return Convert.ToBase64String(h.ComputeHash(src)) + "|" + entrada + "|" + perfil; }
+        public static void Apartar(string ruta)
+        {
+            byte[] v = Vidrio(), m = System.Text.Encoding.ASCII.GetBytes(Malla.Codigo); object[][] l = { new object[] { v, "VsPantalla", "vs_5_0" }, new object[] { v, "VsPieza", "vs_5_0" }, new object[] { v, "PsDesenfoque", "ps_5_0" }, new object[] { v, "PsVidrio", "ps_5_0" }, new object[] { v, "PsPieza", "ps_5_0" }, new object[] { m, "Vs", "vs_5_0" }, new object[] { m, "Ps", "ps_5_0" } };
+            using (BinaryWriter w = new BinaryWriter(File.Create(ruta))) { w.Write(l.Length); foreach (object[] q in l) { byte[] c = Hacer((byte[])q[0], "efectos", (string)q[1], (string)q[2]); w.Write(Huella((byte[])q[0], (string)q[1], (string)q[2])); w.Write(c.Length); w.Write(c); } }
+        }
         static byte[] Hacer(byte[] src, string archivo, string entrada, string perfil)
         {
-            byte[] r; IntPtr c, e; int hr = D3DCompile(src, (IntPtr)src.Length, archivo, IntPtr.Zero, IntPtr.Zero, entrada, perfil, 1 << 15, 0, out c, out e);
+            byte[] r; if (hechos.Value.TryGetValue(Huella(src, entrada, perfil), out r)) return r; IntPtr c, e; int hr = D3DCompile(src, (IntPtr)src.Length, archivo, IntPtr.Zero, IntPtr.Zero, entrada, perfil, 1 << 15, 0, out c, out e);
             if (hr < 0) throw new InvalidOperationException("Error en el shader " + entrada + ": " + (e == IntPtr.Zero ? hr.ToString("X") : Marshal.PtrToStringAnsi(Puntero(e)))); Com.Soltar(ref e);
             r = new byte[(int)Tamano(c)]; Marshal.Copy(Puntero(c), r, 0, r.Length); Com.Soltar(ref c); return r;
         }
@@ -385,10 +404,18 @@ namespace DockPropio
 
         // Cuantas superficies quedan por ensenar en esta vuelta. Solo la ultima espera a la pantalla: si esperan todas, se frenan unas a otras.
         public static int Faltan;
+        // Un solo reloj para todas: si espera una u otra segun cual se mueva, al entrar o salir la barra se pierde el compas. Es de Windows 11; sin el, espera la ultima.
+        public static bool SinReloj, EnVuelta;
+        [DllImport("dcomp.dll")] static extern int DCompositionWaitForCompositorClock(int n, IntPtr h, int ms);
+        public static void Esperar()
+        {
+            if (SinReloj) return;
+            try { int r = DCompositionWaitForCompositorClock(0, IntPtr.Zero, 50); if (r != 0 && r != 0x102) SinReloj = true; } catch (EntryPointNotFoundException) { SinReloj = true; }
+        }
         public bool Presentar()
         {
             Texturas(IntPtr.Zero, IntPtr.Zero); if (AlPresentar != null) AlPresentar(this);
-            if (Com.L(cadena, 8, --Faltan > 0 ? 0 : 1, 0) >= 0) return true; if (SeFue()) Firme.Renacer(Firme.SinTarjeta, "La tarjeta gráfica se reinició."); return false;
+            if (Com.L(cadena, 8, --Faltan > 0 || EnVuelta && !SinReloj ? 0 : 1, 0) >= 0) return true; if (SeFue()) Firme.Renacer(Firme.SinTarjeta, "La tarjeta gráfica se reinició."); return false;
         }
 
         // Solo para pruebas: une el fondo capturado con lo dibujado, porque el dock no sale en capturas.
@@ -450,7 +477,7 @@ namespace DockPropio
     }
 
     // Captura el monitor y solo avisa si cambia algo dentro de la zona del dock.
-    sealed class Captura : IDisposable
+    unsafe sealed class Captura : IDisposable
     {
         readonly Direct3D11CaptureFramePool cola;
         readonly GraphicsCaptureSession sesion;
@@ -472,12 +499,33 @@ namespace DockPropio
             Opcional(delegate { Ritmo(ms); });
             alLlegar = delegate { this.aviso(); };
             cola.FrameArrived += alLlegar;
+            p = Marshal.GetIUnknownForObject(cola); directa = Com.Como(p, "24EB6D22-1975-422E-82E7-780DBD8DDF24"); Marshal.Release(p);
             sesion.StartCapture();
+        }
+        // Las imagenes se piden a Windows sin pasar por .NET: traducir cada una costaba mas que todo lo que se hacia con ella, y llegan varias por segundo.
+        readonly object llave = new object(); IntPtr directa;
+        static Guid conCambios = new Guid("37869CFA-2B48-5EBF-9AFB-DFFD805DEFDB"), cerrable = new Guid("30D5A829-7FA4-4026-83BB-D75BAE4EA99E"), imagen = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"), acceso = new Guid("A9B3D012-3DF2-4EE3-B8D1-8695F457D3C1");
+        static void Cerrar(ref IntPtr c) { if (c == IntPtr.Zero) return; IntPtr q; if (Marshal.QueryInterface(c, ref cerrable, out q) >= 0) { Com.L(q, 6); Marshal.Release(q); } Com.Soltar(ref c); }
+        IntPtr Siguiente() { IntPtr c = IntPtr.Zero; return Com.L(directa, 7, (long)&c) < 0 ? IntPtr.Zero : c; }
+        // Falso si Windows no sabe decir que ha cambiado: entonces vale todo.
+        static bool Cambiado(IntPtr cuadro, Destino[] ds, bool[] copiar)
+        {
+            IntPtr f, l = IntPtr.Zero; if (Marshal.QueryInterface(cuadro, ref conCambios, out f) < 0) return false; int hr = Com.L(f, 6, (long)&l); Marshal.Release(f); if (hr < 0 || l == IntPtr.Zero) return false;
+            try
+            {
+                int n = 0, van = 0; if (Com.L(l, 7, (long)&n) < 0) return false; int* r = stackalloc int[64];
+                while (van < n)
+                {
+                    int son = 0; if (Com.L(l, 9, van, 16, (long)r, (long)&son) < 0 || son < 1) return false; van += son;
+                    for (int k = 0; k < son; k++) { Rectangle q = new Rectangle(r[k * 4], r[k * 4 + 1], r[k * 4 + 2], r[k * 4 + 3]); for (int i = 0; i < ds.Length; i++) { copiar[i] |= q.IntersectsWith(ds[i].Zona); ds[i].Util |= q.IntersectsWith(ds[i].Visible); } }
+                }
+                return true;
+            }
+            finally { Marshal.Release(l); }
         }
         static void Opcional(Action a) { try { a(); } catch (Exception) { } } // Versiones antiguas de Windows no lo admiten.
         void SinBorde() { sesion.IsBorderRequired = false; }
         void Ritmo(int ms) { sesion.MinUpdateInterval = TimeSpan.FromMilliseconds(ms); }
-        static IReadOnlyList<RectInt32> Cambios(Direct3D11CaptureFrame c) { return c.DirtyRegions; }
 
         void Mirar()
         {
@@ -487,39 +535,42 @@ namespace DockPropio
         void Hay(Destino x) { Utiles++; quieta = Environment.TickCount; if (lenta) { lenta = false; Opcional(delegate { Ritmo(normal); }); } x.Al(); }
 
         // Una sola captura sirve para el dock y la barra superior.
-        public void Recoger(params Destino[] ds)
+        public void Recoger(params Destino[] ds) { lock (llave) if (directa != IntPtr.Zero) Recoge(ds); }
+        void Recoge(Destino[] ds)
         {
-            Direct3D11CaptureFrame ultimo = null, c; bool[] copiar = new bool[ds.Length];
+            IntPtr ultimo = IntPtr.Zero, c; bool[] copiar = new bool[ds.Length];
             bool[] nuevo = new bool[ds.Length]; for (int i = 0; i < ds.Length; i++) nuevo[i] = ds[i].Util = copiar[i] = !ds[i].G.FondoListo || primera;
-            while ((c = cola.TryGetNextFrame()) != null)
+            while ((c = Siguiente()) != IntPtr.Zero) { Recibidas++; if (!Cambiado(c, ds, copiar)) for (int i = 0; i < ds.Length; i++) ds[i].Util = copiar[i] = true; Cerrar(ref ultimo); ultimo = c; }
+            if (ultimo == IntPtr.Zero) return; primera = false; IntPtr t = IntPtr.Zero; int* mide = stackalloc int[2]; mide[0] = mide[1] = 0;
+            try
             {
-                Recibidas++;
-                try
-                {
-                    foreach (RectInt32 r in Cambios(c))
-                    {
-                        Rectangle q = new Rectangle(r.X, r.Y, r.Width, r.Height);
-                        for (int i = 0; i < ds.Length; i++) { copiar[i] |= q.IntersectsWith(ds[i].Zona); ds[i].Util |= q.IntersectsWith(ds[i].Visible); }
-                    }
-                }
-                catch (Exception) { for (int i = 0; i < ds.Length; i++) ds[i].Util = copiar[i] = true; }
-                if (ultimo != null) ultimo.Dispose();
-                ultimo = c;
-            }
-            if (ultimo == null) return; primera = false;
-            IntPtr t = IntPtr.Zero; Guid iid = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
             for (int i = 0; i < ds.Length; i++)
             {
                 if (!copiar[i]) continue;
-                if (t == IntPtr.Zero) t = ((IAccesoDxgi)(object)ultimo.Surface).GetInterface(ref iid);
-                ds[i].G.CopiarFondo(t, ds[i].Zona.X, ds[i].Zona.Y, ultimo.ContentSize.Width, ultimo.ContentSize.Height);
-                if (ds[i].Util) { Rectangle z = ds[i].Visible; z.Offset(-ds[i].Zona.X, -ds[i].Zona.Y); ds[i].G.Pedir(z); Grafico g = ds[i].G; dudas.RemoveAll(delegate(Destino x) { return x.G == g; }); if (nuevo[i]) Hay(ds[i]); else { dudas.Add(ds[i]); mira.Start(); } }
+                if (t == IntPtr.Zero)
+                {
+                    IntPtr u = IntPtr.Zero, a; Com.Ok(Com.L(ultimo, 6, (long)&u)); int hr = Marshal.QueryInterface(u, ref acceso, out a); Marshal.Release(u); Com.Ok(hr);
+                    fixed (Guid* g = &imagen) hr = Com.L(a, 3, (long)g, (long)&t); Marshal.Release(a); Com.Ok(hr); Com.Ok(Com.L(ultimo, 8, (long)mide));
+                }
+                ds[i].G.CopiarFondo(t, ds[i].Zona.X, ds[i].Zona.Y, mide[0], mide[1]);
+                if (ds[i].Util) { Rectangle z = ds[i].Visible; z.Offset(-ds[i].Zona.X, -ds[i].Zona.Y); ds[i].G.Pedir(z); Grafico suyo = ds[i].G; dudas.RemoveAll(delegate(Destino x) { return x.G == suyo; }); if (nuevo[i]) Hay(ds[i]); else { dudas.Add(ds[i]); mira.Start(); } }
             }
-            if (t != IntPtr.Zero) Marshal.Release(t);
-            ultimo.Dispose();
+            }
+            finally { Com.Soltar(ref t); Cerrar(ref ultimo); }
             // Si detras del vidrio no cambia nada, basta con mirar diez veces por segundo.
             if (!lenta && Environment.TickCount - quieta > 1500) { lenta = true; Opcional(delegate { Ritmo(100); }); }
         }
-        public void Dispose() { mira.Stop(); dudas.Clear(); cola.FrameArrived -= alLlegar; sesion.Dispose(); cola.Dispose(); }
+        public void Dispose() { mira.Stop(); dudas.Clear(); Fin(); }
+        void Fin() { lock (llave) Com.Soltar(ref directa); cola.FrameArrived -= alLlegar; sesion.Dispose(); cola.Dispose(); }
+        // Montarla y desmontarla cuesta varios cuadros: se hace fuera del hilo que dibuja.
+        public void Fuera() { mira.Stop(); dudas.Clear(); Firme.Aparte(delegate { Fin(); }); }
+        public static void Aparte(System.Windows.Forms.Control hilo, Grafico g, IntPtr monitor, int ms, Action aviso, Action<Captura> lista)
+        {
+            Firme.Aparte(delegate
+            {
+                Captura c = null; try { c = new Captura(g, monitor, ms, aviso); } catch (Exception x) { Firme.Apuntar(x); }
+                try { hilo.BeginInvoke((Action)delegate { lista(c ?? new Captura(g, monitor, ms, aviso)); }); } catch (InvalidOperationException) { if (c != null) c.Fin(); }
+            });
+        }
     }
 }

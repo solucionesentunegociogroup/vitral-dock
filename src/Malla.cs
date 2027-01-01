@@ -15,7 +15,7 @@ namespace DockPropio
     // pantalla entera bajaba a unos 45 cuadros por segundo. Tiene su propia tarjeta logica: asi no espera a lo que dibuja el dock.
     unsafe sealed class Malla
     {
-        const string Codigo = @"
+        public const string Codigo = @"
 cbuffer Vuelo : register(b0) { float4 de; float4 a; float4 p; }; // de: ventana. a: lados del icono, su altura y el alto del recorrido. p: arriba, abajo, cuanto se dobla y opacidad.
 Texture2D foto : register(t0); SamplerState suave : register(s0);
 float4 Vs(uint id : SV_VertexID) : SV_Position { float2 q = float2((id << 1) & 2, id & 2); return float4(q * float2(2, -2) + float2(-1, 1), 0, 1); }

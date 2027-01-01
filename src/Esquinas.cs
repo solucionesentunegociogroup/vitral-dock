@@ -25,7 +25,7 @@ namespace DockPropio
         public readonly int[] Puntos; public long Hora;
         public Mirilla(IntPtr ventana, int w, int h, Action llega)
         {
-            ancho = w; alto = h; Puntos = new int[w * h]; IntPtr q; Com.Ok(Grafico.D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, IntPtr.Zero, 0, 7, out dev, IntPtr.Zero, out ctx));
+            ancho = w; alto = h; Puntos = new int[w * h]; IntPtr q; Grafico.Comun(out dev, out ctx);
             q = Com.Como(ctx, "9B7E4E00-342C-4106-A19F-4F2704F689F0"); Com.L(q, 5, 1); Com.Soltar(ref q); IntPtr dxgi = Com.Como(dev, "54ec77fa-1377-44e6-8c32-88fd5f44c84c"); Com.Ok(Grafico.CreateDirect3D11DeviceFromDXGIDevice(dxgi, out q)); Com.Soltar(ref dxgi); rt = (IDirect3DDevice)Marshal.GetObjectForIUnknown(q); Marshal.Release(q);
             int* d = stackalloc int[11]; d[0] = w; d[1] = h; d[2] = d[3] = 1; d[4] = 87; d[5] = 1; d[6] = 0; d[7] = 3; d[8] = 0; d[9] = 0x20000; d[10] = 0; IntPtr r; Com.Ok(Com.L(dev, 5, (long)d, 0, (long)&r)); lee = r;
             ICapturaInterop interop = (ICapturaInterop)(object)WindowsRuntimeMarshal.GetActivationFactory(typeof(GraphicsCaptureItem)); Guid iid = new Guid("79C3F95B-31F7-4EC2-A464-632EF5D30760"); q = interop.CreateForWindow(ventana, ref iid); GraphicsCaptureItem item = (GraphicsCaptureItem)Marshal.GetObjectForIUnknown(q); Marshal.Release(q);
@@ -34,13 +34,16 @@ namespace DockPropio
         }
         void SinBorde() { sesion.IsBorderRequired = false; }
         // Falso si no hay nada nuevo. La hora es la del cuadro, para saber si ya trae lo que se pidio.
-        public bool Leer()
+        public bool Leer(bool prisa)
         {
             Direct3D11CaptureFrame ultimo = null, c; while ((c = cola.TryGetNextFrame()) != null) { if (ultimo != null) ultimo.Dispose(); ultimo = c; } if (ultimo == null) return false;
             using (ultimo)
             {
                 Guid iid = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"); IntPtr tx = ((IAccesoDxgi)(object)ultimo.Surface).GetInterface(ref iid); int* caja = stackalloc int[6]; caja[0] = caja[1] = caja[2] = 0; caja[3] = ancho; caja[4] = alto; caja[5] = 1;
-                Com.L(ctx, 46, (long)lee, 0, 0, 0, 0, (long)tx, 0, (long)caja); Marshal.Release(tx); Hora = ultimo.SystemRelativeTime.Ticks; long* q = stackalloc long[2]; Com.Ok(Com.L(ctx, 14, (long)lee, 0, 1, 0, (long)q)); int paso = (int)(q[1] & 0xffffffff);
+                Com.L(ctx, 46, (long)lee, 0, 0, 0, 0, (long)tx, 0, (long)caja); Marshal.Release(tx); Hora = ultimo.SystemRelativeTime.Ticks; long* q = stackalloc long[2];
+                // Al arrastrar se pregunta sin parar, para no perder ni un cuadro; si no, se descansa entre pregunta y pregunta.
+                // Se pregunta sin quedarse esperando dentro de la tarjeta: asi el dock sigue dibujando.
+                Com.L(ctx, 111); int mal, vez = 0; while ((mal = Com.L(ctx, 14, (long)lee, 0, 1, 0x100000, (long)q)) == unchecked((int)0x887A000A)) { if (++vez < (prisa ? 400 : 8)) Thread.Sleep(0); else Thread.Sleep(1); } Com.Ok(mal); int paso = (int)(q[1] & 0xffffffff);
                 for (int y = 0; y < alto; y++) Marshal.Copy((IntPtr)(q[0] + (long)y * paso), Puntos, y * ancho, ancho); Com.L(ctx, 15, (long)lee, 0); return true;
             }
         }
@@ -101,7 +104,7 @@ namespace DockPropio
         sealed class Caso { public IntPtr V; public Rectangle De; public bool Toda, Vuela, Puesta; public int Modo = -1, Ranura; public readonly Pieza[] P = new Pieza[4]; }
 
         const int Tope = 12; readonly Thread hilo; Control ancla; volatile int radio; readonly Dictionary<IntPtr, Caso> casos = new Dictionary<IntPtr, Caso>(); readonly Win.EventoProc oye; readonly List<IntPtr> ganchos = new List<IntPtr>(); readonly bool[] ranuras = new bool[Tope];
-        System.Windows.Forms.Timer tras, ronda, espera; IntPtr moviendo; int r; readonly double escala; volatile string fallo = ""; Capa taller; Mirilla mira; int avisado, seguidas; double ultima, descansa; readonly Stopwatch reloj = Stopwatch.StartNew(); IntPtr dc, dib, era; int* lienzo; List<Detras> fuentes = new List<Detras>();
+        Pulso tras, espera; System.Windows.Forms.Timer ronda; IntPtr moviendo; int r; readonly double escala; volatile string fallo = ""; Capa taller; Mirilla mira; int avisado, seguidas; double ultima, descansa; readonly Stopwatch reloj = Stopwatch.StartNew(); IntPtr dc, dib, era; int* lienzo; List<Detras> fuentes = new List<Detras>();
         public volatile string Diario = ""; public string Fallo { get { return fallo; } }
         public volatile int Cuantas, Vueltas, Pintadas; public double Preparar;
         public int Radio { get { return radio; } set { if (radio == value) return; radio = value; Pedir_(); } }
@@ -114,13 +117,13 @@ namespace DockPropio
             Win.SetThreadDpi(); Application.ThreadException += delegate(object o, ThreadExceptionEventArgs e) { fallo = e.Exception.Message; Firme.Apuntar(e.Exception); };
             try
             {
-                ancla = new Control(); IntPtr n = ancla.Handle; espera = new System.Windows.Forms.Timer(); espera.Tick += delegate { espera.Stop(); Mirar(true); };
-                tras = new System.Windows.Forms.Timer(); tras.Tick += delegate { tras.Stop(); Repasar(); }; ronda = new System.Windows.Forms.Timer(); ronda.Interval = 1500; ronda.Tick += delegate { if (!tras.Enabled) Repasar(); }; ronda.Start();
+                ancla = new Control(); IntPtr n = ancla.Handle; espera = new Pulso(); espera.Tick += delegate { espera.Stop(); Mirar(true); };
+                tras = new Pulso(); tras.Tick += delegate { tras.Stop(); Repasar(); }; ronda = new System.Windows.Forms.Timer(); ronda.Interval = 1500; ronda.Tick += delegate { if (!tras.Enabled) Repasar(); }; ronda.Start();
                 foreach (uint[] q in new[] { new uint[] { 3, 3 }, new uint[] { 0x0A, 0x0B }, new uint[] { 0x16, 0x17 }, new uint[] { 0x8001, 0x8003 }, new uint[] { 0x800B, 0x800B }, new uint[] { 0x8017, 0x8018 } }) ganchos.Add(Win.SetWinEventHook(q[0], q[1], IntPtr.Zero, oye, 0, 0, q[0] == 3 ? 0u : 2u)); // Tambien cuando pasa delante un panel propio: la ventana de atras cambia de sombra.
                 Pedir(200); Application.Run();
             }
             catch (Exception x) { fallo = x.Message; Firme.Apuntar(x); }
-            finally { foreach (IntPtr g in ganchos) Win.UnhookWinEvent(g); Desmontar(); if (ancla != null) ancla.Dispose(); }
+            finally { foreach (IntPtr g in ganchos) Win.UnhookWinEvent(g); Desmontar(); if (tras != null) tras.DestroyHandle(); if (espera != null) espera.DestroyHandle(); if (ancla != null) ancla.Dispose(); }
         }
         // El taller mide cuatro esquinas de ancho y una fila por ventana.
         void Montar(int nuevo)
@@ -136,6 +139,7 @@ namespace DockPropio
         // La grafica se ha reiniciado o no deja mirar: quedan las esquinas de Windows y se vuelve a intentar al rato. Solo se apunta la primera vez.
         void Falla(Exception x) { if (fallo == "") Firme.Apuntar(x); fallo = x.Message; try { Desmontar(); } catch (Exception) { casos.Clear(); mira = null; } descansa = reloj.Elapsed.TotalMilliseconds + (seguidas++ == 0 ? 1000 : 30000); }
         void Pedir(int ms) { tras.Stop(); tras.Interval = ms; tras.Start(); }
+        readonly HashSet<IntPtr> conocidas = new HashSet<IntPtr>();
         void Oir(IntPtr g, uint ev, IntPtr h, int obj, int hijo, uint hilo, uint ms)
         {
             if (obj != 0 || hijo != 0) return; Caso c;
@@ -148,6 +152,7 @@ namespace DockPropio
             if (ev == 0x0A) { moviendo = h; Coger(h); return; } if (ev == 0x0B) { moviendo = IntPtr.Zero; if (casos.TryGetValue(h, out c)) c.Vuela = false; Thread.CurrentThread.Priority = ThreadPriority.Normal; Pedir(30); return; }
             if (ev == 3) { foreach (Caso q in casos.Values) Sombrear(q); if (casos.TryGetValue(h, out c)) Subir(c); Pedir(60); return; }
             if ((ev == 0x16 || ev == 0x8001) && casos.TryGetValue(h, out c)) Soltar(c);
+            if ((ev == 0x8001 || ev == 0x8003 || ev == 0x8018) && !conocidas.Contains(h)) return; // Se fue algo que no era una ventana: un globo, un menu. Detras de las esquinas todo sigue igual.
             if (Win.GetAncestor(h, 2) == h || ev == 0x8001) Pedir(ev == 0x17 || ev == 0x8002 ? 40 : 90);
         }
 
@@ -172,7 +177,7 @@ namespace DockPropio
         }
         void Repasar()
         {
-            Vueltas++; StringBuilder nota = new StringBuilder(); if (reloj.Elapsed.TotalMilliseconds < descansa) return; if (mira == null || r != radio) { try { Montar(radio); } catch (Exception x) { Falla(x); return; } } Detras mesa; if (!Mesa(out mesa)) return; List<Detras> l = Ventanas(); HashSet<IntPtr> siguen = new HashSet<IntPtr>(); bool falta = false; List<int> nuevas = new List<int>();
+            Vueltas++; StringBuilder nota = new StringBuilder(); if (reloj.Elapsed.TotalMilliseconds < descansa) return; if (mira == null || r != radio) { try { Montar(radio); } catch (Exception x) { Falla(x); return; } } Detras mesa; if (!Mesa(out mesa)) return; List<Detras> l = Ventanas(); conocidas.Clear(); foreach (Detras v in l) conocidas.Add(v.V); HashSet<IntPtr> siguen = new HashSet<IntPtr>(); bool falta = false; List<int> nuevas = new List<int>();
             for (int i = 0; i < l.Count && siguen.Count < Tope; i++)
             {
                 IntPtr h = l[i].V; Rectangle d = l[i].De; Caso c; if (h == moviendo && casos.TryGetValue(h, out c) && c.Vuela) { siguen.Add(h); continue; }
@@ -204,7 +209,7 @@ namespace DockPropio
         {
             if (mira == null) return; double t = reloj.Elapsed.TotalMilliseconds; bool prisa = moviendo != IntPtr.Zero; if (!prisa && !yaEsta) foreach (Caso c in casos.Values) foreach (Pieza p in c.P) prisa |= !p.Lista;
             if (!prisa && !yaEsta && t - ultima < 33) { if (!espera.Enabled) { espera.Interval = Math.Max(1, (int)(34 - t + ultima)); espera.Start(); } return; }
-            avisado = 0; try { if (mira.Leer()) { seguidas = 0; fallo = ""; } } catch (Exception x) { Falla(x); return; } ultima = t; bool queda = false; int an = 4 * r; long tope = Mirilla.Ahora - 800000;
+            avisado = 0; try { if (mira.Leer(moviendo != IntPtr.Zero)) { seguidas = 0; fallo = ""; } } catch (Exception x) { Falla(x); return; } ultima = t; bool queda = false; int an = 4 * r; long tope = Mirilla.Ahora - 800000;
             foreach (Caso c in casos.Values)
             {
                 bool todas = true; for (int k = 0; k < 4; k++)

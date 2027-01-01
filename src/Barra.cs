@@ -85,7 +85,7 @@ namespace DockPropio
         // levantar: si el dock se cae por un fallo o deja de responder, lo vuelve a abrir. Si lo cerro la persona, no.
         public static void Vigilar(int pid, bool levantar, IntPtr ventana)
         {
-            Memoria.Soltar(); uint c = 0; IntPtr h = OpenProcess(0x101001, false, pid); if (h != IntPtr.Zero) { int calla = 0; while (WaitForSingleObject(h, levantar && ventana != IntPtr.Zero ? 5000 : 0xFFFFFFFF) == 258) { calla = Firme.Responde(ventana) ? 0 : calla + 1; if (calla >= 7) { Firme.Cortar(h); WaitForSingleObject(h, 5000); break; } } GetExitCodeProcess(h, out c); }
+            Memoria.Soltar(); uint c = 0; IntPtr h = OpenProcess(0x101001, false, pid); if (h != IntPtr.Zero) { int calla = 0; while (WaitForSingleObject(h, levantar && ventana != IntPtr.Zero ? calla > 0 ? 1000u : 5000u : 0xFFFFFFFF) == 258) { calla = Firme.Responde(ventana) ? 0 : calla + 1; if (calla >= 4) { Firme.Cortar(h); WaitForSingleObject(h, 5000); break; } } GetExitCodeProcess(h, out c); }
             Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Devolver(); if (levantar && Firme.FueFallo(c)) Firme.Levantar();
         }
         public static void Teclas(params byte[] t)
@@ -168,7 +168,7 @@ namespace DockPropio
             centroControl = new Centro(escala, entrada, delegate { return MonitorDe; }, Sistema);
             centroControl.LeerLuz(); centroControl.Recortar = delegate { if (aj.Recorte) Recortar(); else Barra.Teclas(0x5B, 0x10, 0x53); };
             centroControl.Proyectar = delegate { if (aj.Recorte) Proyectar(); else Barra.Teclas(0x5B, 0x50); };
-            System.Windows.Forms.Timer luego = new System.Windows.Forms.Timer(); luego.Interval = 2500; luego.Tick += delegate { luego.Dispose(); menuApps.Cargar(); }; luego.Start(); PrepararVarios(); PrepararTecla(); PrepararSuperior(); PrepararWidgets(); ArmarGemelos(); if (Simulado) Pase.Ficticio = true; Pase.Devolver(aj);
+            System.Windows.Forms.Timer luego = new System.Windows.Forms.Timer(); luego.Interval = 2500; luego.Tick += delegate { luego.Dispose(); menuApps.Cargar(); }; luego.Start(); PrepararVarios(); Memoria.Hito("ajustes y lo demas"); PrepararTecla(); Memoria.Hito("teclas"); PrepararSuperior(); Memoria.Hito("barra de arriba"); PrepararWidgets(); Memoria.Hito("widgets"); ArmarGemelos(); if (Simulado) Pase.Ficticio = true; Pase.Devolver(aj);
         }
         // A pantalla completa la tecla hace lo de siempre, para no estorbar en los juegos.
         void PrepararTecla() { TeclaWin.Escuchar(delegate(int q) { return (q == 0 ? aj.TeclaWin : q == 1 ? aj.AltTab : q == 3 ? aj.Indicador : q == 4 ? aj.Recorte : q == 5 ? aj.Rapidos : q == 6 ? aj.Panorama : q == 7 ? aj.Portapapeles : q == 8 ? aj.Vistazo : aj.AltEspacio) && !completa && !cerrando; }, delegate(int q) { try { entrada.BeginInvoke((Action)delegate { if (q == 0) AbrirMenu(); else if (q == 20) Recortar(); else if (q == 21) Proyectar(); else if (q == 22) AbrirCentro(red); else if (q == 23) reloj.Accion(); else if (q == 24) VerTodas(); else if (q == 25) AbrirPorta(); else if (q == 26 || q == 27) Mirar(q); else if (q >= 10) Nivel(q); else if (q == 5) AbrirBuscar(); else Tabular(q); }); } catch (InvalidOperationException) { } }); }
@@ -269,9 +269,16 @@ namespace DockPropio
             // La primera vez hace falta ya; despues la red se mira en otro hilo, para no parar el dibujo.
             if (!visto) { visto = true; bool m_; int v_ = Sonido.Leer(out m_); Sistema(Red(), v_, m_); return; }
             if (mirandoRed) return; mirandoRed = true; int era = volVisto;
-            Firme.Aparte(delegate { string t = redVista; bool mudo = false; int v = -1; try { t = Red(); } catch (Exception) { } try { v = Sonido.Leer(out mudo); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (cerrando) return; if (era != volVisto && volVisto != -2) v = -9; Sistema(t, v, mudo); }); /* -9: el volumen cambio mientras se miraba y lo leido ya no vale. */ } catch (InvalidOperationException) { } });
+            Firme.Aparte(delegate { string t = redVista; bool mudo = false; int v = -1; try { t = RedLigera(t); } catch (Exception) { } try { v = Sonido.Leer(out mudo); } catch (Exception) { } try { entrada.BeginInvoke((Action)delegate { mirandoRed = false; if (cerrando) return; if (era != volVisto && volVisto != -2) v = -9; Sistema(t, v, mudo); }); /* -9: el volumen cambio mientras se miraba y lo leido ya no vale. */ } catch (InvalidOperationException) { } });
         }
         bool mirandoRed;
+        // Preguntar por todas las redes cada tres segundos gastaba mas que todo lo demas de aqui. Windows avisa cuando cambian: se pregunta durante los quince segundos siguientes y, por si acaso, cada medio minuto.
+        static bool oyeRed; static volatile int redAviso, redLeida;
+        static string RedLigera(string era)
+        {
+            int n = Environment.TickCount; if (!oyeRed) { oyeRed = true; redAviso = n; NetworkChange.NetworkAddressChanged += delegate { redAviso = Environment.TickCount; }; }
+            if (era != "" && unchecked(n - redAviso) > 15000 && unchecked(n - redLeida) < 30000) return era; redLeida = n; return Red();
+        }
         static string Red()
         {
 
@@ -330,14 +337,29 @@ namespace DockPropio
             }
         }
 
-        const string Clave = "VitralDock"; bool? inicia; // Se consulta al abrir Ajustes, no en cada cuadro.
+        const string Clave = "VitralDock"; volatile int inicia = -1, tocado; // Se consulta al abrir Ajustes, aparte: preguntar a Windows tarda varios cuadros. Mientras contesta vale lo ultimo que dijo.
+        void MirarInicio()
+        {
+            int antes = tocado; Firme.Aparte(delegate
+            {
+                int v = Vitral.Inicio.De(Clave) != "" ? 1 : 0; if (antes != tocado || v == inicia) return; inicia = v;
+                try { entrada.BeginInvoke((Action)delegate { if (HojaAbierta) hoja.Despertar(); }); } catch (InvalidOperationException) { }
+            });
+        }
         bool ConWindows
         {
-            get { if (inicia == null) inicia = Vitral.Inicio.De(Clave) != ""; return inicia.Value; }
-            set { if (value) Vitral.Inicio.Poner(Clave, Application.ExecutablePath); else Vitral.Inicio.Quitar(Clave); inicia = null; }
+            get { if (inicia < 0) inicia = Vitral.Inicio.De(Clave) != "" ? 1 : 0; return inicia == 1; }
+            set { tocado++; if (value) Vitral.Inicio.Poner(Clave, Application.ExecutablePath); else Vitral.Inicio.Quitar(Clave); inicia = -1; }
         }
         // Quien ya se abria con Windows por la lista habitual pasa a la tarea, que sale antes.
-        void MejorarInicio() { if (!Simulado && string.Equals(Vitral.Inicio.De(Clave), Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) && !Vitral.Inicio.EsTarea(Clave)) ConWindows = true; }
+        void MejorarInicio()
+        {
+            bool prueba = Simulado; int antes = tocado; Firme.Aparte(delegate
+            {
+                string de = Vitral.Inicio.De(Clave); if (antes == tocado) inicia = de != "" ? 1 : 0;
+                if (!prueba && antes == tocado && string.Equals(de, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) && !Vitral.Inicio.EsTarea(Clave)) Vitral.Inicio.Poner(Clave, Application.ExecutablePath);
+            });
+        }
         public string Barras() { Win.RECT a = Barra.Area(); return "barra visible " + Barra.Visible + ", zona libre hasta " + a.B + ", al frente " + Win.Clase(Win.GetForegroundWindow()); }
         List<App> TodoEstado { get { List<App> l = new List<App>(ConBarra ? superior.Estado : estado); if (ConBarra && aj.Reloj) l.Add(reloj); return l; } }
         public void Pulsa(string n) { foreach (App a in TodoEstado) if (a.Nombre.StartsWith(n)) { a.Accion(); return; } foreach (App a in fijos) if (a.Nombre == n) { a.Accion(); return; } apps[Buscar(n)].Accion(); }

@@ -18,7 +18,13 @@ namespace DockPropio
         public const uint SinTarjeta = 0xE0000010, SinRespuesta = 0xE0000011, Seguidos = 0xE0000012; const string Cuenta = "VITRAL_CAIDAS";
 
         // Se escribe aparte y se cambia de golpe: si se va la luz a medias, queda el de antes entero.
+        static readonly Dictionary<string, KeyValuePair<string, DateTime>> guardado = new Dictionary<string, KeyValuePair<string, DateTime>>(StringComparer.OrdinalIgnoreCase); // Lo ultimo que se escribio: repetirlo solo cuesta disco.
         public static void Guardar(string archivo, string[] l)
+        {
+            string todo = string.Join("\n", l); KeyValuePair<string, DateTime> g; lock (guardado) if (guardado.TryGetValue(archivo, out g) && g.Key == todo && File.Exists(archivo) && File.GetLastWriteTimeUtc(archivo) == g.Value) return;
+            Escribe(archivo, l); lock (guardado) guardado[archivo] = new KeyValuePair<string, DateTime>(todo, File.GetLastWriteTimeUtc(archivo));
+        }
+        static void Escribe(string archivo, string[] l)
         {
             string n = archivo + ".nuevo"; byte[] b = new UTF8Encoding(true).GetPreamble(), t = Encoding.UTF8.GetBytes(string.Join("\r\n", l) + (l.Length > 0 ? "\r\n" : ""));
             using (FileStream f = new FileStream(n, FileMode.Create, FileAccess.Write, FileShare.None)) { f.Write(b, 0, b.Length); f.Write(t, 0, t.Length); f.Flush(true); }
@@ -55,7 +61,7 @@ namespace DockPropio
         // ---- En el vigilante ----
         public static bool FueFallo(uint c) { return c >= 0xC0000000 && c != 0xFFFFFFFF && c != 0xC000013A && c != 0xC000026B || c >> 16 == 0x8013; }
         public static bool Responde(IntPtr v) { IntPtr r; return Llamar(v, 0, IntPtr.Zero, IntPtr.Zero, 2, 4000, out r) != IntPtr.Zero; }
-        public static void Cortar(IntPtr h) { Escribir("Llevaba más de medio minuto sin responder. Se vuelve a abrir."); TerminateProcess(h, SinRespuesta); }
+        public static void Cortar(IntPtr h) { Escribir("Llevaba unos 20 segundos sin responder. Se vuelve a abrir."); TerminateProcess(h, SinRespuesta); }
         // Hasta tres veces en diez minutos: si sigue cayendo, mejor quedarse con la barra de Windows.
         public static bool Levantar()
         {

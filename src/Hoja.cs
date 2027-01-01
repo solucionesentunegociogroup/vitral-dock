@@ -154,7 +154,7 @@ namespace DockPropio
         readonly Muelle luz = new Muelle(0, 90, 19), x = new Muelle(0, 300, 35), y = new Muelle(0, 300, 35), w = new Muelle(0, 300, 35), h = new Muelle(0, 300, 35), ver = new Muelle(0, 260, 33), aire = new Muelle(1, 420, 41), bi = new Muelle(0, 300, 35), bt = new Muelle(0, 300, 35), bd = new Muelle(0, 300, 35), bb = new Muelle(0, 300, 35); double lejos0, suelto0, suelto, tiembla, fase, ondaR, ondaF; PointF fuente; public Func<Point> DeDonde; public Point? NaceEn; /* Punto del clic que la abre; vale una vez. */ public Func<Contenido, Point> SuIcono; PointF onda; public PointF Fuente { get { return new PointF(zona.X + fuente.X, zona.Y + fuente.Y); } } public PointF VidrioEn { get { return new PointF((float)(zona.X + (bi.X + bd.X) / 2), (float)(zona.Y + (bt.X + bb.X) / 2)); } }
         // Un panel con icono propio en el dock sale de el y vuelve a el, se abra con el raton o con el teclado.
         bool DeSuIcono(Contenido c) { if (!c.Flota || SuIcono == null) return false; Point o = SuIcono(c); if (o.IsEmpty || !zona.Contains(o)) return false; fuente = new PointF(o.X - zona.X, o.Y - zona.Y); return true; } readonly Ritmo compas = new Ritmo(); Contenido preparado;
-        Captura captura; Rectangle zona, monitor; int pendiente; double antes; IntPtr foco;
+        Captura captura; int turno; bool monta; Rectangle zona, monitor; int pendiente; double antes; IntPtr foco;
         readonly System.Diagnostics.Stopwatch reloj = System.Diagnostics.Stopwatch.StartNew();
         double centro, suelo; // bi, bt, bd, bb: los cuatro bordes del vidrio, que fluyen cada uno a su paso. Lo de dentro nunca cambia de medida.
         void Bordes(double l, double t, double r, double b) { Llevar(bi, l, l < bi.X); Llevar(bt, t, t < bt.X); Llevar(bd, r, r > bd.X); Llevar(bb, b, b > bb.X); lejos0 = Math.Max(1, Lejos); }
@@ -200,8 +200,8 @@ namespace DockPropio
             if (!nueva && (centro - c.Ancho / 2 < zona.Left || centro + c.Ancho / 2 > zona.Right)) nueva = true;
             if (nueva)
             {
-                if (captura != null) { captura.Dispose(); captura = null; }
-                if (!TieneFoco) foco = Win.GetForegroundWindow(); zona = z; G.Redimensionar(z.Width, z.Height); G.FondoListo = false;
+                
+                if (!TieneFoco) foco = Win.GetForegroundWindow(); zona = z; Apagar(); Encender(); G.Redimensionar(z.Width, z.Height); G.FondoListo = false;
                 aire.Fijar(0);
             }
             preparado = null; ondaF = 0; bool media = !nueva && !Abierta, volvia = media && Actual == c; tiembla = c.AlInstante ? 0 : nueva ? 1 : media ? tiembla : .55; suelto = suelto0 = media ? suelto : 0; aire.Fuerza = 1500; aire.Freno = 77.5; // El vidrio cuaja enseguida; lo de dentro, detras.
@@ -213,7 +213,7 @@ namespace DockPropio
             if (c.AlInstante) Asentar(); else if (media) Retomar(); else Bordes(x.Meta, y.Meta, x.Meta + w.Meta, y.Meta + h.Meta);
             Win.SetWindowPos(lienzo.Handle, (IntPtr)(-1), zona.X, zona.Y, zona.Width, zona.Height, 0x50);
             Entrada.SinFoco = !enfocar; Entrada.Show(); ColocarEntrada(); if (enfocar) Win.AlFrente(Entrada.Handle);
-            if (captura == null) captura = new Captura(G, Win.MonitorFromPoint(new Point(monitor.X + 5, monitor.Y + 5), 1), 33, Llego);
+            if (captura == null && !monta) Encender();
             Despertar();
         }
         // Pasa a otro contenido sin moverse de sitio.
@@ -344,9 +344,14 @@ namespace DockPropio
             if (guardar != null) G.Guardar(guardar);
             if (AlMedir != null) AlMedir(this, W, A, op); G.Presentar(); Cuadros++; Activa = vivo || Luciendo || Grafico.Virando;
         }
+        // Cerrado y en reposo no hace falta su lienzo; al abrirlo se vuelve a hacer.
+        public void Encoger() { if (Abierta || Activa || Actual != null || zona.Width <= 64) return; zona = new Rectangle(0, 0, 64, 64); G.Redimensionar(64, 64); G.FondoListo = false; }
+        void Apagar() { turno++; monta = false; if (captura != null) { captura.Fuera(); captura = null; } }
+        // Se va montando mientras se coloca la ventana. Lo que llegue antes de tenerla se recoge al apuntarla.
+        void Encender() { int mio = ++turno; monta = true; Captura.Aparte(Entrada, G, Win.MonitorFromPoint(new Point(monitor.X + 5, monitor.Y + 5), 1), 33, Llego, delegate(Captura c) { if (mio != turno) { c.Fuera(); return; } monta = false; captura = c; Llego(); }); }
         void Terminar()
         {
-            bool entera = Actual != null && Actual.Flota; Actual = null; Activa = false; if (captura != null) { captura.Dispose(); captura = null; }
+            bool entera = Actual != null && Actual.Flota; Actual = null; Activa = false; Apagar();
             Win.ShowWindow(lienzo.Handle, 0); zonas.Clear(); if (entera) { zona = new Rectangle(0, 0, 64, 64); G.Redimensionar(64, 64); G.FondoListo = false; }
         }
         public List<string> Botones(string empieza) { List<string> l = new List<string>(); foreach (Zona z in zonas) if (z.Id.StartsWith(empieza)) l.Add(z.Id); return l; }

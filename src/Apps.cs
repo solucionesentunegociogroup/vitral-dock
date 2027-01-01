@@ -144,6 +144,16 @@ namespace DockPropio
             PropVariantClear((IntPtr)v); Com.Soltar(ref almacen);
             return r ?? "";
         }
+        [DllImport("ole32.dll")] static extern int CoCreateInstance(ref Guid c, IntPtr fuera, int donde, ref Guid i, out IntPtr r);
+        // A que programa lleva un acceso directo. Con el ayudante de secuencias de comandos tardaba cincuenta veces mas y era lo que mas retrasaba el arranque.
+        public static string Apunta(string lnk) { string id; return Apunta(lnk, out id); }
+        public unsafe static string Apunta(string lnk, out string id)
+        {
+            id = "";
+            Guid c = new Guid("00021401-0000-0000-C000-000000000046"), i = new Guid("000214F9-0000-0000-C000-000000000046"); IntPtr l, p = IntPtr.Zero; if (CoCreateInstance(ref c, IntPtr.Zero, 1, ref i, out l) < 0) return "";
+            try { p = Com.Como(l, "0000010b-0000-0000-C000-000000000046"); char* b = stackalloc char[1024]; b[0] = (char)0; int hr; fixed (char* n = lnk) hr = Com.L(p, 5, (long)n, 0); if (hr >= 0) id = LeerAumid(Com.Como(l, "886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")); return hr < 0 || Com.L(l, 3, (long)b, 1024, 0, 0) < 0 ? "" : new string(b); }
+            catch (Exception) { return ""; } finally { Com.Soltar(ref p); Com.Soltar(ref l); }
+        }
         static Guid almacenes = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
         public static string Aumid(IntPtr h) { IntPtr s; Guid g = almacenes; return SHGetPropertyStoreForWindow(h, ref g, out s) < 0 ? "" : LeerAumid(s); }
         public static string Aumid(string lnk) { IntPtr s; Guid g = almacenes; return SHGetPropertyStoreFromParsingName(lnk, IntPtr.Zero, 0, ref g, out s) < 0 ? "" : LeerAumid(s); }
@@ -331,8 +341,7 @@ namespace DockPropio
         }
         public static string Destino(string lnk)
         {
-            try { dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); return (string)sh.CreateShortcut(lnk).TargetPath ?? ""; }
-            catch (Exception) { return ""; }
+            return Win.Apunta(lnk);
         }
         public void Guardar()
         {

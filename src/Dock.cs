@@ -15,7 +15,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
 [assembly: System.Reflection.AssemblyCompany(DockPropio.Programa.Firma)]
 [assembly: System.Reflection.AssemblyCopyright("Creado por " + DockPropio.Programa.Firma + ". Licencia MIT.")]
-[assembly: System.Reflection.AssemblyVersion("0.26.9.0")]
+[assembly: System.Reflection.AssemblyVersion("0.26.10.0")]
 
 namespace DockPropio
 {
@@ -48,11 +48,22 @@ namespace DockPropio
         }
     }
 
+    // Como el reloj de Windows Forms, pero al pararse no destruye su ventana ni crea otra al arrancar: eso costaba mas que lo que hacia.
+    sealed class Pulso : NativeWindow
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SetTimer(IntPtr h, IntPtr id, int ms, IntPtr f); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool KillTimer(IntPtr h, IntPtr id);
+        int ms = 100; public event EventHandler Tick; public bool Enabled { get; private set; }
+        public int Interval { get { return ms; } set { ms = value; if (Enabled) Start(); } }
+        public void Start() { if (Handle == IntPtr.Zero) { CreateParams c = new CreateParams(); c.Parent = (IntPtr)(-3); CreateHandle(c); } Enabled = SetTimer(Handle, (IntPtr)1, ms, IntPtr.Zero) != IntPtr.Zero; }
+        public void Stop() { if (Enabled) KillTimer(Handle, (IntPtr)1); Enabled = false; }
+        protected override void WndProc(ref Message m) { if (m.Msg == 0x113) { if (Enabled && Tick != null) Tick(this, EventArgs.Empty); return; } base.WndProc(ref m); }
+    }
+
     sealed partial class Dock
     {
         readonly Lienzo lienzo = new Lienzo(); readonly Entrada entrada = new Entrada();
         readonly Grafico g; readonly Ajustes aj; readonly List<App> apps = new List<App>();
-        readonly System.Windows.Forms.Timer refresco = new System.Windows.Forms.Timer(), lento = new System.Windows.Forms.Timer();
+        readonly Pulso refresco = new Pulso(); readonly System.Windows.Forms.Timer lento = new System.Windows.Forms.Timer();
         readonly Muelle encima = new Muelle(0, 230, 31), oculto = new Muelle(0, 170, 27), bultoX = new Muelle(0, 420, 41), etiqueta = new Muelle(0, 260, 33);
         readonly List<IntPtr> ganchos = new List<IntPtr>(); readonly Win.EventoProc alEvento;
         readonly Stopwatch cronometro = Stopwatch.StartNew(); readonly bool animar; readonly int dpi;
@@ -75,7 +86,7 @@ namespace DockPropio
         {
             Simulado = prueba; if (prueba && Environment.GetEnvironmentVariable("VITRAL_DEVERDAD") != "si") FingirWindows(WindowsClaro);
             aj = new Ajustes(dir); Idioma.Poner(aj.Idioma); Placa.Activa = aj.Uniformes; Grafico.Claro = TocaClaro; dpi = Win.GetDpiForSystem(); escala = dpi / 96.0;
-            int an; animar = !Win.SystemParametersInfo(0x1042, 0, out an, 0) || an != 0;
+            Memoria.Hito("ajustes leidos"); int an; animar = !Win.SystemParametersInfo(0x1042, 0, out an, 0) || an != 0;
             foreach (string s in aj.Ancladas.ToArray())
             {
                 if (s.StartsWith(Cajon.Marca)) { App k = LeerCarpeta(s); if (k == null) aj.Ancladas.Remove(s); else apps.Add(k); continue; }
@@ -84,27 +95,27 @@ namespace DockPropio
                 if (!ruta.StartsWith("shell:") && !File.Exists(ruta)) { aj.Ancladas.Remove(s); continue; }
                 apps.Add(Anclada(ruta));
             }
-            monitor = Screen.PrimaryScreen.Bounds; Colocar();
+            Memoria.Hito("anclas"); AdelantarIconos(); Memoria.Hito("iconos pedidos"); monitor = Screen.PrimaryScreen.Bounds; Colocar();
             lienzo.Bounds = zona; IntPtr h = lienzo.Handle;
             Win.SetLayeredWindowAttributes(h, 0, 255, 2);
             if (!prueba) Win.SetWindowDisplayAffinity(minis.Handle, 0x11);
             Win.SetLayeredWindowAttributes(minis.Handle, 0, 255, 2); minis.Bounds = zona;
             Win.SetWindowDisplayAffinity(h, 0x11); Win.SetWindowDisplayAffinity(entrada.Handle, 0x11);
-            g = new Grafico(h, zona.Width, zona.Height, null);
+            Memoria.Hito("antes de la tarjeta"); g = new Grafico(h, zona.Width, zona.Height, null); temprana = System.Threading.Tasks.Task.Run(delegate { try { return Mira(); } catch (Exception x) { Firme.Apuntar(x); return null; } }); Memoria.Hito("tarjeta y dock " + zona.Width + "x" + zona.Height);
             foreach (App a in apps) PonerIcono(a);
             equis = Escribir("×", 15, 100, out equisW, out equisH); Hora();
-            Raton(); PrepararBarra(); Sustituir(); Recolocar();
+            Memoria.Hito("iconos"); Raton(); PrepararBarra(); Memoria.Hito("barra"); Sustituir(); Recolocar(); Memoria.Hito("sustituir");
             alEvento = Evento;
             foreach (uint[] r in new[] { new uint[] { 3, 3 }, new uint[] { 0x16, 0x17 }, new uint[] { 0x0A, 0x0B }, new uint[] { 0x8001, 0x8003 }, new uint[] { 0x8017, 0x8018 } })
                 ganchos.Add(Win.SetWinEventHook(r[0], r[1], IntPtr.Zero, alEvento, 0, 0, 2));
-            refresco.Interval = 180; refresco.Tick += delegate { refresco.Stop(); Refrescar(); };
+            refresco.Interval = 180; refresco.Tick += delegate { if (panorama != null && panorama.Activa && !panorama.Abierta && panorama.Cuantas > 0) return; refresco.Stop(); DeVerdad(); }; // Mientras las ventanas vuelven a su sitio, espera.
             lento.Interval = 450; lento.Tick += delegate { lento.Stop(); Plegar(); };
             abre.Interval = 380; abre.Tick += delegate { abre.Stop(); if (ultimaSenalada != null && ultimaSenalada.Ventanas.Count > 0) Abrir(ultimaSenalada); };
             minuto.Tick += delegate { Hora(); Despertar(); };
 SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Screen.PrimaryScreen.Bounds; if (aj.Sustituir) Reservar(); if (ConBarra) { Barra.Arriba.Olvidar(); CambiarSuperior(); } Recolocar(); AcomodarWidgets(); Reiniciar(); ArmarGemelos(); };
             Application.Idle += delegate { Girar(); };
-            lienzo.Show(); minis.Show(); entrada.Show();
-            ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); PrepararHojas(dir); armado = true; Reiniciar(); Despertar(); if (!Simulado) Vigilante();
+            lienzo.Show(); minis.Show(); entrada.Show(); Memoria.Hito("a la vista");
+            ultima = Win.GetForegroundWindow(); Refrescar(); Despertar(); SoltarAdelanto(); Memoria.Hito("ventanas leidas"); PrepararHojas(dir); Memoria.Hito("paneles"); armado = true; Reiniciar(); if (temprana != null) { Captura sobra = temprana.Result; temprana = null; if (sobra != null) sobra.Fuera(); } Memoria.Hito("captura"); Despertar(); if (!Simulado) Vigilante();
         }
 
         // ---------- Aplicaciones ----------
@@ -112,7 +123,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         {
             App a = new App(); a.Ruta = ruta; a.Anclada = true;
             if (ruta.StartsWith("shell:")) { a.Aumid = ruta.Substring(ruta.IndexOf('\\') + 1); a.Nombre = Win.NombreDe(ruta) ?? a.Aumid; int i = a.Nombre == a.Aumid ? a.Nombre.IndexOf('_') : -1; if (i > 0) a.Nombre = a.Nombre.Substring(a.Nombre.IndexOf('.') + 1, i - a.Nombre.IndexOf('.') - 1); }
-            else { a.Nombre = Path.GetFileNameWithoutExtension(ruta); a.Exe = Ajustes.Destino(ruta); a.Aumid = Win.Aumid(ruta); }
+            else { a.Nombre = Path.GetFileNameWithoutExtension(ruta); a.Exe = Win.Apunta(ruta, out a.Aumid); }
             if (a.Exe == "" && ruta.StartsWith("shell:") && a.Aumid.IndexOf('!') < 0) a.Exe = Win.Programa(a.Aumid);
             if (a.Exe == "" && a.Aumid == "Microsoft.Windows.Explorer") a.Exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
             return a;
@@ -121,8 +132,34 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         {
             Grafico.Soltar(ref a.Icono); if (a.Dentro != null) { PonerPlaca(a); foreach (App q in a.Dentro) PonerIcono(q); return; }
             if (a.Grupo != null) { using (Bitmap p = DibujarGrupo(a)) { a.Icono = g.DesdeImagen(p); a.Tono = Placa.Tono(p); } return; }
-            using (Bitmap p = Dibujar(a)) { a.Icono = g.DesdeImagen(p); a.Tono = Placa.Tono(p); }
+            using (Bitmap p = Tomar(a)) { a.Icono = g.DesdeImagen(p); a.Tono = Placa.Tono(p); }
         }
+        // El icono y el nombre de una aplicacion nueva se leen del disco aparte: hacerlo aqui detenia el dibujo justo al abrirla.
+        sealed class Listo { public Bitmap Icono; public string Nombre = ""; public bool Ya; } readonly Dictionary<string, Listo> listos = new Dictionary<string, Listo>(StringComparer.OrdinalIgnoreCase);
+        static string Describe(string exe) { try { return FileVersionInfo.GetVersionInfo(exe).FileDescription; } catch (Exception) { return ""; } }
+        bool Preparado(App a, bool tienda)
+        {
+            Listo l; if (listos.TryGetValue(a.Ruta, out l)) return l.Ya; l = new Listo(); listos[a.Ruta] = l; App q = new App(); q.Ruta = a.Ruta; q.Exe = a.Exe;
+            Firme.Aparte(delegate
+            {
+                Bitmap b = null; string n = ""; try { b = Dibujar(q); if (!tienda) n = Describe(q.Exe); } catch (Exception x) { Firme.Apuntar(x); }
+                try { entrada.BeginInvoke((Action)delegate { l.Icono = b; l.Nombre = n; l.Ya = true; if (!cerrando) Refrescar(); }); } catch (InvalidOperationException) { if (b != null) b.Dispose(); }
+            }); return false;
+        }
+        // Al nacer se leen todos a la vez mientras se prepara lo demas.
+        readonly Dictionary<string, System.Threading.Tasks.Task<Listo>> adelanto = new Dictionary<string, System.Threading.Tasks.Task<Listo>>(StringComparer.OrdinalIgnoreCase);
+        void Adelanta(string ruta, string exe, bool nombre)
+        {
+            if (string.IsNullOrEmpty(ruta) || adelanto.ContainsKey(ruta)) return; App q = new App(); q.Ruta = ruta; q.Exe = exe;
+            adelanto[ruta] = System.Threading.Tasks.Task.Run(delegate { Listo l = new Listo(); try { l.Icono = Dibujar(q); if (nombre) l.Nombre = Describe(exe); } catch (Exception x) { Firme.Apuntar(x); } return l; });
+        }
+        void AdelantarIconos()
+        {
+            foreach (App a in apps) { if (a.Dentro != null) foreach (App q in a.Dentro) Adelanta(q.Ruta, q.Exe, false); else if (a.Grupo == null && a.Accion == null) Adelanta(a.Ruta, a.Exe, false); }
+            foreach (IntPtr h in Win.VentanasDeApps()) { string exe = Win.Exe(h), id = Win.Aumid(h); bool tienda = exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase); if (exe == "" || apps.Exists(delegate(App a) { return Coincide(a, exe, id); })) continue; if (tienda && id != "") Adelanta(@"shell:AppsFolder\" + id, exe, false); else Adelanta(exe, exe, true); }
+        }
+        void SoltarAdelanto() { foreach (System.Threading.Tasks.Task<Listo> t in adelanto.Values) t.ContinueWith(delegate(System.Threading.Tasks.Task<Listo> q) { if (q.Result.Icono != null) q.Result.Icono.Dispose(); }); adelanto.Clear(); }
+        Bitmap Tomar(App a) { Listo l; Bitmap b = null; System.Threading.Tasks.Task<Listo> t; if (adelanto.TryGetValue(a.Ruta, out t)) { adelanto.Remove(a.Ruta); b = t.Result.Icono; if (b != null) return b; } if (listos.TryGetValue(a.Ruta, out l) && l.Ya) { b = l.Icono; listos.Remove(a.Ruta); } return b ?? Dibujar(a); }
         static Bitmap Dibujar(App a) { using (Bitmap b = Win.Icono(a.Ruta) ?? (a.Exe != "" ? Win.Icono(a.Exe) : null) ?? SystemIcons.Application.ToBitmap()) return Placa.Hacer(b); }
         static bool Igual(string a, string b) { return a != "" && string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
         static bool Coincide(App a, string exe, string id)
@@ -131,9 +168,22 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
             bool web = id.IndexOf("_crx_", StringComparison.OrdinalIgnoreCase) >= 0 || a.Aumid.IndexOf("_crx_", StringComparison.OrdinalIgnoreCase) >= 0;
             return !web && Igual(a.Exe, exe) && !exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase);
         }
-        void Refrescar()
+        // Los demas programas crean y cierran cosas sin parar, casi siempre diminutas. Se vuelve a mirar todo solo si pudo cambiar algo, o cada cinco segundos; y solo se dibuja si ha cambiado.
+        bool aFondo = true; DateTime leido, pintado; string huella = "";
+        bool Tiene(IntPtr h) { foreach (App a in apps) if (a.Ventanas.Contains(h)) return true; return false; }
+        string Huella()
         {
-            IntPtr frente = Win.GetForegroundWindow(); foreach (App a in apps) { if (a.Ventanas.Contains(frente)) a.Aviso = false; a.Ventanas.Clear(); }
+            StringBuilder b = new StringBuilder(); IntPtr f = Win.GetForegroundWindow(); b.Append(f).Append(Win.Titulo(f)).Append(completa).Append(Screen.PrimaryScreen.WorkingArea);
+            foreach (App a in apps) { b.Append('|').Append(a.Nombre).Append(a.Saliendo ? 's' : '-').Append(a.Abierta ? 'a' : '-').Append(a.Aviso ? 'v' : '-').Append(a.Anclada ? 'n' : '-'); foreach (IntPtr h in a.Ventanas) b.Append(h).Append(Win.IsIconic(h) ? 'm' : ' '); } return b.ToString();
+        }
+        void DeVerdad()
+        {
+            if (!aFondo && (DateTime.UtcNow - leido).TotalSeconds < 5) { Completa(); if (Huella() == huella) { Contar(); return; } } Refrescar(false);
+        }
+        void Refrescar() { Refrescar(true); }
+        void Refrescar(bool pinta)
+        {
+            aFondo = false; leido = DateTime.UtcNow; IntPtr frente = Win.GetForegroundWindow(); foreach (App a in apps) { if (a.Ventanas.Contains(frente)) a.Aviso = false; a.Ventanas.Clear(); }
             foreach (IntPtr h in Win.VentanasDeApps())
             {
                 string exe = Win.Exe(h), id = Win.Aumid(h); App suya = null;
@@ -143,15 +193,17 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
                     if (exe == "") continue;
                     bool tienda = exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase);
                     suya = new App(); suya.Exe = exe; suya.Aumid = id; suya.Ruta = tienda && id != "" ? @"shell:AppsFolder\" + id : exe;
+                    if (vistas_ && !Preparado(suya, tienda)) continue;
                     string n = "";
-                    if (!tienda) try { n = FileVersionInfo.GetVersionInfo(exe).FileDescription; } catch (Exception) { }
+                    Listo yaEsta; System.Threading.Tasks.Task<Listo> pronto; if (adelanto.TryGetValue(suya.Ruta, out pronto)) n = pronto.Result.Nombre; else if (listos.TryGetValue(suya.Ruta, out yaEsta)) n = yaEsta.Nombre; else if (!tienda) n = Describe(exe);
                     suya.Nombre = tienda ? Win.Titulo(h) : string.IsNullOrWhiteSpace(n) ? Path.GetFileNameWithoutExtension(exe) : n.Trim();
                     PonerIcono(suya); apps.Add(suya); if (esperando != null && esperando.Ventanas.Count == 0) { suya.Movida = esperando.Movida; esperando.Lanzada = DateTime.MinValue; esperando = null; } // La que esperaba se presenta con otro nombre: es esta.
                 }
                 suya.Ventanas.Add(h); Anotar(h); Redondear(h);
             }
             foreach (App a in apps) { bool hay = a.Ventanas.Count > 0; if (!a.Anclada && !hay && a != papelera && (DateTime.UtcNow - a.Lanzada).TotalSeconds > Aguarda) a.Saliendo = true; if (hay && !a.Abierta && vistas_ && (DateTime.UtcNow - a.Movida).TotalSeconds > 20) Impulso(a); a.Abierta = hay; if (hay) { a.Lanzada = DateTime.MinValue; if (a == esperando) esperando = null; } } vistas_ = true; // La que se abre por otro camino, como un doble clic en el escritorio, rebota tambien.
-            PapeleraAlFinal(); Vigilar(); Completa(); Recolocar(); Despertar(); DespertarGemelos(); Arribas(); Contar();
+            PapeleraAlFinal(); Vigilar(); Completa(); string ahora = Huella(); if (!pinta && ahora == huella && (leido - pintado).TotalSeconds < 20) { Contar(); return; }
+            huella = ahora; pintado = leido; Recolocar(); Despertar(); DespertarGemelos(); Arribas(); Contar();
         }
         void Evento(IntPtr gancho, uint ev, IntPtr h, int obj, int hijo, uint hilo, uint ms)
         {
@@ -165,7 +217,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
                 if (pid != Barra.Yo) { previa = ultima = h; Anotar(h); Completa(); Despertar(); DespertarGemelos(); Arribas(); Contar(); }
             }
             else if (obj != 0 || hijo != 0 || (ev >= 0x8000 && ev != 0x8001 && Win.GetAncestor(h, 2) != h)) return;
-            if (!refresco.Enabled) refresco.Start();
+            if (ev != 0x8001 && ev != 0x8003 && ev != 0x8018 || Tiene(h)) aFondo = true; if (!refresco.Enabled) refresco.Start();
         }
         // Con un juego o video a pantalla completa, el dock se quita y deja de capturar.
         void Completa() { Completa(Win.GetForegroundWindow()); }
@@ -204,21 +256,22 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         }
         void Reiniciar() { if (captura != null) { captura.Dispose(); captura = null; } Mostrar(); }
         bool armado; // Mientras nace, cada pieza pedia su captura y tiraba la anterior: se hace una sola, al final.
+        System.Threading.Tasks.Task<Captura> temprana; // Se pide en cuanto hay tarjeta: cuando el dock esta listo, el fondo tambien.
+        Captura Mira() { return new Captura(g, Win.MonitorFromPoint(new Point(monitor.X + 5, monitor.Y + 5), 1), SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline ? 66 : 33, Llego); }
         void Mostrar()
         {
             oculto.Meta = completa || asomada || (aj.Ocultar && !sobre && !menuAbierto && !(HojaAbierta && !hoja.DesdeArriba) && arrastrada == null && traida == null) ? 1 : 0;
             if (superior != null) superior.Mostrar(BarraVisible, monitor);
             if ((oculto.Meta == 0 || BarraVisible || ConWidgets) && armado && captura == null)
             {
-                bool bateria = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
-                captura = new Captura(g, Win.MonitorFromPoint(new Point(monitor.X + 5, monitor.Y + 5), 1), bateria ? 66 : 33, Llego);
+                                if (temprana != null) { captura = temprana.Result; temprana = null; } if (captura == null) captura = Mira(); else Llego(); // La del arranque ya tiene el primer cuadro esperando.
             }
             PonerRincon(); Entradas(); Despertar();
         }
         void Llego()
         {
             if (Interlocked.Exchange(ref pendiente, 1) == 0)
-                try { entrada.BeginInvoke((Action)delegate { pendiente = 0; if (captura != null) Repartir(); }); }
+                try { entrada.BeginInvoke((Action)delegate { pendiente = 0; if (captura != null) { if (!nacido) Memoria.Hito("llega el fondo"); Repartir(); if (!nacido) Memoria.Hito("fondo repartido"); } }); }
                 catch (InvalidOperationException) { }
         }
         void Repartir()
@@ -496,7 +549,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         void Girar()
         {
             Win.MSG m;
-            while (Moviendose && !Win.PeekMessage(out m, IntPtr.Zero, 0, 0, 0)) { Grafico.Faltan = Movidas(); if (activo) Cuadro(null); if (hoja != null && hoja.Activa) hoja.Cuadro(null); if (globo != null && globo.Activa) globo.Cuadro(null); if (indica != null && indica.Activa) indica.Cuadro(null); if (mandos != null && mandos.Activa) mandos.Cuadro(null); if (guia != null && guia.Activa) guia.Cuadro(null); if (panorama != null && panorama.Activa) panorama.Cuadro(null); if (superior != null && superior.Activa) superior.Cuadro(null); foreach (Superior s in otras) if (s.Activa) s.Cuadro(null); foreach (Gemelo q in gemelos) if (q.Activa) q.Cuadro(null); foreach (Widget w in widgets) if (w.Activa) w.Cuadro(null); } Grafico.Faltan = 0; if (!Moviendose) Quietos++; // Quietos: para medir la fluidez solo mientras algo se mueve.
+            while (Moviendose && !Win.PeekMessage(out m, IntPtr.Zero, 0, 0, 0)) { Grafico.Faltan = Movidas(); Grafico.EnVuelta = true; try { if (activo) Cuadro(null); if (hoja != null && hoja.Activa) hoja.Cuadro(null); if (globo != null && globo.Activa) globo.Cuadro(null); if (indica != null && indica.Activa) indica.Cuadro(null); if (mandos != null && mandos.Activa) mandos.Cuadro(null); if (guia != null && guia.Activa) guia.Cuadro(null); if (panorama != null && panorama.Activa) panorama.Cuadro(null); if (superior != null && superior.Activa) superior.Cuadro(null); foreach (Superior s in otras) if (s.Activa) s.Cuadro(null); foreach (Gemelo q in gemelos) if (q.Activa) q.Cuadro(null); foreach (Widget w in widgets) if (w.Activa) w.Cuadro(null); } finally { Grafico.EnVuelta = false; } Grafico.Esperar(); } Grafico.Faltan = 0; if (!Moviendose) Quietos++; // Quietos: para medir la fluidez solo mientras algo se mueve.
         }
 
         void Texto(string s) { Grafico.Soltar(ref texto); texto = Escribir(s, 13, 1000, out textoW, out textoH); }
@@ -507,7 +560,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         {
             compas.En(monitor); double t = cronometro.Elapsed.TotalSeconds, dt = compas.Paso(t, activo && t - antes < .1); antes = t;
             if (!animar) dt = .033;
-            if (!nacido) { nacer = t; nacido = g.FondoListo; if (nacido && Nacio == 0) using (Process yo = Process.GetCurrentProcess()) Nacio = (DateTime.Now - yo.StartTime).TotalMilliseconds; }
+            if (!nacido) { nacer = t; nacido = g.FondoListo; if (nacido) Memoria.Hito("primer cuadro"); if (nacido && Nacio == 0) using (Process yo = Process.GetCurrentProcess()) Nacio = (DateTime.Now - yo.StartTime).TotalMilliseconds; }
             double vida = t - nacer; bool cayendo = animar && vida < Caida; int orden = 0;
             App senalada = arrastrada ?? (enPanel ? panelDe : encima.Meta == 1 ? Bajo(new Point((int)px + zona.X, raton.Y)) : null);
             bool vivo = nacido && animar && vida < Caida + apps.Count * .05; if (!cerrando) Senalar(senalada);
@@ -673,6 +726,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
             if (args.Length == 2 && args[0] == "--musica") { Oyente.Correr(int.Parse(args[1])); return; }
             if (args.Length >= 2 && args[0] == "--vigilar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Barra.Vigilar(int.Parse(args[1]), args.Length >= 3 && args[2] == "levantar", args.Length == 4 ? (IntPtr)long.Parse(args[3]) : IntPtr.Zero); return; }
             if (args.Length == 1 && args[0] == "--recuperar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Barra.Devolver(); Pase.Reponer(AppDomain.CurrentDomain.BaseDirectory); try { Esquema.Quitar(AppDomain.CurrentDomain.BaseDirectory.TrimEnd((char)92)); } catch (Exception) { } return; }
+            if (args.Length == 2 && args[0] == "--efectos") { Grafico.Apartar(args[1]); return; } // Al construirlo.
             if (args.Length == 2 && args[0] == "--parpadeo") { Parpadeo.Probar(args[1]); return; }
             if (args.Length == 2 && args[0] == "--teclado") { VentanaConTeclas(args[1]); return; }
             if (args.Length == 1 && args[0] == "--ventana") { VentanaDePrueba(); return; }
@@ -694,7 +748,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
                 // Un fallo suelto se apunta en error.txt y el dock sigue funcionando.
                 Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Firme.Apuntar(e.Exception); };
                 AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Firme.Escribir("Fallo grave: " + e.ExceptionObject); };
-                Memoria.Delante(); try { d = new Dock(dir, args.Length == 2); }
+                if (args.Length == 2) Memoria.Hitos = new List<string>(); Memoria.Hito("empieza"); Memoria.Delante(); try { d = new Dock(dir, args.Length == 2); }
                 catch (Exception e) { File.WriteAllText(Path.Combine(dir, "error.txt"), e.ToString()); if (args.Length != 2) MessageBox.Show("No se pudo iniciar " + Nombre + ".\n" + e.Message, Nombre); return; }
                 if (args.Length == 2 && args[0] == "--prueba") Prueba(d, args[1]);
                 if (args.Length == 2 && args[0] == "--portapapeles") PruebaPortapapeles(d, args[1]);
