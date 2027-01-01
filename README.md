@@ -1,6 +1,6 @@
 # Vitral Dock
 
-Dock de vidrio gratuito para Windows 11, con código propio y licencia MIT. Un solo programa: se puede instalar o abrir directamente.
+Dock de vidrio gratuito para Windows 11, con código propio y licencia MIT. Creado por **Soluciones en tu Negocio**. Un solo programa: se puede instalar o abrir directamente.
 Mientras está abierto sustituye la barra de tareas; al cerrarlo, la barra vuelve.
 
 ## Instalar y quitar
@@ -60,7 +60,7 @@ y `--borrar-ajustes` para no dejar nada.
 | Ajustes > General | Idioma (español o inglés) y volver a ver la bienvenida |
 | Clic en red, volumen o batería | Centro de control: Wi-Fi, Bluetooth, sonido y brillo |
 | Clic en un icono | Abre la aplicación, la trae al frente o la minimiza |
-| Ajustes > Aspecto > Tema | Oscuro, claro o automático, que sigue el modo de aplicaciones de Windows |
+| Ajustes > Aspecto > Tema | Oscuro, claro o automático. El dock y Windows cambian siempre a la vez, lo cambies desde donde lo cambies |
 | Botones de un aviso | Se pulsan en el propio aviso de vidrio; «Responder» saca el de Windows, que es donde se escribe |
 | Arrastrar una ventana flotante | Aplicaciones y Ajustes se mueven cogiéndolas por una parte libre |
 | Abrir una aplicación | La ventana sale de su icono y crece hasta su sitio. Se quita en Ajustes > Ventanas |
