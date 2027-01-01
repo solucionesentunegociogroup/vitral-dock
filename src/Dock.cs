@@ -15,7 +15,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyDescription("Dock de vidrio gratuito para Windows")]
 [assembly: System.Reflection.AssemblyCompany(DockPropio.Programa.Firma)]
 [assembly: System.Reflection.AssemblyCopyright("Creado por " + DockPropio.Programa.Firma + ". Licencia MIT.")]
-[assembly: System.Reflection.AssemblyVersion("0.26.10.0")]
+[assembly: System.Reflection.AssemblyVersion("0.27.1.0")]
 
 namespace DockPropio
 {
@@ -723,7 +723,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length == 2 && args[0] == "--musica") { Oyente.Correr(int.Parse(args[1])); return; }
+            if (args.Length == 2 && args[0] == "--enviar") { AlPortal.Mandar(args[1], true); return; } if (args.Length == 2 && args[0] == "--musica") { Oyente.Correr(int.Parse(args[1])); return; }
             if (args.Length >= 2 && args[0] == "--vigilar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Barra.Vigilar(int.Parse(args[1]), args.Length >= 3 && args[2] == "levantar", args.Length == 4 ? (IntPtr)long.Parse(args[3]) : IntPtr.Zero); return; }
             if (args.Length == 1 && args[0] == "--recuperar") { Win.SetProcessDpiAwarenessContext((IntPtr)(-4)); Acople.Reponer(); Encoge.Reponer(); Naciente.Reponer(); Barra.Devolver(); Pase.Reponer(AppDomain.CurrentDomain.BaseDirectory); try { Esquema.Quitar(AppDomain.CurrentDomain.BaseDirectory.TrimEnd((char)92)); } catch (Exception) { } return; }
             if (args.Length == 2 && args[0] == "--efectos") { Grafico.Apartar(args[1]); return; } // Al construirlo.
@@ -794,7 +794,7 @@ SystemEvents.DisplaySettingsChanged += delegate { Ritmo.Olvidar(); monitor = Scr
                 if (args.Length == 2 && args[0] == "--apertura") PruebaApertura(d, args[1]);
                 if (args.Length == 2 && args[0] == "--abrir") PruebaAbrir(d, args[1]);
                 if (args.Length == 2 && args[0] == "--centro") PruebaCentro(d, args[1]); if (args.Length == 2 && args[0] == "--legible") PruebaLegible(d, args[1]);
-                if (args.Length == 2 && args[0] == "--entradas") PruebaEntradas(d, args[1]); if (args.Length == 2 && args[0] == "--redondeo") PruebaEsquinas(d, args[1]); if (args.Length == 2 && args[0] == "--quitar") PruebaQuitar(d, args[1]); if (args.Length == 2 && args[0] == "--portal") PruebaPortal(d, args[1]); if (args.Length == 2 && args[0] == "--granos") PruebaGranos(d, args[1]);
+                if (args.Length == 2 && args[0] == "--entradas") PruebaEntradas(d, args[1]); if (args.Length == 2 && args[0] == "--redondeo") PruebaEsquinas(d, args[1]); if (args.Length == 2 && args[0] == "--quitar") PruebaQuitar(d, args[1]); if (args.Length == 2 && args[0] == "--portal") PruebaPortal(d, args[1]); if (args.Length == 2 && args[0] == "--buscador") PruebaBuscador(d, args[1]); if (args.Length == 2 && args[0] == "--rafagas") PruebaRafagas(d, args[1]); if (args.Length == 2 && args[0] == "--menuwindows") PruebaEnviar(d, args[1]); if (args.Length == 2 && args[0] == "--granos") PruebaGranos(d, args[1]);
                 if (args.Length == 2 && args[0] == "--cristal") PruebaCristal(d, args[1]);
                 if (args.Length == 2 && args[0] == "--origen") PruebaOrigen(d, args[1]);
                 if (args.Length == 2 && args[0] == "--fugas") PruebaFugas(d, args[1]);

@@ -13,7 +13,7 @@ using System.Windows.Forms;
 
 namespace DockPropio
 {
-    sealed class Programita { public string Nombre, Id, Clave, Ruta = "", Grupo = ""; public bool Papel, DeWindows, Nueva; public int Hecho; public float[] Tono; public Textura Icono; public int Usos; }
+    sealed class Programita { public string Nombre, Id, Clave, Ruta = "", Grupo = ""; public bool Papel, DeWindows, Nueva; public int Hecho; public float[] Tono; public Textura Icono; public int Usos; public string Uno, Dos, PartidoDe; }
 
     // Reparte las aplicaciones por categorias segun donde estan instaladas y como se llaman. Lo que no se reconoce va a Otras.
     static class Clases
@@ -40,7 +40,7 @@ namespace DockPropio
     sealed class MenuApps : Contenido
     {
         [DllImport("user32.dll")] static extern bool LockWorkStation();
-        const int Columnas = 7; const double AltoBusca = 86, Junto = 11, Cel = 115, CelA = 102, Lado = 61, FilaL = 54;
+        const int Columnas = 7; const double AltoBusca = 86, Junto = 11, Cel = 115, CelA = 120, Lado = 61, FilaL = 54;
         readonly double e; readonly Grafico g; readonly Control hilo; readonly string archivo, panel; readonly Action<Programita> anclar;
         List<Programita> todas = new List<Programita>(); readonly Dictionary<string, int> usos = new Dictionary<string, int>(), dia = new Dictionary<string, int>();
         readonly List<string> favoritas = new List<string>(), ocultas = new List<string>(); readonly Dictionary<string, string> puesta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); readonly Dictionary<string, int> vistas = new Dictionary<string, int>();
@@ -211,11 +211,18 @@ namespace DockPropio
         // Letras de diferencia entre lo escrito y el principio de una palabra.
         static bool Parecidas(string s, string q)
         {
-            if (s.Length < 4 || q.Length < 3) return false; int[] a = new int[q.Length + 1]; for (int j = 0; j <= q.Length; j++) a[j] = j;
-            for (int i = 1; i <= s.Length; i++) { int[] b = new int[q.Length + 1]; b[0] = i; for (int j = 1; j <= q.Length; j++) b[j] = Math.Min(Math.Min(b[j - 1], a[j]) + 1, a[j - 1] + (s[i - 1] == q[j - 1] ? 0 : 1)); a = b; }
+            if (s.Length < 4 || q.Length < 3) return false; int[] a = new int[q.Length + 1]; int[] z = null; for (int j = 0; j <= q.Length; j++) a[j] = j;
+            for (int i = 1; i <= s.Length; i++) { int[] b = new int[q.Length + 1]; b[0] = i; for (int j = 1; j <= q.Length; j++) { b[j] = Math.Min(Math.Min(b[j - 1], a[j]) + 1, a[j - 1] + (s[i - 1] == q[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && s[i - 1] == q[j - 2] && s[i - 2] == q[j - 1]) b[j] = Math.Min(b[j], z[j - 2] + 1); } z = a; a = b; }
             int m = 99; foreach (int n in a) m = Math.Min(m, n); return m <= (s.Length > 7 ? 2 : 1);
         }
 
+        // El nombre en dos lineas si no cabe en una. Se reparte una sola vez; una palabra mas larga que el hueco se recorta.
+        void Partir(Programita p, double tope)
+        {
+            string k = (int)tope + "|" + p.Nombre; if (p.PartidoDe == k) return; p.PartidoDe = k; p.Uno = p.Nombre; p.Dos = ""; if (H.Medida(p.Nombre, 13.5, 9999) <= tope) return;
+            string una = ""; int i = 0; string[] l = p.Nombre.Split(new[] { (char)32 }, StringSplitOptions.RemoveEmptyEntries); for (; i < l.Length; i++) { string q = una == "" ? l[i] : una + " " + l[i]; if (una != "" && H.Medida(q, 13.5, 9999) > tope) break; una = q; }
+            p.Uno = una; p.Dos = string.Join(" ", l, i, l.Length - i);
+        }
         public override double Prisa { get { return 2; } }
         public override bool Paso(double dt)
         {
@@ -309,7 +316,7 @@ namespace DockPropio
         {
             double W = Ancho, A = Alto, bx = x + (W - AnchoCapsula) / 2, by = y + Capsula / 2;
             // Buscador.
-            H.Simbolo("\uE721", 24, bx + 46 * e, by, .75 * op); double tx = bx + 76 * e, tw = busca == "" ? 0 : H.Texto(busca, 22, 350 * e, tx - 2 * e, by, 0, op); if (busca == "") H.Texto("Busca una aplicación", 22, 350 * e, tx + 5 * e, by, 0, .55 * op);
+            H.Simbolo("\uE721", 24, bx + 46 * e, by, .75 * op); double tx = bx + 76 * e, tw = busca == "" ? 0 : H.Texto(H.Cola(busca, 22, 346 * e), 22, 350 * e, tx - 2 * e, by, 0, op); if (busca == "") H.Texto("Busca una aplicación", 22, 350 * e, tx + 5 * e, by, 0, .55 * op);
             H.Fondo(tx + tw, by - 13 * e, 2 * e, 26 * e, 1.01, .95 * op, null); H.Boton("mas", bx + AnchoCapsula - 68 * e, by - 20 * e, 44 * e, 40 * e, 20 * e, menu != null ? .10 : 0, op, Mas); H.Simbolo("\uE712", 18, bx + AnchoCapsula - 46 * e, by, .7 * op);
 
             // El cuerpo aparece segun se derrama el vidrio, y una luz tenue sigue al raton por dentro.
@@ -334,7 +341,7 @@ namespace DockPropio
                 if (p.Icono.Ver != IntPtr.Zero) { H.G.Pieza(p.Icono, mx - l * .625, my - l * .58, l * 1.25, l * 1.25, 1, .35 * o, Placa.Activa ? 2 : 1); H.G.Pieza(p.Icono, mx - l / 2, my - l / 2, l, l, 0, o, 1 + .08 * lupa); }
                 else H.Fondo(mx - l / 2, my - l / 2, l, l, 14 * e, .12 * o, null);
                 if (lista) { H.Texto(p.Nombre, 14, c.W - 84 * e, cx + 62 * e, cy + c.A / 2 - 8 * e, 0, o); H.Texto(p.Nueva ? "Recién instalada" : p.Grupo, 11.5, c.W - 84 * e, cx + 62 * e, cy + c.A / 2 + 10 * e, 0, .6 * o); continue; }
-                double ty = cy + 87 * e, an = H.Texto(p.Nombre, 13.5, (p.Nueva ? 94 : 106) * e, mx + (p.Nueva ? 5 * e : 0), ty, .5, o); if (p.Nueva) H.Fondo(mx - an / 2 - 7 * e, ty - 3 * e, 7 * e, 7 * e, 3.5 * e, o, new float[] { .20f, .60f, 1f });
+                double ty = cy + 87 * e, tope = (p.Nueva ? 94 : 108) * e; Partir(p, tope); double an = H.Texto(p.Uno, 13.5, tope, mx + (p.Nueva ? 5 * e : 0), ty, .5, o); if (p.Dos != "") H.Texto(p.Dos, 13.5, 108 * e, mx, ty + 16 * e, .5, o); if (p.Nueva) H.Fondo(mx - an / 2 - 7 * e, ty - 3 * e, 7 * e, 7 * e, 3.5 * e, o, new float[] { .20f, .60f, 1f });
             }
             H.G.Recortar(Rectangle.Empty);
             if (con.Count == 0) { bool sin = todas.Count > 0; H.Texto(!sin ? "Leyendo tus aplicaciones…" : "Ninguna aplicación se llama así", 15, 600 * e, x + W / 2, top + Hueco / 2 - 30 * e, .5, .8 * op); if (sin && busca.Trim() != "") { H.Boton("todo", x + W / 2 - 150 * e, top + Hueco / 2 - 4 * e, 300 * e, 36 * e, 18 * e, .14, op, delegate { BuscarTodo(busca); }); H.Texto("Buscar en archivos y en la web", 13.5, 280 * e, x + W / 2, top + Hueco / 2 + 14 * e, .5, op); } }

@@ -119,6 +119,13 @@ namespace DockPropio
             if (!letras.TryGetValue(k, out r)) { r = new Rot(); r.T = Letra.Crear(G, E, s, tam, tope, fuente, out r.W, out r.H); letras[k] = r; }
             r.Vez = Environment.TickCount; return r;
         }
+        // Lo que se escribe y no cabe: se ve el final, que es donde se esta escribiendo.
+        string colaDe = "", cola = ""; public string Cola(string s, double tam, double tope)
+        {
+            string k = tam + "|" + (int)tope + "|" + s; if (k == colaDe) return cola; int a = 0, b = s.Length; if (Medida(s, tam, 9999) <= tope) b = 0;
+            while (a < b) { int m = (a + b) / 2; if (Medida("…" + s.Substring(m), tam, 9999) <= tope) b = m; else a = m + 1; }
+            colaDe = k; return cola = a == 0 ? s : "…" + s.Substring(a).TrimStart();
+        }
         public double Medida(string s, double tam, double tope, string fuente = Letra.Normal) { return Buscar(s, tam, tope, fuente).W; }
         // ---------- Piezas de dibujo ----------
         public Zona Boton(string id, double bx, double by, double bw, double bh, double radio, double base_, double op, Action clic, string dentro = null)

@@ -65,7 +65,7 @@ Aparece al llevar el ratón abajo|Appears when you move the mouse to the bottom
 Aplicación|App
 Aplicación activa, música, estado y hora|Active app, music, status and time
 Aplicaciones|Apps
-Aplicaciones, ventanas, archivos o una cuenta|Apps, windows, files or a calculation
+Aplicaciones, ventanas, archivos o un cálculo|Apps, windows, files or a calculation
 Aquí irá saliendo lo que copies|What you copy will show up here
 Archivo|File
 Archivo copiado|File copied
@@ -103,7 +103,7 @@ Buscando…|Searching…
 Buscar|Search
 Buscar «{0}» en la web|Search “{0}” on the web
 Buscar «{0}» también en archivos y en la web|Search “{0}” in files and on the web too
-Buscar aplicaciones, archivos y cuentas|Search apps, files and calculations
+Buscar aplicaciones, archivos y cálculos|Search apps, files and calculations
 Buscar en archivos y en la web|Search files and the web
 Buscar en la ventana|Find in window
 Buscar…|Search…
@@ -489,6 +489,7 @@ Archivo {0} de {1}, faltan {2} minutos|File {0} of {1}, {2} minutes left
 {0}, faltan {1} minutos|{0}, {1} minutes left
 Se cierra tras 10 min sin uso|Closes after 10 idle min
 Enviar por el Portal|Send through the Portal
+Clic derecho en un archivo > Mostrar más opciones|Right-click a file > Show more options
 Llegó un archivo por el Portal|A file arrived through the Portal
 Llegaron {0} archivos por el Portal|{0} files arrived through the Portal
 Abrir la carpeta|Open folder

@@ -44,7 +44,7 @@ namespace DockPropio
 
     sealed partial class Dock
     {
-        public void PonerIdioma(string id) { aj.Idioma = id; aj.Guardar(); Idioma.Poner(id); textoDe = null; foreach (Cifra c in cifras.Values) Grafico.Soltar(ref c.T); cifras.Clear(); Hora(); Tenir(); foreach (Widget w in widgets) w.Despertar(); }
+        public void PonerIdioma(string id) { aj.Idioma = id; aj.Guardar(); Idioma.Poner(id); MenuDeWindows(); textoDe = null; foreach (Cifra c in cifras.Values) Grafico.Soltar(ref c.T); cifras.Clear(); Hora(); Tenir(); foreach (Widget w in widgets) w.Despertar(); }
     }
 
     static partial class Programa

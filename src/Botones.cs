@@ -94,7 +94,7 @@ namespace DockPropio
                 AlVolver(delegate
                 {
                     // La tarjeta sale cuando ya se sabe que lleva dentro: asi no cambia de alto despues.
-                    bool viva = ventanitaViva && ventanita == h; if (viva && l == null) dudoso = true;
+                    bool viva = ventanitaViva && ventanita == h; if (viva && l == null && !sinLeer.Contains(a)) sinLeer.Add(a); // Esta en la cola de Windows: se vuelve a mirar cuando le toque, sin ensenar la ventana de Windows.
                     if (viva && l != null) { a.Urgente = l.Urgente; a.Responde = l.Escribe && !l.Urgente; a.Botones = l.Botones; a.Opciones = l.Opciones; a.Elegida = l.Elegida; }
                     if (cerrando || soloUrgente && !a.Urgente) return; emergentes.Anadir(a); AbrirGlobo(); if (viva) Tapar();
                 });
@@ -115,7 +115,7 @@ namespace DockPropio
         // Windows a veces deja su ventanita abierta y vacia. Se da por cerrada: el siguiente aviso la vuelve a mostrar y se nota.
         void Descansar()
         {
-            vacia = 0; if (!aj.AvisosVidrio || !aj.OcultarAvisos && !aj.NoMolestar) return; Guardia.Dejar(IntPtr.Zero); Win.ShowWindow(ventanita, 0);
+            vacia = 0; sinLeer.Clear(); if (!aj.AvisosVidrio || !aj.OcultarAvisos && !aj.NoMolestar) return; Guardia.Dejar(IntPtr.Zero); Win.ShowWindow(ventanita, 0);
             ventanitaViva = ventanitaOculta = devuelta = false; emergentes.SinBotones(); cuidar.Stop(); avisos.Deprisa(false);
         }
         // Si cuelgan, la contestas en otro sitio o la aplicacion la retira, la de vidrio se va tambien.
@@ -126,14 +126,20 @@ namespace DockPropio
             if (mirandoDejados || dejados.Count == 0 || avisos.Recientes().Count == 0) return; mirandoDejados = true; IntPtr h = ventanita; List<string[]> q = dejados;
             Firme.Aparte(delegate { bool sigue = q.Exists(delegate(string[] s) { return BotonesAviso.Leer(h, s[0], s[1], true) != null; }); AlVolver(delegate { mirandoDejados = false; if (sigue || !devuelta || h != ventanita) return; dejados = new List<string[]>(); devuelta = false; Guardia.Dejar(IntPtr.Zero); Emerger(); }); });
         }
-        bool vigilando; int vacia;
+        bool vigilando; int vacia; readonly List<Aviso> sinLeer = new List<Aviso>();
+        // Le llego el turno en la ventana de Windows: ya se sabe si es una llamada o si lleva botones.
+        void Completar(Aviso a, Leido l)
+        {
+            if (!sinLeer.Remove(a)) return; bool esta = emergentes.Ensena(a); if (!l.Urgente && (!esta || l.Botones.Count == 0 && !l.Escribe)) return;
+            a.Urgente = l.Urgente; a.Responde = l.Escribe && !l.Urgente; a.Botones = l.Botones; a.Opciones = l.Opciones; a.Elegida = l.Elegida; if (esta && !l.Urgente) { globo.Despertar(); return; } if (esta) emergentes.Sacar(a); emergentes.Anadir(a); AbrirGlobo(); Tapar();
+        }
         void VigilarUrgentes()
         {
-            if (vigilando || !ventanitaViva) return; vigilando = true; IntPtr h = ventanita; List<Aviso> l = emergentes.Urgentes.FindAll(delegate(Aviso a) { return a.Propio == null; }); List<string[]> q = new List<string[]>(); foreach (Aviso a in l) q.Add(new[] { a.Titulo, a.Cuerpo });
+            if (vigilando || !ventanitaViva) return; vigilando = true; IntPtr h = ventanita; List<Aviso> l = emergentes.Urgentes.FindAll(delegate(Aviso a) { return a.Propio == null; }); List<string[]> q = new List<string[]>(); foreach (Aviso a in l) q.Add(new[] { a.Titulo, a.Cuerpo }); List<Aviso> faltan = new List<Aviso>(sinLeer); List<Leido> leidos = new List<Leido>();
             Firme.Aparte(delegate
             {
-                List<bool> esta = new List<bool>(); foreach (string[] s in q) { Leido r = BotonesAviso.Leer(h, s[0], s[1]); esta.Add(r != null && r.Urgente); } bool hay; int n = BotonesAviso.Cuantos(h, out hay); bool otra = l.Count == 0 && hay;
-                AlVolver(delegate { vigilando = false; olvidada = otra; for (int i = 0; i < l.Count; i++) if (esta[i]) l[i].Falta = 0; else if (++l[i].Falta > 1) emergentes.Retirar(l[i]); if (!ventanitaViva || ventanita != h) return; vacia = n == 0 ? vacia + 1 : 0; if (vacia > 3) Descansar(); });
+                List<bool> esta = new List<bool>(); foreach (string[] s in q) { Leido r = BotonesAviso.Leer(h, s[0], s[1]); esta.Add(r != null && r.Urgente); } foreach (Aviso a in faltan) leidos.Add(BotonesAviso.Leer(h, a.Titulo, a.Cuerpo, true)); bool hay; int n = BotonesAviso.Cuantos(h, out hay); bool otra = l.Count == 0 && hay;
+                AlVolver(delegate { vigilando = false; olvidada = otra; for (int i = 0; i < l.Count; i++) if (esta[i]) l[i].Falta = 0; else if (++l[i].Falta > 1) emergentes.Retirar(l[i]); if (!ventanitaViva || ventanita != h) return; for (int i = 0; i < faltan.Count; i++) if (leidos[i] != null) Completar(faltan[i], leidos[i]); vacia = n == 0 ? vacia + 1 : 0; if (vacia > 3) Descansar(); });
             });
         }
     }

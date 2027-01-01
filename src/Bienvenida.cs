@@ -35,7 +35,7 @@ namespace DockPropio
             }
             if (pag == 3)
             {
-                Titulo("Para moverte deprisa", "Estos atajos abren las piezas de vidrio.", x, y, p); string[][] f = { new[] { "Windows", "Todas tus aplicaciones" }, new[] { "Alt + Espacio", "Buscar aplicaciones, archivos y cuentas" }, new[] { "Windows + Tab", "Todas las ventanas a la vez" }, new[] { "Windows + V", "Lo que has copiado" }, new[] { "Windows + A", "Centro de control" }, new[] { "Clic derecho en el dock", "Ajustes y todo lo demás" } };
+                Titulo("Para moverte deprisa", "Estos atajos abren las piezas de vidrio.", x, y, p); string[][] f = { new[] { "Windows", "Todas tus aplicaciones" }, new[] { "Alt + Espacio", "Buscar aplicaciones, archivos y cálculos" }, new[] { "Windows + Tab", "Todas las ventanas a la vez" }, new[] { "Windows + V", "Lo que has copiado" }, new[] { "Windows + A", "Centro de control" }, new[] { "Clic derecho en el dock", "Ajustes y todo lo demás" } };
                 for (int i = 0; i < f.Length; i++) { double fy = y + (112 + i * 37) * e; H.Fondo(ix, fy, 190 * e, 30 * e, 11 * e, .14 * p, null); H.Texto(f[i][0], 12.5, 178 * e, ix + 95 * e, fy + 15 * e, .5, p); H.Texto(f[i][1], 13, 300 * e, ix + 206 * e, fy + 15 * e, 0, .85 * p); }
             }
             double by = y + Alto - 62 * e, bw = 128 * e, bh = 40 * e; if (pag > 0) { H.Boton("b-atras", x + 24 * e, by, bw, bh, bh / 2, .11, op, delegate { Ir(pag - 1); }); H.Texto("Atrás", 13.5, bw, x + 24 * e + bw / 2, by + bh / 2, .5, op); }

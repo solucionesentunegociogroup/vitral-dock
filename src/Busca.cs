@@ -72,7 +72,7 @@ namespace DockPropio
                 double r; if (Cuenta.Hacer(q, out r)) { string s = Math.Round(r, 10).ToString("0.##########"); l.Add(Nueva(s, "Intro para copiar", "\uE8EF", new Textura(), delegate { Clipboard.SetText(s); })); }
                 foreach (Programita x in apps.Encontrar(q, 4)) { Programita p = x; l.Add(Nueva(p.Nombre, "Aplicación", "\uE8FC", p.Icono, delegate { apps.Lanzar(p); })); }
                 string k = MenuApps.Llano(q); int n = 0; foreach (IntPtr x in ventanas()) { IntPtr h = x; string t = Win.Titulo(h); if (n == 3) break; if (MenuApps.Llano(t).IndexOf(k, StringComparison.Ordinal) < 0) continue; n++; l.Add(Nueva(t, "Ventana abierta", "\uE737", iconoDe(h), delegate { Win.Activar(h); })); }
-                l.AddRange(archivos); l.Add(Nueva("Buscar «" + q + "» en la web", "Google", "\uE774", new Textura(), delegate { Process.Start("https://www.google.com/search?q=" + Uri.EscapeDataString(q)); }));
+                l.AddRange(archivos); string corto = q.Length > 46 ? q.Substring(0, 44).TrimEnd() + "…" : q; l.Add(Nueva("Buscar «" + corto + "» en la web", "Google", "\uE774", new Textura(), delegate { Process.Start("https://www.google.com/search?q=" + Uri.EscapeDataString(q)); }));
             }
             filas = l; hueco = l.Count == 0 ? 0 : Math.Max(hueco, l.Count); sel = Math.Max(0, Math.Min(sel, l.Count - 1)); if (H != null) H.Despertar();
         }
@@ -112,17 +112,17 @@ namespace DockPropio
         static string Tipo(string f) { string x = Path.GetExtension(f).ToLowerInvariant(); return x == ".exe" || x == ".ico" ? f : x; }
         public override void Pintar(double x, double y, double op)
         {
-            double W = Ancho, cy = y + 30 * e; H.Simbolo("\uE721", 20, x + 32 * e, cy, .85 * op);
-            double tw = texto == "" ? 0 : H.Texto(texto, 20, W - 90 * e, x + 56 * e, cy - e, 0, op); if (texto == "") H.Texto("Aplicaciones, ventanas, archivos o una cuenta", 20, W - 90 * e, x + 62 * e, cy - e, 0, .45 * op);
-            H.Fondo(x + 56 * e + tw, cy - 12 * e, 2 * e, 24 * e, 1.01, .9 * op, null); if (filas.Count == 0) return;
+            double W = Ancho, cy = y + 30 * e; H.Simbolo("\uE721", 20, x + 35 * e, cy, .85 * op); double tx = x + 58 * e; // El icono y el texto, en la misma columna que los resultados.
+            double tw = texto == "" ? 0 : H.Texto(H.Cola(texto, 20, W - 86 * e), 20, W - 82 * e, tx - 2 * e, cy - e, 0, op); if (texto == "") H.Texto("Aplicaciones, ventanas, archivos o un cálculo", 20, W - 86 * e, tx + 4 * e, cy - e, 0, .45 * op);
+            H.Fondo(tx + tw, cy - 12 * e, 2 * e, 24 * e, 1.01, .9 * op, null); if (filas.Count == 0) return;
             H.G.Recortar(new Rectangle((int)x, (int)y, (int)W, (int)H.AltoAhora)); H.Fondo(x + 20 * e, y + 60 * e, W - 40 * e, Math.Max(1, e), 1.01, .16 * op, null);
             for (int i = 0; i < filas.Count; i++)
             {
                 Fila f = filas[i]; double fy = y + (67 + i * 44) * e, a = 42 * e, k = 26 * e; int n = i;
-                if (i == sel) H.Fondo(x + 10 * e, fy, W - 20 * e, a, 13 * e, .20 * op, null);
-                Zona z = H.Boton("fila" + i, x + 10 * e, fy, W - 20 * e, a, 13 * e, 0, op, delegate { sel = n; Elegir(f, false); }); if (f.Otra != null) z.Derecho = delegate { Elegir(f, true); };
+                if (i == sel) H.Fondo(x + 10 * e, fy, W - 20 * e, a, 18 * e, .20 * op, null);
+                Zona z = H.Boton("fila" + i, x + 10 * e, fy, W - 20 * e, a, 18 * e, 0, op, delegate { sel = n; Elegir(f, false); }); if (f.Otra != null) z.Derecho = delegate { Elegir(f, true); };
                 if (f.Icono.Ver != IntPtr.Zero) H.G.Pieza(f.Icono, x + 22 * e, fy + a / 2 - k / 2, k, k, 0, op, 1); else H.Simbolo(f.Simbolo, 17, x + 22 * e + k / 2, fy + a / 2, .85 * op);
-                H.Texto(f.T, 14, W - 240 * e, x + 58 * e, fy + a / 2, 0, op); H.Texto(f.Que, 11.5, 150 * e, x + W - 24 * e, fy + a / 2, 1, .55 * op);
+                double qw = f.Que == "" ? 0 : H.Texto(f.Que, 11.5, 170 * e, x + W - 24 * e, fy + a / 2, 1, .6 * op) + 20 * e; H.Texto(f.T, 14, W - 82 * e - qw, x + 58 * e, fy + a / 2, 0, op);
             }
             H.G.Recortar(Rectangle.Empty);
         }

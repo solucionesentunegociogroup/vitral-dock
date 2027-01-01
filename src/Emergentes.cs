@@ -27,6 +27,7 @@ namespace DockPropio
         public void Retirar(Aviso a) { if (lista.RemoveAll(delegate(Uno u) { return u.A == a; }) > 0) Revisar(); }
         public void SoloUrgentes() { if (lista.RemoveAll(delegate(Uno u) { return !u.A.Urgente; }) > 0) Revisar(); }
         public List<string[]> Textos { get { return lista.ConvertAll<string[]>(delegate(Uno u) { return new[] { u.A.Titulo, u.A.Cuerpo }; }); } }
+        public bool Ensena(Aviso a) { return lista.Exists(delegate(Uno u) { return u.A == a; }); } public void Sacar(Aviso a) { lista.RemoveAll(delegate(Uno u) { return u.A == a; }); }
         public void Vaciar() { lista.Clear(); reloj.Stop(); }
         void Quitar(Uno u) { lista.Remove(u); Revisar(); }
         List<Uno> dibujados = new List<Uno>(); // Lo que se ve: los de la lista y los que se estan yendo.
@@ -133,7 +134,7 @@ namespace DockPropio
         Hoja globo; Emergentes emergentes; IntPtr ventanita; bool ventanitaViva, ventanitaOculta, conVidrio, dudoso, olvidada, devuelta; DateTime ocultaDesde; uint pidAvisos; int segundosAviso = 5; readonly Timer cuidar = new Timer();
         public Hoja GloboDe { get { return globo; } }
         public Emergentes EmergentesDe { get { return emergentes; } }
-        public bool VentanitaSeVe { get { return ventanitaViva && Win.IsWindowVisible(ventanita); } }
+        public IntPtr VentanitaDe { get { return ventanita; } } public string ComoVa { get { return " [viva " + ventanitaViva + ", oculta " + ventanitaOculta + ", devuelta " + devuelta + ", dudoso " + dudoso + "]"; } } public bool VentanitaSeVe { get { return ventanitaViva && Win.IsWindowVisible(ventanita); } }
         void PrepararGlobo()
         {
             int s; if (Win.SystemParametersInfo(0x2016, 0, out s, 0) && s > 0) segundosAviso = Math.Min(s, 60);
@@ -145,10 +146,11 @@ namespace DockPropio
         bool Emergente(uint ev, IntPtr h)
         {
             if (globo == null) return false;
-            bool vuelve = h == ventanita && ev == 0x8002 && !ventanitaViva; if (h == ventanita && ev != 0x8018 && !vuelve) { if (ev == 0x8017) { ventanitaViva = ventanitaOculta = false; emergentes.SinBotones(); cuidar.Stop(); avisos.Deprisa(false); } else if (ventanitaOculta) Win.ShowWindow(h, 0); return true; }
+            // Tambien si el dock se acaba de abrir y la ventanita venia oculta de antes: entonces solo se anuncia asi, y el aviso no salia en ningun lado.
+            bool vuelve = ev == 0x8002 && !ventanitaViva && (h == ventanita || !Win.IsWindow(ventanita) && !Programa.Tapada(h)); if (h == ventanita && ev != 0x8018 && !vuelve) { if (ev == 0x8017) { ventanitaViva = ventanitaOculta = false; emergentes.SinBotones(); cuidar.Stop(); avisos.Deprisa(false); } else if (ventanitaOculta) Win.ShowWindow(h, 0); return true; }
             if (ev != 0x8018 && !vuelve || Win.Clase(h) != "Windows.UI.Core.CoreWindow") return false;
             uint pid; Win.GetWindowThreadProcessId(h, out pid); if (pid != pidAvisos) { if (!Win.Exe(h).EndsWith("ShellExperienceHost.exe", StringComparison.OrdinalIgnoreCase)) return false; pidAvisos = pid; }
-            ventanita = h; ventanitaViva = true; vacia = 0; ventanitaOculta = conVidrio = dudoso = olvidada = devuelta = false; if (aj.NoMolestar) { conVidrio = true; Tapar(); avisos.Deprisa(true); cuidar.Start(); return true; } if (aj.AvisosVidrio) { if (PuedeSalir) Tapar(); avisos.Deprisa(true); cuidar.Start(); } return true;
+            ventanita = h; ventanitaViva = true; vacia = 0; sinLeer.Clear(); ventanitaOculta = conVidrio = dudoso = olvidada = devuelta = false; if (aj.NoMolestar) { conVidrio = true; Tapar(); avisos.Deprisa(true); cuidar.Start(); return true; } if (aj.AvisosVidrio) { if (PuedeSalir) Tapar(); avisos.Deprisa(true); cuidar.Start(); } return true;
         }
         void Emerger()
         {
@@ -175,6 +177,8 @@ namespace DockPropio
         }
         // Mientras la llamada o la alarma esta en vidrio, la de Windows sigue oculta. Solo vuelve si hay algo que no se pudo leer o que se quedo sin atender.
         void Cuidar() { if (!ventanitaViva) { cuidar.Stop(); return; } VigilarUrgentes(); if (emergentes.Urgentes.Count > 0) { ocultaDesde = DateTime.UtcNow; return; } if (ventanitaOculta && (!conVidrio || dudoso || olvidada) && (DateTime.UtcNow - ocultaDesde).TotalSeconds > (conVidrio ? segundosAviso + 4 : 2.5)) Devolver(); }
+        // Al encender el ajuste con uno ya en pantalla, ese tambien se quita.
+        public void PonerOcultar(bool si) { aj.OcultarAvisos = si; if (!si) Devolver(); else if (ventanitaViva && aj.AvisosVidrio) Tapar(); }
         void Devolver() { if (ventanitaOculta && ventanitaViva) { devuelta = true; dejados = emergentes.Textos; ventanitaOculta = false; Guardia.Dejar(ventanita); Win.ShowWindow(ventanita, 8); } ventanitaOculta = false; }
         // Abrir un panel quita los avisos, pero nunca una llamada o una alarma: se aparta a su lado.
         void CerrarGlobo() { if (globo == null) return; if (!cerrando && aj.AvisosVidrio && globo.Abierta && emergentes.Urgentes.Count > 0) { emergentes.SoloUrgentes(); AlVolver(delegate { if (globo.Abierta) globo.Centrar(CentroGlobo(), TopeGlobo); }); return; } if (globo.Abierta) globo.Cerrar(); if (cerrando || !aj.AvisosVidrio) Devolver(); }
@@ -225,7 +229,7 @@ namespace DockPropio
             en(5500, delegate { log.AppendLine("De fabrica oculta los de Windows: " + aj.OcultarAvisos); aj.OcultarAvisos = false; frente = Win.GetForegroundWindow(); s.Start(); mira.Start(); Enviar("Primer aviso, con un texto bastante largo para comprobar que se reparte bien en dos líneas y se recorta al final."); });
             en(1600, delegate { log.AppendLine("Sin ocultar: " + como() + ", tarda " + tarda + " ms, sin robar el teclado " + (Win.GetForegroundWindow() == frente)); g.Cuadro(Path.Combine(dir, "uno.png")); Enviar("Segundo aviso."); });
             en(1500, delegate { log.AppendLine("Segundo: " + como()); g.Cuadro(Path.Combine(dir, "dos.png")); });
-            en(9500, delegate { log.AppendLine("Pasado el tiempo: " + como()); aj.OcultarAvisos = true; vistas = 0; ojo.Start(); Enviar("Tercero, ocultando el de Windows."); });
+            en(9500, delegate { log.AppendLine("Pasado el tiempo: " + como()); d.PonerOcultar(true); vistas = 0; ojo.Start(); Enviar("Tercero, ocultando el de Windows."); });
             en(1500, delegate { ojo.Stop(); log.AppendLine("Ocultando: " + como() + "; mirando cada 15 ms se vio " + vistas + " veces"); encima("globo"); g.Cuadro(Path.Combine(dir, "encima.png")); clic("original"); });
             en(500, delegate { log.AppendLine("Ver original: " + como()); fuera(); });
             en(8000, delegate { Enviar("Cuarto."); });

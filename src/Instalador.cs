@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Vitral Dock")]
 [assembly: AssemblyCompany("Soluciones en tu Negocio")]
 [assembly: AssemblyCopyright("Creado por Soluciones en tu Negocio. Licencia MIT.")]
-[assembly: AssemblyVersion("0.26.10.0")]
+[assembly: AssemblyVersion("0.27.1.0")]
 
 namespace VitralInstalador
 {
@@ -77,7 +77,7 @@ namespace VitralInstalador
         {
             Cerrar(); if (File.Exists(Exe)) { ProcessStartInfo i = new ProcessStartInfo(Exe, "--recuperar"); i.UseShellExecute = false; using (Process p = Process.Start(i)) p.WaitForExit(5000); }
             File.Delete2(EnMenu); File.Delete2(EnEscritorio);
-            if (HayInicio) Vitral.Inicio.Quitar(Clave);
+            if (HayInicio) Vitral.Inicio.Quitar(Clave); if (Prueba == null) Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\*\shell\VitralPortal", false);
             foreach (string a in Archivos) File.Delete2(Path.Combine(Carpeta, a)); File.Delete2(Path.Combine(Carpeta, "arranque.perf"));
             if (ajustes)
             {
